@@ -174,6 +174,22 @@ describe('PlaceDrawer', () => {
     const { container } = render(<PlaceDrawer spot={null} onClose={() => {}} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('links the GenRank region index, entity page and attribution source', () => {
+    render(<PlaceDrawer spot={spot} regionSlug="seoul-gangdong" onClose={() => {}} />);
+    const regionLink = screen.getByRole('link', { name: 'GenRank.com 지역 지수' });
+    expect(regionLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong');
+    expect(regionLink).toHaveAttribute('target', '_blank');
+    expect(regionLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const entityLink = screen.getByRole('link', { name: 'GenRank.com에서 이 장소의 AI 지수 보기' });
+    expect(entityLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/e/e-beta');
+    expect(entityLink).toHaveAttribute('target', '_blank');
+
+    const sourceLink = screen.getByRole('link', { name: '출처: GenRank.com' });
+    expect(sourceLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong');
+    expect(sourceLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
 });
 
 function renderPanel(overrides: Partial<React.ComponentProps<typeof CoursePanel>> = {}) {
@@ -192,6 +208,22 @@ describe('CoursePanel states', () => {
     expect(screen.getAllByText('출처: GenRank.com').length).toBeGreaterThan(0);
     expect(screen.getByText(/마지막 갱신/)).toBeInTheDocument();
     expect(screen.getByText('카페 알파')).toBeInTheDocument();
+  });
+
+  it('shows the one-line service tagline and a linked GenRank source with the measurement week', () => {
+    renderPanel({ status: 'ready', course });
+    expect(screen.getByText('AI 6곳 추천에서 허수를 걸러 걷기 좋은 동네 코스를 짜드려요')).toBeInTheDocument();
+    const sourceLink = screen.getByRole('link', { name: '출처: GenRank.com' });
+    expect(sourceLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong');
+    expect(sourceLink).toHaveAttribute('target', '_blank');
+    expect(sourceLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('2026-51 주 측정')).toBeInTheDocument();
+  });
+
+  it('falls back to the GenRank region hub link when the course is not loaded yet', () => {
+    renderPanel({ status: 'loading' });
+    const sourceLink = screen.getByRole('link', { name: '출처: GenRank.com' });
+    expect(sourceLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/r');
   });
 
   it('shows a human summary and 확인 필요 tabs without scores, progress bars or old warn wording', () => {

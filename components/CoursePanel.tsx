@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import type { ApiRequestError } from '@/lib/client/api';
 import { SECTORS, type SectorKey } from '@/lib/course/sectors';
+import { SITE_TAGLINE } from '@/lib/site';
 import FilterChips from './FilterChips';
 import RegionPicker from './RegionPicker';
 import CourseList from './CourseList';
@@ -68,6 +69,7 @@ export default function CoursePanel(props: Props) {
         </div>
         <span className="brand-sub">AI 지수 × 카카오 실시간</span>
       </div>
+      <p className="svc-line">{SITE_TAGLINE}</p>
 
       <div className="search-wrap">
         <div className="search-row">
@@ -148,7 +150,12 @@ export default function CoursePanel(props: Props) {
         ) : null}
       </div>
 
-      <AttributionFoot updatedAt={course?.updatedAt ?? null} />
+      <AttributionFoot
+        updatedAt={course?.updatedAt ?? null}
+        weekStart={course?.weekStart ?? null}
+        regionSlug={course?.region.slug ?? region}
+        leaf={course?.aiLeaves?.[0]?.leaf ?? null}
+      />
     </aside>
   );
 }

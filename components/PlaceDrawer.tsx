@@ -3,6 +3,7 @@
 import { Component, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { Spot } from '@/lib/types';
 import { formatUpdatedAt } from '@/lib/format';
+import { genrankEntityUrl, genrankLeafRegionUrl } from '@/lib/links';
 import { placeSubtitle } from '@/lib/placeText';
 import { VerdictIcon, verdictSentence, verdictTitle } from './HypeBadge';
 import AiMatrix, { WeeksSection } from './AiMatrix';
@@ -42,7 +43,7 @@ function KakaoCard({ spot }: { spot: Spot }) {
   );
 }
 
-export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onClose: () => void }) {
+export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot: Spot | null; onClose: () => void; regionSlug?: string | null }) {
   const drawerRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<Element | null>(null);
@@ -110,6 +111,16 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
             {placeSubtitle(spot)}
           </div>
           <h2 className="d-name" id="drawer-title">{spot.name}</h2>
+          {ai ? (
+            <a
+              className="d-genrank"
+              href={genrankEntityUrl(ai.entityId)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GenRank.com에서 이 장소의 AI 지수 보기
+            </a>
+          ) : null}
           {hype ? (
             <div className="d-alert">
               <IconWarn size={14} />
@@ -125,7 +136,7 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
           <DrawerErrorBoundary>
             {ai ? (
               <>
-                <AiMatrix ai={ai} />
+                <AiMatrix ai={ai} regionSlug={regionSlug} />
                 <WeeksSection ai={ai} />
                 {trust ? (
                   <div className="sec">
@@ -194,7 +205,19 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
             )}
 
             <div className="d-foot">
-              {ai ? <span><b>출처: GenRank.com</b> · 마지막 갱신 {formatUpdatedAt(ai.updatedAt)}</span> : null}
+              {ai ? (
+                <span>
+                  <a
+                    className="src-link"
+                    href={genrankLeafRegionUrl(ai.leaf, regionSlug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <b>출처: GenRank.com</b>
+                  </a>{' '}
+                  · 마지막 갱신 {formatUpdatedAt(ai.updatedAt)}
+                </span>
+              ) : null}
               {trust ? <span>{trust.disclaimer}</span> : null}
               <span>카카오 로컬 실시간 응답 · 어디에도 저장하지 않습니다.</span>
             </div>

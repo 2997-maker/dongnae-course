@@ -2,10 +2,11 @@
 
 import type { AiEvidence } from '@/lib/types';
 import { formatWeekRange } from '@/lib/format';
+import { genrankLeafRegionUrl } from '@/lib/links';
 import { IconCheck } from './Icons';
 
 /** AI surface matrix, answer excerpts, citations and 4-week cells for one spot. */
-export default function AiMatrix({ ai }: { ai: AiEvidence }) {
+export default function AiMatrix({ ai, regionSlug = null }: { ai: AiEvidence; regionSlug?: string | null }) {
   const mentioned = ai.matrix.filter((cell) => cell.mentioned);
   return (
     <>
@@ -15,7 +16,15 @@ export default function AiMatrix({ ai }: { ai: AiEvidence }) {
           <span className="sec-count green">{ai.surfaceCount}/{ai.panelSize}곳 언급</span>
         </div>
         <div className="sec-sub">
-          GenRank.com 지역 지수 · “{ai.question}”{ai.weeks ? ` · ${formatWeekRange(ai.weeks.from, ai.weeks.to)}` : ''}
+          <a
+            className="src-link"
+            href={genrankLeafRegionUrl(ai.leaf, regionSlug)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GenRank.com 지역 지수
+          </a>
+          {' · '}“{ai.question}”{ai.weeks ? ` · ${formatWeekRange(ai.weeks.from, ai.weeks.to)}` : ''}
         </div>
         <div className="mx">
           {ai.matrix.map((cell) => (

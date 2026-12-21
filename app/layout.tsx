@@ -1,9 +1,31 @@
 import type { Metadata, Viewport } from 'next';
+import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 import './globals.css';
 
+const siteUrl = getSiteUrl();
+const defaultOgImage = { url: '/api/og', width: 1200, height: 630, alt: SITE_NAME };
+
 export const metadata: Metadata = {
-  title: '동네 AI 코스 · 허수 판독기',
-  description: 'GenRank.com AI 6곳 지수 × 카카오 지도 실시간으로 동네 코스를 조합하고, AI 추천이 허수인지 판독합니다.',
+  metadataBase: new URL(siteUrl),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: '/',
+    images: [defaultOgImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: ['/api/og'],
+  },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

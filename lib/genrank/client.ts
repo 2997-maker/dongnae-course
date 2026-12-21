@@ -1,8 +1,9 @@
 import 'server-only';
 import { getGenrankApiBase, getGenrankApiKey } from '@/lib/config';
 import { isAllowedGenrankPath } from './allowlist';
-import { getCached, peekCached, setCached, singleFlight, ttlForPath, type CacheEntry } from './cache';
+import { getCached, noteQuestionsWeek, peekCached, setCached, singleFlight, syncCompletedWeek, ttlForPath, type CacheEntry } from './cache';
 import { getCooldown, getQuotaState, noteCooldown, noteGenrankQuota } from './quota';
+import { latestCompletedWeek } from './runs';
 
 type ErrorCode = 'NOT_CONFIGURED' | 'RATE_LIMITED' | 'QUOTA_EXCEEDED' | 'UPSTREAM' | 'BAD_RESPONSE' | 'TIMEOUT';
 
@@ -103,6 +104,16 @@ export async function genrankFetch<T>(path: string, params = new URLSearchParams
       const now = Date.now();
       const entry = { data, etag: response.headers.get('ETag') ?? undefined, storedAt: now, ttlMs, lastValidatedAt: now };
       setCached(key, entry, generation);
+
+      // New measurement week detection: a `/runs` response that reports a newer completed week
+      // invalidates cached `questions/*` results so the next read fetches the new week's data.
+      if (path === 'runs') {
+        const completed = latestCompletedWeek(value);
+        if (completed) syncCompletedWeek(completed.weekStart);
+      } else if (/^questions\/[^/]+\/results$/.test(path)) {
+        const weekStart = value && typeof value === 'object' ? (value as { week_start?: unknown }).week_start : null;
+        if (typeof weekStart === 'string') noteQuestionsWeek(weekStart);
+      }
       return output(entry, false);
     });
   } catch (error) {

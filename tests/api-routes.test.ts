@@ -6,7 +6,7 @@ import { GET as placesGET } from '@/app/api/places/search/route';
 import { GET as courseGET } from '@/app/api/course/route';
 import { clearCache } from '@/lib/genrank/cache';
 import { resetQuota } from '@/lib/genrank/quota';
-import { MODELS_RESPONSE, REGIONS_RESPONSE, cafeQuestion, diningQuestion } from './fixtures/genrank';
+import { MODELS_RESPONSE, REGIONS_RESPONSE, RUNS_RESPONSE, cafeQuestion, diningQuestion } from './fixtures/genrank';
 import { KAKAO_DOCS, kakaoResponse, jsonResponse } from './fixtures/kakao';
 
 const GENRANK_KEY = 'super-secret-genrank-key';
@@ -20,6 +20,7 @@ function stubCourseFetch() {
     if (url.includes('genrank.com')) {
       if (url.includes('/regions')) return jsonResponse(REGIONS_RESPONSE);
       if (url.includes('/models')) return jsonResponse(MODELS_RESPONSE);
+      if (url.includes('/runs')) return jsonResponse(RUNS_RESPONSE);
       if (url.includes('places-cafes--seoul-gangdong/results')) return jsonResponse(cafeQuestion());
       if (url.includes('places-dining--seoul-gangdong/results')) return jsonResponse(diningQuestion());
       return jsonResponse({ error: 'not found' }, { status: 404 });

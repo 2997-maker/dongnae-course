@@ -5,6 +5,7 @@ import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@
 import { ApiRequestError, fetchCourse, fetchHealth, fetchRegions } from '@/lib/client/api';
 import { parseChipParam, SECTORS, type SectorKey } from '@/lib/course/sectors';
 import { shortCategory } from '@/lib/placeText';
+import { SITE_TAGLINE } from '@/lib/site';
 import type { MapPin } from '@/lib/map';
 import MapCanvas from './MapCanvas';
 import CoursePanel, { type PanelStatus } from './CoursePanel';
@@ -21,13 +22,34 @@ import { IconRefresh, IconSliders, IconWarn, IconX } from './Icons';
 const EMPTY_CHIPS: ChipsState = { situation: [], food: [], hobby: [], mood: [] };
 const REGION_KEY = 'dongnae-course:region';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CHIP_KEYS = ['situation', 'food', 'hobby', 'mood'] as const;
 
 type InitialState = { region: string; chips: ChipsState; seed: number };
+
+type Props = {
+  /** Effective region slug resolved on the server (used when no SSR course is present). */
+  initialRegion?: string | null;
+  /** Region catalog loaded on the server. null = unknown/failed → retry in the browser; [] = not configured. */
+  initialRegions?: Region[] | null;
+  /** Server-rendered course for the current URL. When present, the first HTML already contains the course. */
+  initialCourse?: CourseResponse | null;
+  /** Server-side health booleans (never key values). */
+  initialHealth?: HealthResponse | null;
+};
+
+function requestKeyOf(region: string, chips: ChipsState, seed: number, retryTick: number): string {
+  return JSON.stringify([region, chips.situation, chips.food, chips.hobby, chips.mood, seed, retryTick]);
+}
 
 function readUrlState(): InitialState {
   if (typeof window === 'undefined') return { region: 'seoul-gangdong', chips: EMPTY_CHIPS, seed: 0 };
   const params = new URLSearchParams(window.location.search);
   let region = params.get('region') ?? '';
+  if (!SLUG_RE.test(region)) {
+    // Dedicated region URLs: /r/{slug}
+    const pathMatch = /^\/r\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(window.location.pathname);
+    region = pathMatch ? pathMatch[1] : '';
+  }
   if (!SLUG_RE.test(region)) {
     try {
       region = window.localStorage.getItem(REGION_KEY) ?? '';
@@ -49,20 +71,34 @@ function readUrlState(): InitialState {
   };
 }
 
-export default function AppShell() {
-  const [hydrated, setHydrated] = useState(false);
-  const [region, setRegion] = useState('seoul-gangdong');
-  const [chips, setChips] = useState<ChipsState>(EMPTY_CHIPS);
-  const [seed, setSeed] = useState(0);
+export default function AppShell({
+  initialRegion = null,
+  initialRegions = null,
+  initialCourse = null,
+  initialHealth = null,
+}: Props = {}) {
+  const startRegion = initialCourse?.region.slug ?? (initialRegion && SLUG_RE.test(initialRegion) ? initialRegion : 'seoul-gangdong');
+  const startChips = initialCourse?.chips ?? EMPTY_CHIPS;
+  const startSeed = initialCourse?.seed ?? 0;
+  const notConfigured = Boolean(initialHealth && !initialHealth.genrank && !initialCourse);
 
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [regions, setRegions] = useState<Region[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [region, setRegion] = useState(startRegion);
+  const [chips, setChips] = useState<ChipsState>(startChips);
+  const [seed, setSeed] = useState(startSeed);
+
+  const [health, setHealth] = useState<HealthResponse | null>(initialHealth);
+  const [regions, setRegions] = useState<Region[]>(initialRegions ?? []);
   const [regionsError, setRegionsError] = useState<string | null>(null);
 
-  const [course, setCourse] = useState<CourseResponse | null>(null);
-  const [status, setStatus] = useState<PanelStatus>('loading');
+  const [course, setCourse] = useState<CourseResponse | null>(initialCourse);
+  const [status, setStatus] = useState<PanelStatus>(
+    initialCourse ? (initialCourse.stops.length ? 'ready' : 'empty') : notConfigured ? 'error' : 'loading',
+  );
   const [showSkeleton, setShowSkeleton] = useState(false);
-  const [error, setError] = useState<ApiRequestError | null>(null);
+  const [error, setError] = useState<ApiRequestError | null>(
+    notConfigured ? new ApiRequestError(503, 'NOT_CONFIGURED', '서버 환경변수 GENRANK_API_KEY가 구성되지 않았습니다') : null,
+  );
   const [busy, setBusy] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
@@ -71,6 +107,10 @@ export default function AppShell() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftChips, setDraftChips] = useState<ChipsState>(EMPTY_CHIPS);
   const requestId = useRef(0);
+  // Request key already rendered (by SSR or a previous fetch) — avoids a duplicate client fetch after hydration.
+  const lastLoadedKey = useRef<string | null>(
+    initialCourse || notConfigured ? requestKeyOf(startRegion, startChips, startSeed, 0) : null,
+  );
 
   // 1) Restore state from URL / localStorage after mount (avoids SSR hydration mismatch).
   useEffect(() => {
@@ -81,31 +121,44 @@ export default function AppShell() {
     setHydrated(true);
   }, []);
 
-  // 2) Health + 84-region catalog once.
+  // 2) Health + 84-region catalog — only when the server could not provide them.
   useEffect(() => {
     let alive = true;
-    fetchHealth()
-      .then((value) => {
-        if (alive) setHealth(value);
-      })
-      .catch(() => {
-        if (alive) setHealth(null);
-      });
-    fetchRegions()
-      .then((value) => {
-        if (alive) setRegions(value.regions);
-      })
-      .catch((reason: unknown) => {
-        if (alive) setRegionsError(reason instanceof Error ? reason.message : '지역 목록을 불러오지 못했어요');
-      });
+    if (!initialHealth) {
+      fetchHealth()
+        .then((value) => {
+          if (alive) setHealth(value);
+        })
+        .catch(() => {
+          if (alive) setHealth(null);
+        });
+    }
+    if (initialRegions === null) {
+      fetchRegions()
+        .then((value) => {
+          if (alive) setRegions(value.regions);
+        })
+        .catch((reason: unknown) => {
+          if (alive) setRegionsError(reason instanceof Error ? reason.message : '지역 목록을 불러오지 못했어요');
+        });
+    }
     return () => {
       alive = false;
     };
-  }, []);
+  }, [initialHealth, initialRegions]);
 
   // 3) Course fetch whenever region / chips / seed change (previous request aborted).
+  //    Skipped for the state that was already rendered on the server (initialCourse).
   useEffect(() => {
     if (!hydrated) return;
+    const key = requestKeyOf(region, chips, seed, retryTick);
+    if (lastLoadedKey.current === key) {
+      if (course) {
+        setError(null);
+        setStatus(course.stops.length ? 'ready' : 'empty');
+      }
+      return;
+    }
     const controller = new AbortController();
     const id = ++requestId.current;
     let skeletonTimer: number | undefined;
@@ -120,6 +173,7 @@ export default function AppShell() {
       .then((data) => {
         if (id !== requestId.current) return;
         window.clearTimeout(skeletonTimer);
+        lastLoadedKey.current = key;
         setCourse(data);
         setBusy(false);
         setShowSkeleton(false);
@@ -138,7 +192,7 @@ export default function AppShell() {
       controller.abort();
       if (skeletonTimer) window.clearTimeout(skeletonTimer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `course` is read only for the skeleton delay
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- region/chips/seed are captured by requestKeyOf()
   }, [hydrated, region, chips, seed, retryTick]);
 
   // 4) Keep the URL shareable: ?region=..&situation=..&food=..&hobby=..&mood=..&seed=..
@@ -146,7 +200,7 @@ export default function AppShell() {
     if (!hydrated) return;
     const params = new URLSearchParams();
     params.set('region', region);
-    for (const sector of ['situation', 'food', 'hobby', 'mood'] as const) {
+    for (const sector of CHIP_KEYS) {
       if (chips[sector].length) params.set(sector, chips[sector].join(','));
     }
     if (seed > 0) params.set('seed', String(seed));
@@ -284,6 +338,8 @@ export default function AppShell() {
   const effectiveTab = tab === 'warn' && hype.length === 0 ? 'course' : tab;
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const panelBusy = busy && status !== 'loading';
+  const activeRegionSlug = course?.region.slug ?? region;
+  const activeLeaf = course?.aiLeaves?.[0]?.leaf ?? null;
   const listBody =
     status === 'error' ? (
       error?.code === 'NOT_CONFIGURED' && health ? <SetupNotice health={health} compact /> : <ErrorState error={error} onRetry={retry} />
@@ -363,9 +419,17 @@ export default function AppShell() {
 
       <Sheet
         head={<SummaryTabs course={course} tab={effectiveTab} hypeCount={hype.length} onTab={setTab} />}
-        foot={<AttributionFoot updatedAt={course?.updatedAt ?? null} />}
+        foot={
+          <AttributionFoot
+            updatedAt={course?.updatedAt ?? null}
+            weekStart={course?.weekStart ?? null}
+            regionSlug={activeRegionSlug}
+            leaf={activeLeaf}
+          />
+        }
       >
         <div className="list" role="tabpanel" aria-label={effectiveTab === 'course' ? '추천 코스 목록' : '확인 필요 후보 목록'}>
+          <p className="svc-line">{SITE_TAGLINE}</p>
           {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
           {regionsError ? (
             <div className="state-card error" role="alert"><p>{regionsError}</p></div>
@@ -394,7 +458,7 @@ export default function AppShell() {
         />
       ) : null}
 
-      <PlaceDrawer spot={selectedSpot} onClose={closeDrawer} />
+      <PlaceDrawer spot={selectedSpot} onClose={closeDrawer} regionSlug={activeRegionSlug} />
     </div>
   );
 }

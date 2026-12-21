@@ -3,7 +3,7 @@ import { isGenrankConfigured, isKakaoLocalConfigured } from '@/lib/config';
 import { GenrankError } from '@/lib/genrank/client';
 import { getQuotaState } from '@/lib/genrank/quota';
 import type { GenrankCitation, GenrankQuestionResult } from '@/lib/genrank/schema';
-import { getQuestionResult, getRegions } from '@/lib/genrank/service';
+import { getQuestionResult, getRegions, getRuns } from '@/lib/genrank/service';
 import { isValidRegionSlug } from '@/lib/genrank/slug';
 import { kakaoCategorySearch, kakaoKeywordSearch } from '@/lib/places/kakaoLocal';
 import { KakaoError } from '@/lib/places/kakaoSchemas';
@@ -319,6 +319,14 @@ export async function getCourse(params: CourseParams): Promise<CourseResponse> {
     warnings.push({ code: 'NO_AI_LEAF', message: '이 지역은 음식 AI 지수 데이터가 없어 지도 실시간 후보를 사용해요' });
   }
   const requested = [...new Set(relevant)].slice(0, 3);
+  // `/runs` (60s TTL) tells us the latest completed measurement week. When it moves to a new week,
+  // genrankFetch invalidates the cached `questions/*` entries (see lib/genrank/client.ts) so the
+  // results fetched just below are re-read from the new week instead of 6h-old cache.
+  try {
+    await getRuns();
+  } catch {
+    /* best-effort: a /runs failure must not block the course */
+  }
   const results = await Promise.all(requested.map(async (leaf) => {
     try {
       return { leaf, result: await getQuestionResult(leaf, slug) };
