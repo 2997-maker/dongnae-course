@@ -6,48 +6,60 @@ import { MAX_PER_SECTOR, SECTORS, type SectorKey } from '@/lib/course/sectors';
 type Props = {
   chips: ChipsState;
   onToggle: (sector: SectorKey, chipId: string) => void;
-  variant?: 'desktop' | 'mobile';
+  variant?: 'desktop' | 'sheet';
 };
+
+function ChipButtons({ chips, onToggle, sectorKey }: { chips: ChipsState; onToggle: Props['onToggle']; sectorKey: SectorKey }) {
+  const sector = SECTORS.find((item) => item.key === sectorKey)!;
+  const picked = chips[sector.key];
+  return (
+    <div className="chips">
+      {sector.chips.map((chip) => {
+        const on = picked.includes(chip.id);
+        const off = !on && picked.length >= MAX_PER_SECTOR;
+        return (
+          <button
+            key={chip.id}
+            type="button"
+            className={`chip${on ? ' on' : ''}${off ? ' off' : ''}${chip.kind === 'rule' ? ' rule' : ''}`}
+            aria-pressed={on}
+            aria-disabled={off || undefined}
+            data-sector={sector.key}
+            data-chip={chip.id}
+            title={chip.kind === 'rule' ? `${sector.label} 칩은 코스 구성 규칙으로 사용돼요` : undefined}
+            onClick={() => {
+              if (!off) onToggle(sector.key, chip.id);
+            }}
+          >
+            {chip.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /**
  * 4 sectors × 0~2 chips. Once a sector has two selections, the remaining chips are dimmed
- * (`off`, aria-disabled) and clicks are ignored — matching the prototype rule.
+ * (`off`, aria-disabled) and clicks are ignored. Once selected chips show in a compact summary.
  */
 export default function FilterChips({ chips, onToggle, variant = 'desktop' }: Props) {
-  if (variant === 'mobile') {
+  if (variant === 'sheet') {
     return (
-      <div className="m-chips" aria-label="취향 칩 필터">
-        {SECTORS.map((sector, index) => {
+      <div className="fchips" aria-label="취향 칩 필터">
+        {SECTORS.map((sector) => {
           const picked = chips[sector.key];
           return (
-            <div className="m-chiprow" key={sector.key} role="group" aria-label={`${sector.label} (최대 ${MAX_PER_SECTOR}개)`}>
-              {index > 0 ? <span className="m-sep" aria-hidden="true" /> : null}
-              <span className={`m-slabel${picked.length ? ' on' : ''}`}>
-                {sector.label}
-                <i>{picked.length}/{MAX_PER_SECTOR}</i>
-              </span>
-              {sector.chips.map((chip) => {
-                const on = picked.includes(chip.id);
-                const off = !on && picked.length >= MAX_PER_SECTOR;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    className={`chip${on ? ' on' : ''}${off ? ' off' : ''}${chip.kind === 'rule' ? ' rule' : ''}`}
-                    aria-pressed={on}
-                    aria-disabled={off || undefined}
-                    data-sector={sector.key}
-                    data-chip={chip.id}
-                    title={chip.kind === 'rule' ? `${sector.label} 칩은 코스 구성 규칙으로 사용돼요` : undefined}
-                    onClick={() => {
-                      if (!off) onToggle(sector.key, chip.id);
-                    }}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
+            <section className="fgroup" key={sector.key} role="group" aria-label={`${sector.label} (최대 ${MAX_PER_SECTOR}개)`}>
+              <header className="fgroup-head">
+                <b>{sector.label}</b>
+                <span className={picked.length ? 'on' : undefined}>
+                  {picked.length}/{MAX_PER_SECTOR}
+                </span>
+              </header>
+              <p className="fgroup-hint">{sector.hint}</p>
+              <ChipButtons chips={chips} onToggle={onToggle} sectorKey={sector.key} />
+            </section>
           );
         })}
       </div>
@@ -62,31 +74,11 @@ export default function FilterChips({ chips, onToggle, variant = 'desktop' }: Pr
           <div className="frow" key={sector.key} role="group" aria-label={`${sector.label} (최대 ${MAX_PER_SECTOR}개)`}>
             <span className={`flabel${picked.length ? ' on' : ''}`} title={sector.hint}>
               <b>{sector.label}</b>
-              <i>{picked.length}/{MAX_PER_SECTOR}</i>
+              <i>
+                {picked.length}/{MAX_PER_SECTOR}
+              </i>
             </span>
-            <div className="chips">
-              {sector.chips.map((chip) => {
-                const on = picked.includes(chip.id);
-                const off = !on && picked.length >= MAX_PER_SECTOR;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    className={`chip${on ? ' on' : ''}${off ? ' off' : ''}${chip.kind === 'rule' ? ' rule' : ''}`}
-                    aria-pressed={on}
-                    aria-disabled={off || undefined}
-                    data-sector={sector.key}
-                    data-chip={chip.id}
-                    title={chip.kind === 'rule' ? `${sector.label} 칩은 코스 구성 규칙으로 사용돼요` : undefined}
-                    onClick={() => {
-                      if (!off) onToggle(sector.key, chip.id);
-                    }}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
+            <ChipButtons chips={chips} onToggle={onToggle} sectorKey={sector.key} />
           </div>
         );
       })}

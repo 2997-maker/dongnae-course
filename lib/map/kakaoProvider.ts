@@ -1,4 +1,5 @@
-import type { MapHandle, MapProvider, MapViewState } from './types';
+import type { MapHandle, MapPin, MapProvider, MapViewState } from './types';
+import { measureMapInsets } from './insets';
 
 /* Minimal structural types for the Kakao Maps JS SDK (loaded from dapi.kakao.com). */
 type KakaoLatLng = { getLat(): number; getLng(): number };
@@ -6,7 +7,7 @@ type KakaoPoint = { x: number; y: number };
 type KakaoMap = {
   setCenter(latlng: KakaoLatLng): void;
   getCenter(): KakaoLatLng;
-  setBounds(bounds: unknown): void;
+  setBounds(bounds: unknown, paddingTop?: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
   setLevel(level: number, options?: { animate?: boolean }): void;
   getLevel(): number;
   panBy(x: number, y: number): void;
@@ -77,6 +78,27 @@ export function resetKakaoSdkForTests() {
   sdkPromise = null;
 }
 
+/** A pin is a clean numbered dot; its speech bubble is shown by CSS only when selected. */
+function buildPin(pin: MapPin, selected: boolean): HTMLButtonElement {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'kpin' + (pin.hype ? ' warn' : '') + (pin.order === null ? ' extra' : '') + (selected ? ' sel' : '');
+  el.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '확인 필요 후보 ') + pin.name);
+  el.dataset.id = pin.id;
+  const dot = document.createElement('span');
+  dot.className = 'kpin-dot';
+  dot.textContent = pin.order !== null ? String(pin.order) : '!';
+  const label = document.createElement('span');
+  label.className = 'kpin-label';
+  const title = document.createElement('b');
+  title.textContent = pin.name;
+  const meta = document.createElement('span');
+  meta.textContent = pin.category;
+  label.append(title, meta);
+  el.append(dot, label);
+  return el;
+}
+
 export function createKakaoProvider(appKey: string): MapProvider {
   return {
     id: 'kakao',
@@ -95,7 +117,6 @@ export function createKakaoProvider(appKey: string): MapProvider {
       const linePath = document.createElementNS(SVG_NS, 'path');
       linePath.setAttribute('class', 'line');
       routeSvg.append(casingPath, linePath);
-      container.appendChild(routeSvg);
 
       const inner = document.createElement('div');
       inner.className = 'kakaomap-inner';
@@ -106,13 +127,16 @@ export function createKakaoProvider(appKey: string): MapProvider {
       const map = new sdk.Map(inner, { center: new sdk.LatLng(startLat, startLng), level: 4 });
 
       let overlays: KakaoOverlay[] = [];
+      let overlayContents: HTMLElement[] = [];
       let state: MapViewState = initialState;
       let lastKey = '';
       let bounds: InstanceType<KakaoMapsSdk['LatLngBounds']> | null = null;
+      let refineTimer: number | undefined;
 
       const clear = () => {
         for (const overlay of overlays) overlay.setMap(null);
         overlays = [];
+        overlayContents = [];
       };
 
       const redrawRoute = () => {
@@ -120,9 +144,32 @@ export function createKakaoProvider(appKey: string): MapProvider {
           routeSvg.style.display = 'none';
           return;
         }
-        routeSvg.style.display = 'block';
         const width = container.clientWidth;
         const height = container.clientHeight;
+        if (!width || !height) return;
+        // Kakao may rebuild its overlay layer on zoom/bounds changes; re-attach the route SVG below the pins again.
+        if (!routeSvg.isConnected) {
+          for (const el of overlayContents) {
+            if (el.isConnected) {
+              const layer = el.parentElement?.parentElement;
+              if (layer) {
+                layer.appendChild(routeSvg);
+                break;
+              }
+            }
+          }
+        }
+        routeSvg.style.display = 'block';
+        // The route SVG lives inside Kakao's overlay layer (a 0×0, transformed container) with a
+        // lower z-index than pins — so it stays above the tiles but below markers and bubbles.
+        // Position the SVG in viewport coordinates relative to that layer.
+        const hostRect = container.getBoundingClientRect();
+        const parent = routeSvg.parentElement;
+        const layerRect = parent && parent !== container ? parent.getBoundingClientRect() : hostRect;
+        routeSvg.style.left = `${(hostRect.left - layerRect.left).toFixed(1)}px`;
+        routeSvg.style.top = `${(hostRect.top - layerRect.top).toFixed(1)}px`;
+        routeSvg.style.width = `${width}px`;
+        routeSvg.style.height = `${height}px`;
         routeSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         const projection = map.getProjection();
         const center = projection.pointFromCoords(map.getCenter());
@@ -139,28 +186,28 @@ export function createKakaoProvider(appKey: string): MapProvider {
         linePath.setAttribute('d', d);
       };
 
-      const buildPin = (id: string, order: number | null, name: string, category: string, hype: boolean, selected: boolean) => {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = 'kpin' + (hype ? ' warn' : '') + (order === null ? ' extra' : '') + (selected ? ' sel' : '');
-        el.setAttribute('aria-label', (order !== null ? `코스 ${order}번 ` : '허수 주의 후보 ') + name);
-        el.dataset.id = id;
-        const dot = document.createElement('span');
-        dot.className = 'kpin-dot';
-        dot.textContent = order !== null ? String(order) : '!';
-        const label = document.createElement('span');
-        label.className = 'kpin-label';
-        const title = document.createElement('b');
-        title.textContent = name;
-        const meta = document.createElement('span');
-        meta.textContent = category;
-        label.append(title, meta);
-        el.append(dot, label);
+      const ensureRouteLayer = (content: HTMLElement) => {
+        const layer = content.parentElement?.parentElement;
+        if (layer && routeSvg.parentElement !== layer) layer.appendChild(routeSvg);
+      };
+
+      const addPinOverlay = (pin: MapPin, selected: boolean, zIndex: number) => {
+        const el = buildPin(pin, selected);
+        overlayContents.push(el);
         el.addEventListener('click', (event) => {
           event.stopPropagation();
-          onSelect(id);
+          onSelect(pin.id);
         });
-        return el;
+        const overlay = new sdk.CustomOverlay({
+          position: new sdk.LatLng(pin.lat, pin.lng),
+          content: el,
+          xAnchor: 0,
+          yAnchor: 0,
+          zIndex,
+        });
+        overlay.setMap(map);
+        overlays.push(overlay);
+        ensureRouteLayer(el);
       };
 
       const draw = () => {
@@ -171,65 +218,82 @@ export function createKakaoProvider(appKey: string): MapProvider {
           bounds.extend(new sdk.LatLng(state.anchor.lat, state.anchor.lng));
           const el = document.createElement('div');
           el.className = 'kanchor';
+          overlayContents.push(el);
           const dot = document.createElement('span');
           dot.className = 'kanchor-dot';
-          const label = document.createElement('span');
-          label.className = 'kanchor-label';
-          label.textContent = '출발 · ' + state.anchor.name;
-          el.append(dot, label);
+          el.append(dot);
           const overlay = new sdk.CustomOverlay({ position: new sdk.LatLng(state.anchor.lat, state.anchor.lng), content: el, xAnchor: 0, yAnchor: 0, zIndex: 8 });
           overlay.setMap(map);
           overlays.push(overlay);
-        }
-
-        redrawRoute();
-
-        for (const leg of state.legs) {
-          const el = document.createElement('div');
-          el.className = 'kleg';
-          el.textContent = `~${Math.max(1, Math.round(leg.minutes))}분`;
-          const overlay = new sdk.CustomOverlay({ position: new sdk.LatLng(leg.lat, leg.lng), content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 8 });
-          overlay.setMap(map);
-          overlays.push(overlay);
+          ensureRouteLayer(el);
         }
 
         for (const pin of state.pins) {
           bounds.extend(new sdk.LatLng(pin.lat, pin.lng));
-          const el = buildPin(pin.id, pin.order, pin.name, pin.category, pin.hype, state.selectedId === pin.id);
-          const overlay = new sdk.CustomOverlay({ position: new sdk.LatLng(pin.lat, pin.lng), content: el, xAnchor: 0, yAnchor: 0, zIndex: state.selectedId === pin.id ? 20 : 12 });
-          overlay.setMap(map);
-          overlays.push(overlay);
+          addPinOverlay(pin, state.selectedId === pin.id, state.selectedId === pin.id ? 20 : 12);
         }
+
+        // Selected candidate outside the course: show its pin + bubble without changing the fitted view.
+        if (state.focus && !state.pins.some((pin) => pin.id === state.focus!.id)) {
+          addPinOverlay(state.focus, true, 20);
+        }
+
+        redrawRoute();
       };
 
-      // Center the route in the visible map area (right of the desktop panel / between the mobile top bar and sheet).
-      let pendingOffset = false;
-      const applyOffset = () => {
-        if (!pendingOffset) return;
-        pendingOffset = false;
+      /**
+       * Fits the course into the map area that is actually visible — avoiding the desktop panel on
+       * the left and the mobile top bar + bottom sheet. A projection check corrects any SDK padding quirk.
+       */
+      const refine = () => {
+        if (!bounds) return;
         const width = container.clientWidth;
         const height = container.clientHeight;
-        if (width >= 1024) map.panBy(-212, 0);
-        else {
-          // Mobile: visible map sits between the top bar (~250px) and the half-open sheet (~42% of height).
-          const offset = Math.max(0, Math.round(height / 2 - (250 + 0.58 * height) / 2));
-          map.panBy(0, offset);
+        if (!width || !height) return;
+        const insets = measureMapInsets(container);
+        try {
+          const projection = map.getProjection();
+          const center = projection.pointFromCoords(map.getCenter());
+          const points: KakaoPoint[] = [];
+          if (state.anchor) points.push(projection.pointFromCoords(new sdk.LatLng(state.anchor.lat, state.anchor.lng)));
+          for (const pin of state.pins) points.push(projection.pointFromCoords(new sdk.LatLng(pin.lat, pin.lng)));
+          if (!points.length) return;
+          const xs = points.map((point) => point.x - center.x + width / 2);
+          const ys = points.map((point) => point.y - center.y + height / 2);
+          if (![...xs, ...ys].every((value) => Number.isFinite(value))) return;
+          const minX = Math.min(...xs);
+          const maxX = Math.max(...xs);
+          const minY = Math.min(...ys);
+          const maxY = Math.max(...ys);
+          const visibleLeft = insets.left;
+          const visibleRight = width - insets.right;
+          const visibleTop = insets.top;
+          const visibleBottom = height - insets.bottom;
+          const inside = minX >= visibleLeft - 2 && maxX <= visibleRight + 2 && minY >= visibleTop - 2 && maxY <= visibleBottom + 2;
+          if (inside) return;
+          const dx = Math.round((minX + maxX) / 2 - (visibleLeft + visibleRight) / 2);
+          const dy = Math.round((minY + maxY) / 2 - (visibleTop + visibleBottom) / 2);
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) map.panBy(dx, dy);
+        } catch {
+          /* projection unavailable yet — the map's own bounds fit is still applied */
         }
       };
+
       const fit = () => {
-        if (bounds) map.setBounds(bounds);
-        else map.setCenter(new sdk.LatLng(startLat, startLng));
-        pendingOffset = true;
-        window.setTimeout(applyOffset, 350);
+        if (refineTimer) window.clearTimeout(refineTimer);
+        if (!bounds) {
+          map.setCenter(new sdk.LatLng(startLat, startLng));
+          return;
+        }
+        const insets = measureMapInsets(container);
+        map.setBounds(bounds, insets.top, insets.right, insets.bottom, insets.left);
+        // Give Kakao a beat to settle the level, then confirm the pins sit inside the visible rect.
+        refineTimer = window.setTimeout(refine, 120);
       };
 
-      // Kakao's SVG polyline renderer logs a NaN path error if drawn before the map has laid out.
       sdk.event.addListener(map, 'center_changed', redrawRoute);
       sdk.event.addListener(map, 'zoom_changed', redrawRoute);
-      sdk.event.addListener(map, 'idle', () => {
-        redrawRoute();
-        applyOffset();
-      });
+      sdk.event.addListener(map, 'idle', redrawRoute);
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
       draw();
       fit();
@@ -250,6 +314,7 @@ export function createKakaoProvider(appKey: string): MapProvider {
         zoomIn: () => map.setLevel(Math.max(1, map.getLevel() - 1), { animate: true }),
         zoomOut: () => map.setLevel(Math.min(14, map.getLevel() + 1), { animate: true }),
         destroy() {
+          if (refineTimer) window.clearTimeout(refineTimer);
           clear();
           inner.remove();
           routeSvg.remove();

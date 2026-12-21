@@ -3,7 +3,8 @@
 import { Component, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { Spot } from '@/lib/types';
 import { formatUpdatedAt } from '@/lib/format';
-import { Badge, VerdictIcon, verdictSentence } from './HypeBadge';
+import { placeSubtitle } from '@/lib/placeText';
+import { VerdictIcon, verdictSentence, verdictTitle } from './HypeBadge';
 import AiMatrix, { WeeksSection } from './AiMatrix';
 import { IconPin, IconShield, IconWarn, IconX } from './Icons';
 
@@ -106,14 +107,15 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
         <div className="drawer-head">
           <div className={`d-cat${hype ? ' warn' : ''}`}>
             <i />
-            {spot.category}
+            {placeSubtitle(spot)}
           </div>
           <h2 className="d-name" id="drawer-title">{spot.name}</h2>
-          <div className="spot-badges">
-            {spot.badges.map((badge) => (
-              <Badge key={badge} label={badge} />
-            ))}
-          </div>
+          {hype ? (
+            <div className="d-alert">
+              <IconWarn size={14} />
+              <span>출처가 적어 한 번 더 확인해 보세요</span>
+            </div>
+          ) : null}
           <button ref={closeRef} type="button" className="close-btn" onClick={onClose} aria-label="상세 닫기">
             <IconX size={16} />
           </button>
@@ -128,13 +130,13 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
                 {trust ? (
                   <div className="sec">
                     <div className="sec-title">
-                      <span>허수 판독</span>
-                      <span className={`sec-count${trust.verdict === 'hype' ? ' amber' : trust.verdict === 'verified' ? ' green' : ''}`}>신뢰도 {trust.trustScore}%</span>
+                      <span>추천 근거</span>
+                      <span className={`sec-count${trust.verdict === 'hype' ? ' amber' : trust.verdict === 'verified' ? ' green' : ''}`}>근거 {trust.trustScore}%</span>
                     </div>
                     <div className={`verdict${trust.verdict === 'hype' ? ' amber' : trust.verdict === 'neutral' ? ' neutral' : ''}`}>
                       <VerdictIcon verdict={trust.verdict} />
                       <div>
-                        <b>{trust.summary}</b>
+                        <b>{verdictTitle(trust.verdict)}</b>
                         {verdictSentence(trust.verdict)}
                       </div>
                     </div>
@@ -142,7 +144,7 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
                       <ul className="signals" aria-label="감점 요인">
                         {trust.reasons.map((reason) => (
                           <li key={reason.code}>
-                            <span><b>{reason.label}</b> · {reason.detail} <span>(+{reason.points})</span></span>
+                            <span><b>{reason.label}</b> · {reason.detail} <span className="sig-pts">(+{reason.points})</span></span>
                           </li>
                         ))}
                       </ul>
@@ -177,8 +179,8 @@ export default function PlaceDrawer({ spot, onClose }: { spot: Spot | null; onCl
                 <div className="map-note">
                   <IconShield size={15} />
                   <div>
-                    <b>{sectorLabel} · 지도 실시간 검증</b><br />
-                    이 장소는 GenRank AI 지수 대상이 아니며 카카오 로컬 실시간 정보만 표시합니다.
+                    <b>{sectorLabel} · 지도 실시간 확인</b><br />
+                    이 장소는 GenRank AI 지수 대상이 아니며 카카오 로컬 실시간 정보만 표시해요.
                   </div>
                 </div>
                 <div className="sec">

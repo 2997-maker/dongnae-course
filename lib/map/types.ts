@@ -4,7 +4,7 @@ export type MapPin = {
   category: string;
   lat: number;
   lng: number;
-  /** Course stop order (1-based). Null for extra candidates such as 허수 주의 spots. */
+  /** Course stop order (1-based). Null for a candidate shown on demand. */
   order: number | null;
   hype: boolean;
 };
@@ -17,6 +17,8 @@ export type MapViewState = {
   legs: MapLeg[];
   anchor: { name: string; lat: number; lng: number } | null;
   selectedId: string | null;
+  /** A selected candidate outside the course — drawn with its bubble, excluded from fitBounds. */
+  focus?: MapPin | null;
 };
 
 export type MapHandle = {

@@ -3,18 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import { ApiRequestError, fetchCourse, fetchHealth, fetchRegions } from '@/lib/client/api';
-import { parseChipParam, type SectorKey } from '@/lib/course/sectors';
+import { parseChipParam, SECTORS, type SectorKey } from '@/lib/course/sectors';
+import { shortCategory } from '@/lib/placeText';
 import type { MapPin } from '@/lib/map';
 import MapCanvas from './MapCanvas';
 import CoursePanel, { type PanelStatus } from './CoursePanel';
-import FilterChips from './FilterChips';
 import RegionPicker from './RegionPicker';
 import SummaryTabs from './SummaryTabs';
 import CourseList from './CourseList';
 import Sheet from './Sheet';
+import FilterSheet from './FilterSheet';
+import AttributionFoot from './AttributionFoot';
 import PlaceDrawer from './PlaceDrawer';
 import { EmptyState, ErrorState, SetupNotice, Skeleton } from './States';
-import { IconRefresh, IconWarn } from './Icons';
+import { IconRefresh, IconSliders, IconWarn, IconX } from './Icons';
 
 const EMPTY_CHIPS: ChipsState = { situation: [], food: [], hobby: [], mood: [] };
 const REGION_KEY = 'dongnae-course:region';
@@ -66,6 +68,8 @@ export default function AppShell() {
 
   const [tab, setTab] = useState<'course' | 'warn'>('course');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftChips, setDraftChips] = useState<ChipsState>(EMPTY_CHIPS);
   const requestId = useRef(0);
 
   // 1) Restore state from URL / localStorage after mount (avoids SSR hydration mismatch).
@@ -169,6 +173,7 @@ export default function AppShell() {
     setSeed(0);
     setSelectedId(null);
     setTab('course');
+    setFilterOpen(false);
   }, []);
 
   const reshuffle = useCallback(() => {
@@ -192,30 +197,59 @@ export default function AppShell() {
     setSelectedId(null);
   }, []);
 
+  const openFilter = useCallback(() => {
+    setDraftChips(chips);
+    setFilterOpen(true);
+  }, [chips]);
+
+  const closeFilter = useCallback(() => {
+    setFilterOpen(false);
+  }, []);
+
+  const toggleDraftChip = useCallback((sector: SectorKey, chipId: string) => {
+    setDraftChips((prev) => {
+      const picked = prev[sector];
+      const next = picked.includes(chipId) ? picked.filter((id) => id !== chipId) : picked.length >= 2 ? picked : [...picked, chipId];
+      if (next === picked) return prev;
+      return { ...prev, [sector]: next };
+    });
+  }, []);
+
+  const clearDraft = useCallback(() => {
+    setDraftChips(EMPTY_CHIPS);
+  }, []);
+
+  const applyDraft = useCallback(() => {
+    setChips(draftChips);
+    setSeed(0);
+    setFilterOpen(false);
+  }, [draftChips]);
+
   const stops = useMemo(() => course?.stops ?? [], [course]);
   const hype = useMemo(
     () => (course?.candidates.filter((spot) => spot.trust?.verdict === 'hype') ?? []).sort((a, b) => (a.trust?.trustScore ?? 100) - (b.trust?.trustScore ?? 100) || a.name.localeCompare(b.name)),
     [course],
   );
 
-  const pins = useMemo<MapPin[]>(() => {
-    const list: MapPin[] = [];
-    stops.forEach((spot, index) => {
-      if (spot.lat !== null && spot.lng !== null) {
-        list.push({ id: spot.id, name: spot.name, category: spot.category, lat: spot.lat, lng: spot.lng, order: index + 1, hype: spot.trust?.verdict === 'hype' });
-      }
-    });
-    const stopIds = new Set(stops.map((spot) => spot.id));
-    let extra = 0;
-    for (const spot of hype) {
-      if (extra >= 5) break; // keep the map readable: only the 5 most suspicious candidates get an extra pin
-      if (!stopIds.has(spot.id) && spot.lat !== null && spot.lng !== null) {
-        list.push({ id: spot.id, name: spot.name, category: spot.category, lat: spot.lat, lng: spot.lng, order: null, hype: true });
-        extra += 1;
-      }
-    }
-    return list;
-  }, [stops, hype]);
+  // Map shows only the course stops (numbered dots); speech bubbles appear only for a selected pin.
+  const pins = useMemo<MapPin[]>(
+    () =>
+      stops.flatMap((spot, index) =>
+        spot.lat !== null && spot.lng !== null
+          ? [{ id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: index + 1, hype: spot.trust?.verdict === 'hype' }]
+          : [],
+      ),
+    [stops],
+  );
+
+  // A selected candidate outside the course is shown with a temporary pin + bubble (excluded from fitBounds).
+  const focusPin = useMemo<MapPin | null>(() => {
+    if (!selectedId || !course) return null;
+    if (stops.some((spot) => spot.id === selectedId)) return null;
+    const spot = course.candidates.find((candidate) => candidate.id === selectedId);
+    if (!spot || spot.lat === null || spot.lng === null) return null;
+    return { id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: null, hype: spot.trust?.verdict === 'hype' };
+  }, [selectedId, course, stops]);
 
   const route = useMemo(
     () => stops.filter((spot) => spot.lat !== null && spot.lng !== null).map((spot) => ({ lat: spot.lat as number, lng: spot.lng as number })),
@@ -237,6 +271,17 @@ export default function AppShell() {
     return course.stops.find((spot) => spot.id === selectedId) ?? course.candidates.find((spot) => spot.id === selectedId) ?? null;
   }, [selectedId, course]);
 
+  const pickedChips = useMemo(() => {
+    const list: { sector: SectorKey; id: string; label: string }[] = [];
+    for (const sector of SECTORS) {
+      for (const chip of sector.chips) {
+        if (chips[sector.key].includes(chip.id)) list.push({ sector: sector.key, id: chip.id, label: chip.label });
+      }
+    }
+    return list;
+  }, [chips]);
+
+  const effectiveTab = tab === 'warn' && hype.length === 0 ? 'course' : tab;
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const panelBusy = busy && status !== 'loading';
   const listBody =
@@ -247,14 +292,14 @@ export default function AppShell() {
     ) : status === 'loading' && showSkeleton ? (
       <Skeleton />
     ) : course ? (
-      <CourseList course={course} tab={tab} hype={hype} selectedId={selectedId} onSelect={selectSpot} />
+      <CourseList course={course} tab={effectiveTab} hype={hype} selectedId={selectedId} onSelect={selectSpot} />
     ) : status === 'loading' ? (
       <Skeleton />
     ) : null;
 
   return (
     <div className="app">
-      <MapCanvas pins={pins} route={route} legs={legs} anchor={course?.anchor ?? null} selectedId={selectedId} onSelect={selectSpot} />
+      <MapCanvas pins={pins} route={route} legs={legs} anchor={course?.anchor ?? null} selectedId={selectedId} focusPin={focusPin} onSelect={selectSpot} />
 
       <CoursePanel
         regions={regions}
@@ -279,25 +324,49 @@ export default function AppShell() {
       />
 
       <div className="m-top">
-        <div className="m-search-row">
+        <div className="m-bar">
           <RegionPicker regions={regions} value={region} onChange={changeRegion} variant="mobile" />
-          <button type="button" className={`btn-primary${panelBusy ? ' spin' : ''}`} onClick={reshuffle} disabled={panelBusy} aria-label="코스 다시 짜기">
-            <IconRefresh size={14} />
-            다시 짜기
+          <button
+            type="button"
+            className={`m-filter-btn${pickedChips.length ? ' on' : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={filterOpen}
+            aria-label={pickedChips.length ? `취향 필터 (${pickedChips.length}개 선택)` : '취향 필터'}
+            onClick={openFilter}
+          >
+            <IconSliders size={17} />
+            <span>취향</span>
+            {pickedChips.length ? <i className="m-filter-count">{pickedChips.length}</i> : null}
+          </button>
+          <button type="button" className={`m-reshuffle${panelBusy ? ' spin' : ''}`} onClick={reshuffle} disabled={panelBusy} aria-label="코스 다시 짜기">
+            <IconRefresh size={18} />
           </button>
         </div>
-        <FilterChips chips={chips} onToggle={toggleChip} variant="mobile" />
+        {pickedChips.length ? (
+          <div className="m-selchips" aria-label="선택한 취향">
+            {pickedChips.map((chip) => (
+              <button
+                key={`${chip.sector}-${chip.id}`}
+                type="button"
+                className="selchip"
+                onClick={() => toggleChip(chip.sector, chip.id)}
+                aria-label={`${chip.label} 선택 해제`}
+              >
+                <i aria-hidden="true" />
+                {chip.label}
+                <IconX size={12} />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <Sheet
-        head={
-          <>
-            <SummaryTabs course={course} tab={tab} hypeCount={hype.length} onTab={setTab} labels={{ course: '코스', warn: '허수 주의' }} />
-          </>
-        }
+        head={<SummaryTabs course={course} tab={effectiveTab} hypeCount={hype.length} onTab={setTab} />}
+        foot={<AttributionFoot updatedAt={course?.updatedAt ?? null} />}
       >
-        <div className="list" role="tabpanel" aria-label={tab === 'course' ? '추천 코스 목록' : '허수 주의 후보 목록'}>
-          {keyMissing && health && !course ? <SetupNotice health={health} compact /> : null}
+        <div className="list" role="tabpanel" aria-label={effectiveTab === 'course' ? '추천 코스 목록' : '확인 필요 후보 목록'}>
+          {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
           {regionsError ? (
             <div className="state-card error" role="alert"><p>{regionsError}</p></div>
           ) : null}
@@ -314,6 +383,16 @@ export default function AppShell() {
           {listBody}
         </div>
       </Sheet>
+
+      {filterOpen ? (
+        <FilterSheet
+          draft={draftChips}
+          onToggle={toggleDraftChip}
+          onClear={clearDraft}
+          onApply={applyDraft}
+          onClose={closeFilter}
+        />
+      ) : null}
 
       <PlaceDrawer spot={selectedSpot} onClose={closeDrawer} />
     </div>

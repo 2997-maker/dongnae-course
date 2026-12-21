@@ -9,6 +9,7 @@ type Props = {
   legs: { lat: number; lng: number; minutes: number }[];
   anchor: { name: string; lat: number; lng: number } | null;
   selectedId: string | null;
+  focusPin?: MapPin | null;
   onSelect: (id: string) => void;
   onProviderChange?: (provider: 'kakao' | 'svg' | null) => void;
 };
@@ -25,11 +26,18 @@ const SvgIcon = {
   ),
 };
 
-function buildViewState(pins: MapPin[], route: { lat: number; lng: number }[], legs: { lat: number; lng: number; minutes: number }[], anchor: Props['anchor'], selectedId: string | null): MapViewState {
-  return { pins, route, legs, anchor, selectedId };
+function buildViewState(
+  pins: MapPin[],
+  route: { lat: number; lng: number }[],
+  legs: { lat: number; lng: number; minutes: number }[],
+  anchor: Props['anchor'],
+  selectedId: string | null,
+  focus: MapPin | null,
+): MapViewState {
+  return { pins, route, legs, anchor, selectedId, focus };
 }
 
-export default function MapCanvas({ pins, route, legs, anchor, selectedId, onSelect, onProviderChange }: Props) {
+export default function MapCanvas({ pins, route, legs, anchor, selectedId, focusPin = null, onSelect, onProviderChange }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MapHandle | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -49,7 +57,7 @@ export default function MapCanvas({ pins, route, legs, anchor, selectedId, onSel
     if (!host) return;
     let alive = true;
     const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? '';
-    const initial = buildViewState(pins, route, legs, anchor, selectedId);
+    const initial = buildViewState(pins, route, legs, anchor, selectedId, focusPin);
     mountWithFallback(host, kakaoKey, initial, (id) => onSelectRef.current(id))
       .then((handle) => {
         if (!alive) {
@@ -72,8 +80,8 @@ export default function MapCanvas({ pins, route, legs, anchor, selectedId, onSel
   }, []);
 
   useEffect(() => {
-    handleRef.current?.update(buildViewState(pins, route, legs, anchor, selectedId));
-  }, [pins, route, legs, anchor, selectedId, zoomVersion]);
+    handleRef.current?.update(buildViewState(pins, route, legs, anchor, selectedId, focusPin));
+  }, [pins, route, legs, anchor, selectedId, focusPin, zoomVersion]);
 
   const control = useCallback((action: 'in' | 'out' | 'fit') => {
     const handle = handleRef.current;

@@ -1,25 +1,29 @@
 'use client';
 
 import type { CourseResponse } from '@/lib/types';
-import { IconWarn } from './Icons';
 
 export function SummaryLine({ course, loading }: { course: CourseResponse | null; loading?: boolean }) {
   if (!course) {
-    return <div className="sum" aria-live="polite">{loading ? '코스 만드는 중…' : '코스를 불러오면 여기에 요약돼요'}</div>;
+    return (
+      <div className="sum" aria-live="polite">
+        {loading ? '코스 만드는 중…' : '코스를 불러오면 여기에 요약돼요'}
+      </div>
+    );
   }
-  const items = [
-    `${course.stops.length}곳`,
-    `총 도보 ${Math.max(0, Math.round(course.totalWalkingMin))}분(추정)`,
-    course.avgTrust !== null ? `평균 AI 신뢰도 ${course.avgTrust}%` : null,
-  ].filter((item): item is string => Boolean(item));
+  if (!course.stops.length) {
+    return (
+      <div className="sum" aria-live="polite">
+        후보 없음
+      </div>
+    );
+  }
   return (
-    <div className="sum" aria-live="polite" title={items.join(' · ')}>
-      {items.map((item, index) => (
-        <span key={item}>
-          {index > 0 ? <span className="dot">·</span> : null}
-          {index === 0 ? <b>{item}</b> : item}
-        </span>
-      ))}
+    <div className="sum" aria-live="polite">
+      <b>{course.stops.length}곳</b>
+      <span className="dot" aria-hidden="true">
+        ·
+      </span>
+      <span>도보 약 {Math.max(0, Math.round(course.totalWalkingMin))}분</span>
     </div>
   );
 }
@@ -27,15 +31,15 @@ export function SummaryLine({ course, loading }: { course: CourseResponse | null
 type Props = {
   course: CourseResponse | null;
   tab: 'course' | 'warn';
+  /** Number of candidate places that need a second check (not a score). */
   hypeCount: number;
   onTab: (tab: 'course' | 'warn') => void;
-  labels: { course: string; warn: string };
 };
 
-export default function SummaryTabs({ course, tab, hypeCount, onTab, labels }: Props) {
+export default function SummaryTabs({ course, tab, hypeCount, onTab }: Props) {
   return (
     <>
-      <SummaryLine course={course} />
+      <SummaryLine course={course} loading={!course} />
       <div className="seg" role="tablist" aria-label="코스 결과 보기">
         <button
           type="button"
@@ -44,17 +48,19 @@ export default function SummaryTabs({ course, tab, hypeCount, onTab, labels }: P
           className={`seg-btn${tab === 'course' ? ' active' : ''}`}
           onClick={() => onTab('course')}
         >
-          {labels.course}
+          추천 코스
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'warn'}
-          className={`seg-btn${tab === 'warn' ? ' active warn' : ''}`}
-          onClick={() => onTab('warn')}
+          className={`seg-btn${tab === 'warn' ? ' active' : ''}`}
+          disabled={hypeCount === 0}
+          onClick={() => {
+            if (hypeCount > 0) onTab('warn');
+          }}
         >
-          <IconWarn size={12} />
-          {labels.warn}{hypeCount > 0 ? ` ${hypeCount}` : ''}
+          확인 필요 ({hypeCount})
         </button>
       </div>
     </>

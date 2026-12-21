@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FilterChips from '@/components/FilterChips';
+import FilterSheet from '@/components/FilterSheet';
 import PlaceDrawer from '@/components/PlaceDrawer';
 import CoursePanel from '@/components/CoursePanel';
 import { SetupNotice } from '@/components/States';
@@ -48,20 +49,17 @@ const course: CourseResponse = {
   live: true,
 };
 
+const EMPTY: ChipsState = { situation: [], food: [], hobby: [], mood: [] };
+
+function nextChips(prev: ChipsState, sector: keyof ChipsState, chipId: string): ChipsState {
+  const picked = prev[sector];
+  const next = picked.includes(chipId) ? picked.filter((id) => id !== chipId) : picked.length >= 2 ? picked : [...picked, chipId];
+  return next === picked ? prev : { ...prev, [sector]: next };
+}
+
 function ChipHarness() {
-  const [chips, setChips] = useState<ChipsState>({ situation: [], food: [], hobby: [], mood: [] });
-  return (
-    <FilterChips
-      chips={chips}
-      onToggle={(sector, chipId) =>
-        setChips((prev) => {
-          const picked = prev[sector];
-          const next = picked.includes(chipId) ? picked.filter((id) => id !== chipId) : picked.length >= 2 ? picked : [...picked, chipId];
-          return { ...prev, [sector]: next };
-        })
-      }
-    />
-  );
+  const [chips, setChips] = useState<ChipsState>(EMPTY);
+  return <FilterChips chips={chips} onToggle={(sector, chipId) => setChips((prev) => nextChips(prev, sector, chipId))} />;
 }
 
 describe('FilterChips', () => {
@@ -89,8 +87,67 @@ describe('FilterChips', () => {
   });
 });
 
+function SheetHarness() {
+  const [draft, setDraft] = useState<ChipsState>(EMPTY);
+  const [applied, setApplied] = useState<ChipsState>(EMPTY);
+  const [open, setOpen] = useState(false);
+  const total = (value: ChipsState) => value.situation.length + value.food.length + value.hobby.length + value.mood.length;
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen(true)}>open-filter</button>
+      <output data-testid="applied">{total(applied)}</output>
+      {open ? (
+        <FilterSheet
+          draft={draft}
+          onToggle={(sector, chipId) => setDraft((prev) => nextChips(prev, sector, chipId))}
+          onClear={() => setDraft(EMPTY)}
+          onApply={() => {
+            setApplied(draft);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+describe('FilterSheet (mobile)', () => {
+  it('stages chip picks as a draft and applies them only on 코스 적용', async () => {
+    const user = userEvent.setup();
+    render(<SheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'open-filter' }));
+    expect(screen.getByRole('dialog', { name: '취향 고르기' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '일식' }));
+    expect(screen.getByRole('button', { name: '일식' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('applied')).toHaveTextContent('0');
+
+    await user.click(screen.getByRole('button', { name: '카페·디저트' }));
+    expect(screen.getByRole('button', { name: '브런치' })).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(screen.getByRole('button', { name: '초기화' }));
+    expect(screen.getByRole('button', { name: '일식' })).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(screen.getByRole('button', { name: '파스타' }));
+    await user.click(screen.getByRole('button', { name: '코스 적용' }));
+    expect(screen.getByTestId('applied')).toHaveTextContent('1');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes on Escape without applying the draft', async () => {
+    const user = userEvent.setup();
+    render(<SheetHarness />);
+    await user.click(screen.getByRole('button', { name: 'open-filter' }));
+    await user.click(screen.getByRole('button', { name: '일식' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('applied')).toHaveTextContent('0');
+  });
+});
+
 describe('PlaceDrawer', () => {
-  it('renders an accessible dialog with AI matrix, verdict and attribution', () => {
+  it('renders an accessible dialog with AI matrix, natural verdict wording and attribution', () => {
     render(<PlaceDrawer spot={spot} onClose={() => {}} />);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -100,7 +157,8 @@ describe('PlaceDrawer', () => {
     expect(screen.getByText(/출처: GenRank.com/)).toBeInTheDocument();
     expect(screen.getByText(/휴리스틱/)).toBeInTheDocument();
     expect(screen.getByText(/실시간 · 저장 안 함/)).toBeInTheDocument();
-    expect(dialog.textContent).not.toMatch(/별점|평점|리뷰 수/);
+    expect(screen.getAllByText('출처가 적어 한 번 더 확인해 보세요').length).toBeGreaterThan(0);
+    expect(dialog.textContent).not.toMatch(/별점|평점|리뷰 수|허수 주의/);
   });
 
   it('closes on Escape and on the close button', async () => {
@@ -120,7 +178,7 @@ describe('PlaceDrawer', () => {
 
 function renderPanel(overrides: Partial<React.ComponentProps<typeof CoursePanel>> = {}) {
   const props: React.ComponentProps<typeof CoursePanel> = {
-    regions: [], region: 'seoul-gangdong', onRegion: () => {}, chips: { situation: [], food: [], hobby: [], mood: [] },
+    regions: [], region: 'seoul-gangdong', onRegion: () => {}, chips: EMPTY,
     onToggleChip: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, status: 'loading',
     showSkeleton: false, error: null, onRetry: () => {}, tab: 'course', onTab: () => {}, hype: [spot],
     selectedId: null, onSelectSpot: () => {}, onClearChips: () => {}, ...overrides,
@@ -134,6 +192,44 @@ describe('CoursePanel states', () => {
     expect(screen.getAllByText('출처: GenRank.com').length).toBeGreaterThan(0);
     expect(screen.getByText(/마지막 갱신/)).toBeInTheDocument();
     expect(screen.getByText('카페 알파')).toBeInTheDocument();
+  });
+
+  it('shows a human summary and 확인 필요 tabs without scores, progress bars or old warn wording', () => {
+    const { container } = renderPanel({ status: 'ready', course });
+    expect(screen.getByText('1곳')).toBeInTheDocument();
+    expect(screen.getByText('도보 약 5분')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '추천 코스' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '확인 필요 (1)' })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/평균 AI 신뢰도|허수 주의/);
+    expect(container.querySelector('.trustbar')).toBeNull();
+    expect(container.querySelector('.badge')).toBeNull();
+  });
+
+  it('collapses the desktop filter into a compact summary bar and expands on demand', async () => {
+    const onToggleChip = vi.fn();
+    renderPanel({ status: 'ready', course, onToggleChip });
+    expect(screen.queryByRole('button', { name: '일식' })).not.toBeInTheDocument();
+    const bar = screen.getByRole('button', { name: /취향/ });
+    expect(bar).toHaveAttribute('aria-expanded', 'false');
+    expect(bar.textContent).toContain('전체');
+    await userEvent.click(bar);
+    expect(bar).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('button', { name: '일식' }));
+    expect(onToggleChip).toHaveBeenCalledWith('food', 'japanese');
+  });
+
+  it('lists selected chips in the collapsed summary bar', () => {
+    renderPanel({ status: 'ready', course, chips: { ...EMPTY, food: ['japanese'] } });
+    const bar = screen.getByRole('button', { name: /취향/ });
+    expect(bar.textContent).toContain('일식');
+    expect(screen.queryByRole('button', { name: '카페·디저트' })).not.toBeInTheDocument();
+  });
+
+  it('opens a (i) popover with the walking estimate and heuristic notes', async () => {
+    renderPanel({ status: 'ready', course });
+    await userEvent.click(screen.getByRole('button', { name: '안내 보기' }));
+    expect(screen.getByRole('note')).toHaveTextContent(/직선거리/);
+    expect(screen.getByRole('note')).toHaveTextContent(/휴리스틱/);
   });
 
   it('renders a skeleton while loading (after the 300ms delay)', () => {
@@ -157,11 +253,13 @@ describe('CoursePanel states', () => {
     expect(onClearChips).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the 허수 주의 tab list', async () => {
+  it('renders the 확인 필요 candidate list with natural wording', async () => {
     const onSelectSpot = vi.fn();
-    renderPanel({ status: 'ready', course, tab: 'warn', onSelectSpot });
+    const { container } = renderPanel({ status: 'ready', course, tab: 'warn', onSelectSpot });
     expect(screen.getAllByText('카페 베타').length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByRole('button', { name: /허수 주의 후보 카페 베타/ }));
+    expect(screen.getByText('출처가 적어 한 번 더 확인해 보세요')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/허수 주의/);
+    await userEvent.click(screen.getByRole('button', { name: /확인 필요 후보 카페 베타/ }));
     expect(onSelectSpot).toHaveBeenCalledWith('e-beta');
   });
 });

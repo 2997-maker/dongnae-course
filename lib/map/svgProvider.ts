@@ -1,4 +1,5 @@
 import type { MapHandle, MapPin, MapProvider, MapViewState } from './types';
+import { measureMapInsets } from './insets';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const METERS_PER_DEG_LAT = 110_540;
@@ -61,8 +62,7 @@ export function createSvgProvider(): MapProvider {
         const layer = text('div', 'svgmap-layer');
         const anchorEl = text('div', 'manchor');
         const anchorDot = text('span', 'manchor-dot');
-        const anchorLabel = text('span', 'manchor-label');
-        anchorEl.append(anchorDot, anchorLabel);
+        anchorEl.append(anchorDot);
         anchorEl.hidden = true;
 
         const scaleEl = text('div', 'svgmap-scale');
@@ -83,7 +83,7 @@ export function createSvgProvider(): MapProvider {
         let fitScale = 0.08;
         let lastKey = '';
         let pinEls = new Map<string, HTMLButtonElement>();
-        let legEls: HTMLDivElement[] = [];
+        let focusEl: HTMLButtonElement | null = null;
 
         const project = (lat: number, lng: number) => ({
           x: (lng - origin.lng) * METERS_PER_DEG_LNG * Math.cos((origin.lat * Math.PI) / 180),
@@ -115,15 +115,19 @@ export function createSvgProvider(): MapProvider {
           const minY = Math.min(...ys), maxY = Math.max(...ys);
           const spanX = Math.max(maxX - minX, 240);
           const spanY = Math.max(maxY - minY, 240);
-          // Desktop: keep pins AND their right-hand labels clear of the 408px panel and the screen edge.
-          const desktopWidth = width - 424 - 100 - 140;
-          const mobileVisible = Math.max(160, height * 0.58 - 250);
-          const nextScale = clamp(Math.min((width < 1024 ? width - 80 : desktopWidth) / spanX, (width < 1024 ? mobileVisible : height - 360) / spanY), 0.01, 1.6);
+          // Fit into the part of the map that floating UI (panel / top bar + sheet) does not cover.
+          const insets = measureMapInsets(root);
+          const availW = Math.max(120, width - insets.left - insets.right);
+          const availH = Math.max(120, height - insets.top - insets.bottom);
+          const nextScale = clamp(Math.min(availW / spanX, availH / spanY), 0.01, 1.6);
           fitScale = nextScale;
-          view = { tx: (minX + maxX) / 2, ty: (minY + maxY) / 2, scale: nextScale };
-          // Match the Kakao provider: center inside the area not covered by the panel (desktop) or the sheet (mobile).
-          if (width >= 1024) view.tx -= 150 / nextScale;
-          else view.ty += Math.max(0, height / 2 - (250 + 0.58 * height) / 2) / nextScale;
+          const visCx = insets.left + availW / 2;
+          const visCy = insets.top + availH / 2;
+          view = {
+            tx: (minX + maxX) / 2 - (visCx - width / 2) / nextScale,
+            ty: (minY + maxY) / 2 - (visCy - height / 2) / nextScale,
+            scale: nextScale,
+          };
           root.classList.toggle('animated', animate);
           render();
         };
@@ -137,7 +141,7 @@ export function createSvgProvider(): MapProvider {
           const button = text('button', 'mpin' + (pin.hype ? ' warn' : '') + (pin.order === null ? ' extra' : ''));
           button.type = 'button';
           button.dataset.id = pin.id;
-          button.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '허수 주의 후보 ') + pin.name);
+          button.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '확인 필요 후보 ') + pin.name);
           const dot = text('span', 'mpin-dot', pin.order !== null ? String(pin.order) : '!');
           const label = text('span', 'mpin-label');
           label.append(text('b', '', pin.name), text('span', '', pin.category));
@@ -152,7 +156,7 @@ export function createSvgProvider(): MapProvider {
         const render = () => {
           measure();
           root.classList.toggle('dragging', false);
-          // Pins
+          // Pins (number dots; bubble shown only for the selected pin via CSS)
           const nextEls = new Map<string, HTMLButtonElement>();
           for (const pin of state.pins) {
             let el = pinEls.get(pin.id);
@@ -166,6 +170,21 @@ export function createSvgProvider(): MapProvider {
           for (const [id, el] of pinEls) if (!nextEls.has(id)) el.remove();
           pinEls = nextEls;
 
+          // Selected candidate outside the course
+          const focus = state.focus && !state.pins.some((pin) => pin.id === state.focus!.id) ? state.focus : null;
+          if (focus) {
+            if (!focusEl || focusEl.dataset.id !== focus.id) {
+              focusEl?.remove();
+              focusEl = buildPin(focus);
+              focusEl.classList.add('sel');
+              layer.appendChild(focusEl);
+            }
+            applyTransform(focusEl, focus.lat, focus.lng);
+          } else if (focusEl) {
+            focusEl.remove();
+            focusEl = null;
+          }
+
           // Route
           const points = state.route.map((point) => toScreen(point.lat, point.lng));
           const joined = points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
@@ -174,20 +193,9 @@ export function createSvgProvider(): MapProvider {
           line.setAttribute('stroke-dasharray', state.route.length > 1 ? '0.1 8' : '0');
           routeSvg.style.display = points.length > 1 ? 'block' : 'none';
 
-          // Leg pills
-          for (const el of legEls) el.remove();
-          legEls = state.legs.map((leg) => {
-            const { x, y } = toScreen(leg.lat, leg.lng);
-            const el = text('div', 'mleg', `~${Math.max(1, Math.round(leg.minutes))}분`);
-            el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-            layer.appendChild(el);
-            return el;
-          });
-
-          // Anchor
+          // Origin dot (label lives in the list, not on the map)
           if (state.anchor) {
             anchorEl.hidden = false;
-            anchorLabel.textContent = '출발 · ' + state.anchor.name;
             applyTransform(anchorEl, state.anchor.lat, state.anchor.lng);
           } else {
             anchorEl.hidden = true;

@@ -1,18 +1,16 @@
 'use client';
 
-import type { HealthResponse, Spot } from '@/lib/types';
+import { useState } from 'react';
+import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import type { ApiRequestError } from '@/lib/client/api';
-import type { CourseResponse } from '@/lib/types';
-import type { ChipsState } from '@/lib/types';
-import type { Region } from '@/lib/types';
-import type { SectorKey } from '@/lib/course/sectors';
-import { formatUpdatedAt } from '@/lib/format';
+import { SECTORS, type SectorKey } from '@/lib/course/sectors';
 import FilterChips from './FilterChips';
 import RegionPicker from './RegionPicker';
 import CourseList from './CourseList';
 import SummaryTabs from './SummaryTabs';
+import AttributionFoot from './AttributionFoot';
 import { EmptyState, ErrorState, SetupNotice, Skeleton } from './States';
-import { IconClock, IconPinMark, IconRefresh, IconWarn } from './Icons';
+import { IconChevron, IconClock, IconPinMark, IconRefresh, IconSliders, IconWarn } from './Icons';
 
 export type PanelStatus = 'loading' | 'ready' | 'error' | 'empty';
 
@@ -38,21 +36,34 @@ type Props = {
   onClearChips: () => void;
 };
 
+function pickedChipLabels(chips: ChipsState): string[] {
+  const labels: string[] = [];
+  for (const sector of SECTORS) {
+    for (const chip of sector.chips) {
+      if (chips[sector.key].includes(chip.id)) labels.push(chip.label);
+    }
+  }
+  return labels;
+}
+
 export default function CoursePanel(props: Props) {
   const {
     regions, region, onRegion, chips, onToggleChip, onReshuffle, busy, health, course, status,
     showSkeleton, error, onRetry, tab, onTab, hype, selectedId, onSelectSpot, onClearChips,
   } = props;
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const nearLimit = course?.quota?.nearLimit ?? health?.quota.nearLimit ?? false;
   const exhausted = course?.quota?.exhausted ?? health?.quota.exhausted ?? false;
+  const picked = pickedChipLabels(chips);
+  const effectiveTab = tab === 'warn' && hype.length === 0 ? 'course' : tab;
 
   return (
     <aside className="panel" aria-label="코스 패널">
       <div className="panel-head">
         <div className="brand">
-          <span className="logo"><IconPinMark size={24} /></span>
+          <span className="logo"><IconPinMark size={25} /></span>
           <b>동네 AI 코스</b>
         </div>
         <span className="brand-sub">AI 지수 × 카카오 실시간</span>
@@ -63,16 +74,43 @@ export default function CoursePanel(props: Props) {
           <RegionPicker regions={regions} value={region} onChange={onRegion} />
           <button type="button" className={`btn-primary${busy ? ' spin' : ''}`} onClick={onReshuffle} disabled={busy}>
             <IconRefresh size={15} />
-            코스 다시 짜기
+            다시 짜기
           </button>
         </div>
       </div>
 
-      <FilterChips chips={chips} onToggle={onToggleChip} variant="desktop" />
-      <div className="panel-divider" />
+      <div className={`filter-box${filterOpen ? ' open' : ''}`}>
+        <button
+          type="button"
+          className="filter-bar"
+          aria-expanded={filterOpen}
+          aria-controls="desktop-filter-body"
+          onClick={() => setFilterOpen((value) => !value)}
+        >
+          <span className="fb-left">
+            <IconSliders size={15} />
+            <b>취향</b>
+            {picked.length ? <span className="fb-picked">{picked.join(' · ')}</span> : <span className="fb-none">전체</span>}
+          </span>
+          <span className="fb-right">
+            {filterOpen ? '닫기' : '변경'}
+            <IconChevron size={14} />
+          </span>
+        </button>
+        {filterOpen ? (
+          <div className="filter-body" id="desktop-filter-body">
+            <FilterChips chips={chips} onToggle={onToggleChip} />
+            {picked.length ? (
+              <button type="button" className="filter-reset" onClick={onClearChips}>
+                선택 해제
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <div className="tabs-row">
-        <SummaryTabs course={course} tab={tab} hypeCount={hype.length} onTab={onTab} labels={{ course: '코스', warn: '허수 주의' }} />
+        <SummaryTabs course={course} tab={effectiveTab} hypeCount={hype.length} onTab={onTab} />
       </div>
 
       {course?.warnings?.length ? (
@@ -94,8 +132,8 @@ export default function CoursePanel(props: Props) {
         </div>
       ) : null}
 
-      <div className="list" role="tabpanel" aria-label={tab === 'course' ? '추천 코스 목록' : '허수 주의 후보 목록'}>
-        {keyMissing && health && !course ? <SetupNotice health={health} /> : null}
+      <div className="list" role="tabpanel" aria-label={effectiveTab === 'course' ? '추천 코스 목록' : '확인 필요 후보 목록'}>
+        {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
 
         {status === 'error' ? (
           error?.code === 'NOT_CONFIGURED' && health ? <SetupNotice health={health} /> : <ErrorState error={error} onRetry={onRetry} />
@@ -104,17 +142,13 @@ export default function CoursePanel(props: Props) {
         ) : status === 'loading' && showSkeleton ? (
           <Skeleton />
         ) : course ? (
-          <CourseList course={course} tab={tab} hype={hype} selectedId={selectedId} onSelect={onSelectSpot} />
+          <CourseList course={course} tab={effectiveTab} hype={hype} selectedId={selectedId} onSelect={onSelectSpot} />
         ) : status === 'loading' ? (
           <Skeleton />
         ) : null}
       </div>
 
-      <div className="panel-foot">
-        <span className="foot-src">출처: GenRank.com</span>
-        <span>마지막 갱신 {formatUpdatedAt(course?.updatedAt)}</span>
-        <span>지도 실시간</span>
-      </div>
+      <AttributionFoot updatedAt={course?.updatedAt ?? null} />
     </aside>
   );
 }

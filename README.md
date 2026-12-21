@@ -3,7 +3,7 @@
 > **GenRank.com 개발 트랙 공모전 2027** 출품작 · 비공개 저장소(제출 시 공개 전환)
 > 동네를 고르고 취향 칩(상황·음식·취미·무드)을 고르면, **GenRank.com AI 6곳 지수**와 **카카오 로컬/지도 실시간 데이터**로 걷기 좋은 동네 코스를 조합하고, AI 추천이 '허수'인지 판독해 주는 지도 서비스.
 
-- 상태: **제출용 1차 구현 완료** — Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 114개 테스트, 실API 스모크·Playwright 검수 완료
+- 상태: **제출용 1차 구현 + UI/UX 리뉴얼 완료** — Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 120개 테스트, 실API 스모크·Playwright 검수 완료
 - 단일 기준 문서: [`SPEC.md`](./SPEC.md) (아키텍처 · 디자인 시스템 · 데이터/보안 원칙 · 기능 · 완료 기준)
 - 시각 정본: [`reference/genrank_tone_cobalt.html`](./reference/genrank_tone_cobalt.html) — **Ink & Cobalt**
 - 구조 참고용 원본 프로토타입: [`reference/genrank_map_ui.html`](./reference/genrank_map_ui.html)
@@ -11,8 +11,8 @@
 ## 무엇을 하는가
 1. **84개 지역 전체 선택** — GenRank v2 `/regions` 기준(시·도 17 + 시군구 67), 검색·최근 선택·URL 동기화, 기본값 서울 강동구(`seoul-gangdong`).
 2. **섹터별 칩 필터(각 0~2개)** — 상황(혼자·데이트·친구와) · 음식(일식·카페·디저트·브런치·파스타) · 취미(LP·음반샵·빈티지·편집샵·독립서점·전시) · 무드(조용한·레트로·힙한·산책하기 좋은). 무드·상황 칩은 사실 주장이 아니라 **코스 구성 규칙**이다.
-3. **코스 자동 조합** — 선택한 음식/취미(그리고 산책하기 좋은 → 공원 1곳)를 필수 슬롯으로 반영해 도보 동선 2~4곳을 지도 위에 표시(총 도보 시간 추정, 평균 AI 신뢰도, 적용 규칙 뱃지).
-4. **허수 판독** — AI 표면(6곳) 중 몇 곳이 언급했는지, 인용 출처가 여러 도메인으로 분산됐는지, 4주간 유지됐는지, 카카오 지도에서 실존하는지를 공개 규칙으로 점수화해 **허수 주의**를 경고하고 감점 요인을 원자료와 함께 보여준다.
+3. **코스 자동 조합** — 선택한 음식/취미(그리고 산책하기 좋은 → 공원 1곳)를 필수 슬롯으로 반영해 도보 동선 2~4곳을 지도 위에 숫자 마커로 표시. 요약은 `3곳 · 도보 약 48분`처럼 사람이 읽는 한 줄, 목록은 번호·점선 타임라인과 절제된 메타 1줄(`AI 3곳 추천 · 지도 확인`)로 보여준다.
+4. **허수 판독** — AI 표면(6곳) 중 몇 곳이 언급했는지, 인용 출처가 여러 도메인으로 분산됐는지, 4주간 유지됐는지, 카카오 지도에서 실존하는지를 공개 규칙으로 점수화한다. 화면에서는 점수·용어 대신 **`확인 필요 (N)`** 탭(실제 확인이 필요한 후보 장소 수)과 **`출처가 적어 한 번 더 확인해 보세요`** 안내로 표현하고, 감점 요인은 상세 드로어에서 원자료와 함께 보여준다.
 5. **AI 6곳 비교 드로어** — 표면별 언급·순위·인용 수·답변 발췌·인용 출처 링크·4주 셀(언급/순위) 시각화, 카카오 실시간 확인 정보.
 
 ## 디자인 톤 — Ink & Cobalt
@@ -23,8 +23,8 @@
 | Emerald | `#059669` | AI 검증 뱃지·신뢰 바 |
 | Map base | `#F4F5F7` | 쿨 뉴트럴 지도 바탕 |
 
-- 390px 모바일: 전체 화면 지도 + 상단 플로팅 지역·칩 바 + 드래그 바텀시트(접힘/중간/확대) + 바텀시트형 드로어.
-- 1440px 데스크톱: 전체 화면 지도 + 좌측 사이드 패널(408px) + 우측 드로어(420px).
+- 390px 모바일: 전체 화면 지도(상단 약 70% 확보) + 슬림 플로팅 바(지역 선택 · `취향` 필터 · 다시 짜기) + 선택 칩 1줄 + `취향 고르기` 바텀시트 + 드래그 바텀시트(30%/48%/88%) + 바텀시트형 드로어. 지도에는 숫자 마커와 출발지 점만, 말풍선은 선택한 1곳만 표시.
+- 1440px 데스크톱: 전체 화면 지도 + 좌측 사이드 패널(408px, 접이식 취향 필터 요약 바 + 타임라인 코스 목록 + `(i)` 안내) + 우측 드로어(420px). `fitBounds`는 패널·상단 바·시트에 가리는 영역을 padding으로 비켜 핀을 가시 영역 중앙에 배치.
 - 전형적인 AI 대시보드(보라 그라데이션·카드 그리드·알약 남발) 배제. 상세 토큰은 `SPEC.md` §3, 실제 적용은 `app/globals.css`.
 - 검수 스크린샷: [`docs/screens/desktop.png`](./docs/screens/desktop.png) · [`docs/screens/mobile.png`](./docs/screens/mobile.png)
 
@@ -63,16 +63,17 @@ app/
   api/course/route.ts                                 # 코스 조합 오케스트레이션 (GenRank + Kakao, no-store)
 components/
   AppShell.tsx  MapCanvas.tsx  CoursePanel.tsx  SummaryTabs.tsx  CourseList.tsx  PlaceCard.tsx
-  PlaceDrawer.tsx  AiMatrix.tsx  FilterChips.tsx  RegionPicker.tsx  Sheet.tsx  States.tsx  HypeBadge.tsx  Icons.tsx
+  PlaceDrawer.tsx  AiMatrix.tsx  FilterChips.tsx  FilterSheet.tsx  AttributionFoot.tsx  RegionPicker.tsx
+  Sheet.tsx  States.tsx  HypeBadge.tsx  Icons.tsx
 lib/
-  types.ts  format.ts  config.ts ('server-only')  client/api.ts
+  types.ts  format.ts  placeText.ts  config.ts ('server-only')  client/api.ts
   genrank/   slug.ts  allowlist.ts  schema.ts  cache.ts  quota.ts  client.ts  service.ts
   places/    kakaoSchemas.ts  kakaoLocal.ts  matching.ts
   course/    sectors.ts  geo.ts  scoring.ts  engine.ts  orchestrator.ts
-  map/       types.ts  kakaoProvider.ts  svgProvider.ts  index.ts
+  map/       types.ts  insets.ts  kakaoProvider.ts  svgProvider.ts  index.ts
   api/http.ts
 scripts/smoke.mjs                                      # 실API 스모크 (키가 있을 때만 실행)
-tests/  fixtures/                                      # Vitest 114개 + 실제 응답 형태의 픽스처(가상 데이터)
+tests/  fixtures/                                      # Vitest 120개 + 실제 응답 형태의 픽스처(가상 데이터)
 docs/screens/                                          # Playwright 검수 스크린샷 (1440×900 · 390×844)
 reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example  .gitignore
 ```
@@ -93,12 +94,12 @@ reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example  .gitignore
 npm ci
 npm run lint
 npm run typecheck        # npx tsc --noEmit
-npm test                 # Vitest 10개 파일 / 114개 테스트
+npm test                 # Vitest 10개 파일 / 120개 테스트
 env -u GENRANK_API_KEY -u KAKAO_REST_API_KEY -u NEXT_PUBLIC_KAKAO_MAP_KEY npm run build   # 환경변수 없이 통과
 npm run smoke            # (키가 있을 때만) GenRank regions/models/question/runs + 카카오 keyword 실호출
 ```
 - 커버 범위: 코스 엔진(칩 반영·상황별 2/3/4곳·중복 제거·결정론 seed·도보 추정·동선 최적화·허수 제한), 허수 점수(신호별 가점·경계 75/50·결측 재분배·근거 문자열), GenRank 슬러그/화이트리스트/쿼터/Retry-After/ETag 304 캐시/single-flight, 카카오 로컬 래퍼(파싱·no-store·1회 재시도·캐시 없음·이름 매칭 오매칭 거부), API Route(키 미설정·잘못된 쿼리·비밀값 비노출·no-store·attribution), 컴포넌트(칩 0~2 선택, 로딩/에러/빈 상태, 출처 문구, 드로어 role/ESC/포커스).
-- 실환경 검수: Playwright로 데스크톱 1440×900 · 모바일 390×844에서 실제 GenRank v2 + 카카오 로컬/지도 SDK 렌더링, 섹터 칩 필터(세 번째 칩 비활성), 코스 재조합/URL 동기화, 허수 주의 탭, AI 비교 드로어(ESC 닫기), 지역 검색을 확인했다. 콘솔 에러 0건. 카카오 JS 키가 없을 때는 간이 벡터 지도로 자동 전환됨을 확인했다.
+- 실환경 검수: Playwright로 데스크톱 1440×900 · 모바일 390×844에서 실제 GenRank v2 + 카카오 로컬/지도 SDK 렌더링, 접이식 필터(세 번째 칩 비활성)와 모바일 `취향 고르기` 시트(초안 선택 → `코스 적용`), 타임라인 코스·`확인 필요 (N)` 목록·포커스 핀, 선택한 핀 1곳만 말풍선 표시 및 화면 안 유지, `(i)` 안내 팝오버, 코스 재조합/URL 동기화, AI 비교 드로어(ESC 닫기), 지역 검색을 확인했다. 콘솔 에러 0건 · 페이지 에러 0건 · 실패 요청 0건. 카카오 JS 키가 없을 때는 간이 벡터 지도로 자동 전환됨을 확인했다. 최신 스크린샷: `docs/screens/desktop.png`, `docs/screens/mobile.png`.
 - 비밀값 점검: `grep -rn "GENRANK_API_KEY\|KAKAO_REST_API_KEY\|KAKAO_JS_KEY" app components lib` 결과가 서버 모듈/라우트(`lib/config.ts`, API Route)에만 존재하며 클라이언트 번들에 유입되지 않는다.
 
 ## 공모전 제출 체크리스트 (GenRank.com 개발 트랙 2027 · 마감 2027-01-11 23:59 KST)

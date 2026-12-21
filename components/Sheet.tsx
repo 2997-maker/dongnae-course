@@ -4,18 +4,21 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 type Props = {
   head: ReactNode;
+  foot?: ReactNode;
   children: ReactNode;
 };
 
-const COLLAPSED = 150;
-
+/** Snap points: a low peek (map stays ~70% visible), half, and near-full. */
 function snapPoints() {
   const vh = typeof window === 'undefined' ? 800 : window.innerHeight;
-  return [COLLAPSED, Math.round(vh * 0.42), Math.round(vh * 0.86)];
+  const peek = Math.max(196, Math.round(vh * 0.30));
+  const half = Math.round(vh * 0.48);
+  const full = Math.round(vh * 0.88);
+  return [peek, half, full];
 }
 
-/** Draggable bottom sheet (mobile): collapsed / half / full snap points. */
-export default function Sheet({ head, children }: Props) {
+/** Draggable bottom sheet (mobile): peek / half / full snap points. */
+export default function Sheet({ head, foot, children }: Props) {
   const sheetRef = useRef<HTMLElement>(null);
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
@@ -28,7 +31,7 @@ export default function Sheet({ head, children }: Props) {
 
   useEffect(() => {
     const points = snapPoints();
-    applyHeight(points[1]);
+    applyHeight(points[0]);
     const onResize = () => {
       const el = sheetRef.current;
       if (!el) return;
@@ -50,8 +53,8 @@ export default function Sheet({ head, children }: Props) {
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const [collapsed, , full] = snapPoints();
-    const next = Math.min(full + 20, Math.max(collapsed - 40, drag.startHeight - (event.clientY - drag.startY)));
+    const [peek, , full] = snapPoints();
+    const next = Math.min(full + 20, Math.max(peek - 40, drag.startHeight - (event.clientY - drag.startY)));
     applyHeight(next);
   };
   const onPointerUp = () => {
@@ -93,6 +96,7 @@ export default function Sheet({ head, children }: Props) {
       </div>
       <div className="sheet-head">{head}</div>
       {children}
+      {foot ? <div className="sheet-foot">{foot}</div> : null}
     </section>
   );
 }
