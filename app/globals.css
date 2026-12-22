@@ -354,7 +354,7 @@ svg { display: block; }
 .fsheet .chip { height: 44px; padding: 0 15px; border-radius: 12px; font-size: 13.5px; }
 
 /* ============ MOBILE BOTTOM SHEET ============ */
-.sheet { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 32px rgba(15, 23, 42, .14); flex-direction: column; height: var(--sheet-h); padding-bottom: env(safe-area-inset-bottom, 0px); transition: height .2s cubic-bezier(.2, .8, .2, 1); }
+.sheet { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 33; background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 32px rgba(15, 23, 42, .14); flex-direction: column; height: var(--sheet-h); padding-bottom: env(safe-area-inset-bottom, 0px); transition: height .2s cubic-bezier(.2, .8, .2, 1); }
 .sheet.dragging { transition: none; }
 .sheet-grab { flex: none; padding: 9px 0 1px; cursor: grab; touch-action: none; display: flex; justify-content: center; }
 .sheet-grab:focus-visible { outline: none; }
