@@ -12,17 +12,19 @@ type Props = {
   focusPin?: MapPin | null;
   onSelect: (id: string) => void;
   onProviderChange?: (provider: 'kakao' | 'svg' | null) => void;
+  /** Incremented when floating chrome (mobile bottom sheet) changes size — refits the course. */
+  refitSignal?: number;
 };
 
 const SvgIcon = {
   plus: (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
   ),
   minus: (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
   ),
   fit: (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" /></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" /></svg>
   ),
 };
 
@@ -37,12 +39,25 @@ function buildViewState(
   return { pins, route, legs, anchor, selectedId, focus };
 }
 
-export default function MapCanvas({ pins, route, legs, anchor, selectedId, focusPin = null, onSelect, onProviderChange }: Props) {
+export default function MapCanvas({ pins, route, legs, anchor, selectedId, focusPin = null, onSelect, onProviderChange, refitSignal }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MapHandle | null>(null);
   const onSelectRef = useRef(onSelect);
   const providerCallbackRef = useRef(onProviderChange);
+  const seenRefitRef = useRef<number | null>(null);
   const [zoomVersion, setZoomVersion] = useState(0);
+
+  // Refit the visible course when the mobile bottom sheet snaps to a new height.
+  useEffect(() => {
+    if (refitSignal === undefined) return;
+    if (seenRefitRef.current === null || seenRefitRef.current === refitSignal) {
+      seenRefitRef.current = refitSignal;
+      return;
+    }
+    seenRefitRef.current = refitSignal;
+    const timer = window.setTimeout(() => handleRef.current?.fitTo(), 60);
+    return () => window.clearTimeout(timer);
+  }, [refitSignal]);
 
   useEffect(() => {
     onSelectRef.current = onSelect;

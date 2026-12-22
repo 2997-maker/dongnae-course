@@ -8,7 +8,6 @@ import { subareasOf } from '@/lib/course/regions';
 import { resolveTier } from '@/lib/course/scoring';
 import { allSpotsOf, buildCourseView, limitedSpots, type CourseTab } from '@/lib/course/view';
 import { shortCategory } from '@/lib/placeText';
-import { SITE_TAGLINE } from '@/lib/site';
 import type { MapPin } from '@/lib/map';
 import MapCanvas from './MapCanvas';
 import CoursePanel, { type PanelStatus } from './CoursePanel';
@@ -17,12 +16,11 @@ import SubareaChips from './SubareaChips';
 import SummaryTabs from './SummaryTabs';
 import CourseList from './CourseList';
 import Sheet from './Sheet';
-import PurposeBar from './PurposeBar';
 import FilterSheet from './FilterSheet';
 import AttributionFoot from './AttributionFoot';
 import PlaceDrawer from './PlaceDrawer';
 import { EmptyState, ErrorState, SetupNotice, Skeleton } from './States';
-import { IconRefresh, IconSliders, IconWarn, IconX } from './Icons';
+import { IconRefresh, IconSliders, IconWarn } from './Icons';
 
 const EMPTY_CHIPS: ChipsState = { situation: [], food: [], hobby: [], mood: [] };
 const REGION_KEY = 'dongnae-course:region';
@@ -126,7 +124,17 @@ export default function AppShell({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftChips, setDraftChips] = useState<ChipsState>(EMPTY_CHIPS);
+  const [draftPurpose, setDraftPurpose] = useState<string | null>(null);
+  const [draftConsensus, setDraftConsensus] = useState(false);
+  const [mapRefit, setMapRefit] = useState(0);
   const requestId = useRef(0);
+
+  // The mobile bottom sheet snaps to new heights — refit the map into the newly visible area.
+  useEffect(() => {
+    const onLayout = () => setMapRefit((value) => value + 1);
+    window.addEventListener('nagangime:layout', onLayout);
+    return () => window.removeEventListener('nagangime:layout', onLayout);
+  }, []);
   // Request key already rendered (by SSR or a previous fetch) — avoids a duplicate client fetch after hydration.
   const lastLoadedKey = useRef<string | null>(
     initialCourse || notConfigured ? requestKeyOf(startRegion, startSubarea, startPurpose, startChips, startSeed, 0) : null,
@@ -302,8 +310,10 @@ export default function AppShell({
 
   const openFilter = useCallback(() => {
     setDraftChips(chips);
+    setDraftPurpose(purpose);
+    setDraftConsensus(consensusOnly);
     setFilterOpen(true);
-  }, [chips]);
+  }, [chips, purpose, consensusOnly]);
 
   const closeFilter = useCallback(() => {
     setFilterOpen(false);
@@ -320,14 +330,19 @@ export default function AppShell({
 
   const clearDraft = useCallback(() => {
     setDraftChips(EMPTY_CHIPS);
+    setDraftPurpose(null);
+    setDraftConsensus(false);
   }, []);
 
   const applyDraft = useCallback(() => {
     setChips(draftChips);
+    setPurpose(draftPurpose);
+    setConsensusOnly(draftConsensus);
     setSeed(0);
     setPlanIndex(0);
+    setCustomIds([]);
     setFilterOpen(false);
-  }, [draftChips]);
+  }, [draftChips, draftPurpose, draftConsensus]);
 
   const toggleCustom = useCallback((id: string) => {
     setCustomIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -391,17 +406,13 @@ export default function AppShell({
     return allSpotsOf(course).get(selectedId) ?? null;
   }, [selectedId, course]);
 
-  const pickedChips = useMemo(() => {
-    const list: { sector: SectorKey; id: string; label: string }[] = [];
-    for (const sector of SECTORS) {
-      for (const chip of sector.chips) {
-        if (chips[sector.key].includes(chip.id)) list.push({ sector: sector.key, id: chip.id, label: chip.label });
-      }
-    }
-    return list;
-  }, [chips]);
+  const pickedChipCount = useMemo(
+    () => SECTORS.reduce((sum, sector) => sum + chips[sector.key].length, 0),
+    [chips],
+  );
 
   const summary = view ? { stops: view.stops.length, minutes: view.totalMinutes } : null;
+  const activeFilterCount = pickedChipCount + (purpose ? 1 : 0) + (consensusOnly ? 1 : 0);
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const panelBusy = busy && status !== 'loading';
   const activeRegionSlug = course?.region.slug ?? region;
@@ -430,7 +441,7 @@ export default function AppShell({
 
   return (
     <div className="app">
-      <MapCanvas pins={pins} route={route} legs={legs} anchor={course?.anchor ?? null} selectedId={selectedId} focusPin={focusPin} onSelect={selectSpot} />
+      <MapCanvas pins={pins} route={route} legs={legs} anchor={course?.anchor ?? null} selectedId={selectedId} focusPin={focusPin} onSelect={selectSpot} refitSignal={mapRefit} />
 
       <CoursePanel
         regions={regions}
@@ -443,6 +454,7 @@ export default function AppShell({
         onToggleChip={toggleChip}
         purpose={purpose}
         onPurpose={changePurpose}
+        consensusOnly={consensusOnly}
         onReshuffle={reshuffle}
         busy={panelBusy}
         health={health}
@@ -469,39 +481,21 @@ export default function AppShell({
           <RegionPicker regions={regions} value={region} onChange={changeRegion} variant="mobile" />
           <button
             type="button"
-            className={`m-filter-btn${pickedChips.length ? ' on' : ''}`}
+            className={`m-filter-btn${activeFilterCount ? ' on' : ''}`}
             aria-haspopup="dialog"
             aria-expanded={filterOpen}
-            aria-label={pickedChips.length ? `취향 필터 (${pickedChips.length}개 선택)` : '취향 필터'}
+            aria-label={activeFilterCount ? `필터 (${activeFilterCount}개 적용)` : '필터'}
             onClick={openFilter}
           >
-            <IconSliders size={17} />
-            <span>취향</span>
-            {pickedChips.length ? <i className="m-filter-count">{pickedChips.length}</i> : null}
+            <IconSliders size={16} />
+            <span>필터</span>
+            {activeFilterCount ? <i className="m-filter-count">{activeFilterCount}</i> : null}
           </button>
           <button type="button" className={`m-reshuffle${panelBusy ? ' spin' : ''}`} onClick={reshuffle} disabled={panelBusy} aria-label="코스 다시 짜기">
             <IconRefresh size={18} />
           </button>
         </div>
         <SubareaChips options={subareas} value={subarea} onChange={changeSubarea} variant="mobile" />
-        <PurposeBar value={purpose} onChange={changePurpose} variant="mobile" />
-        {pickedChips.length ? (
-          <div className="m-selchips" aria-label="선택한 취향">
-            {pickedChips.map((chip) => (
-              <button
-                key={`${chip.sector}-${chip.id}`}
-                type="button"
-                className="selchip"
-                onClick={() => toggleChip(chip.sector, chip.id)}
-                aria-label={`${chip.label} 선택 해제`}
-              >
-                <i aria-hidden="true" />
-                {chip.label}
-                <IconX size={12} />
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
 
       <Sheet
@@ -512,17 +506,13 @@ export default function AppShell({
             weekStart={course?.weekStart ?? null}
             regionSlug={activeRegionSlug}
             leaf={activeLeaf}
+            regionName={course?.region.name ?? null}
+            subarea={course?.subarea ?? null}
+            localNote={course?.localNote ?? null}
           />
         }
       >
         <div className="list" role="tabpanel" aria-label={effectiveTab === 'limited' ? '근거 부족 후보 목록' : effectiveTab === 'builder' ? '직접 담기 후보 목록' : '추천 코스 목록'}>
-          <p className="svc-line">{SITE_TAGLINE}</p>
-          {course?.subarea ? (
-            <p className="subnote">
-              <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
-            </p>
-          ) : null}
-          {course?.localNote ? <p className="subnote local-note">{course.localNote}</p> : null}
           {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
           {regionsError ? (
             <div className="state-card error" role="alert"><p>{regionsError}</p></div>
@@ -544,7 +534,11 @@ export default function AppShell({
       {filterOpen ? (
         <FilterSheet
           draft={draftChips}
+          purpose={draftPurpose}
+          consensusOnly={draftConsensus}
           onToggle={toggleDraftChip}
+          onPurpose={setDraftPurpose}
+          onConsensus={setDraftConsensus}
           onClear={clearDraft}
           onApply={applyDraft}
           onClose={closeFilter}

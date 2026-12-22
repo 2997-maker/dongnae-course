@@ -19,14 +19,23 @@ type Props = {
   /** Current region slug + representative leaf for the GenRank.com source link. */
   regionSlug?: string | null;
   leaf?: string | null;
+  /** Region name for the gu-level AI index note inside the (i) popover. */
+  regionName?: string | null;
+  /** Selected sub-area (e.g. 성수) — route center note inside the (i) popover. */
+  subarea?: string | null;
+  /** Live Kakao fallback note (`…반경 내 지도 실시간 장소를 함께 묶었어요`) inside the (i) popover. */
+  localNote?: string | null;
   className?: string;
 };
 
 /**
  * Thin one-line attribution footer: linked `출처: GenRank.com` + measurement week + last-updated
- * time, plus an (i) popover that holds the calculation/heuristic notes instead of leaving them on screen.
+ * time, plus an (i) popover that holds the calculation/heuristic notes and the region-vs-subarea
+ * and live-fallback explanations instead of stacking them above the course list.
  */
-export default function AttributionFoot({ updatedAt, weekStart = null, regionSlug = null, leaf = null, className = '' }: Props) {
+export default function AttributionFoot({
+  updatedAt, weekStart = null, regionSlug = null, leaf = null, regionName = null, subarea = null, localNote = null, className = '',
+}: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -48,6 +57,10 @@ export default function AttributionFoot({ updatedAt, weekStart = null, regionSlu
 
   const weekLabel = formatWeekLabel(weekStart);
   const sourceHref = genrankLeafRegionUrl(leaf, regionSlug);
+  const notes: string[] = [];
+  if (subarea && regionName) notes.push(`AI 지수는 ${regionName} 기준 · 동선은 ${subarea} 중심`);
+  if (localNote) notes.push(localNote);
+  notes.push(...DEFAULT_NOTES);
 
   return (
     <div className={`attr-foot${className ? ` ${className}` : ''}`} ref={rootRef}>
@@ -69,15 +82,13 @@ export default function AttributionFoot({ updatedAt, weekStart = null, regionSlu
       >
         <IconInfo size={14} />
       </button>
-      {open ? (
-        <div className="info-pop" role="note">
-          <ul>
-            {DEFAULT_NOTES.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <div className="info-pop" role="note" hidden={!open}>
+        <ul>
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -139,20 +139,32 @@ describe('FilterChips', () => {
 
 function SheetHarness() {
   const [draft, setDraft] = useState<ChipsState>(EMPTY);
-  const [applied, setApplied] = useState<ChipsState>(EMPTY);
+  const [draftPurpose, setDraftPurpose] = useState<string | null>(null);
+  const [draftConsensus, setDraftConsensus] = useState(false);
+  const [applied, setApplied] = useState<{ chips: ChipsState; purpose: string | null; consensus: boolean }>({ chips: EMPTY, purpose: null, consensus: false });
   const [open, setOpen] = useState(false);
   const total = (value: ChipsState) => value.situation.length + value.food.length + value.hobby.length + value.mood.length;
   return (
     <div>
       <button type="button" onClick={() => setOpen(true)}>open-filter</button>
-      <output data-testid="applied">{total(applied)}</output>
+      <output data-testid="applied">{total(applied.chips)}</output>
+      <output data-testid="applied-purpose">{applied.purpose ?? 'none'}</output>
+      <output data-testid="applied-consensus">{String(applied.consensus)}</output>
       {open ? (
         <FilterSheet
           draft={draft}
+          purpose={draftPurpose}
+          consensusOnly={draftConsensus}
           onToggle={(sector, chipId) => setDraft((prev) => nextChips(prev, sector, chipId))}
-          onClear={() => setDraft(EMPTY)}
+          onPurpose={setDraftPurpose}
+          onConsensus={setDraftConsensus}
+          onClear={() => {
+            setDraft(EMPTY);
+            setDraftPurpose(null);
+            setDraftConsensus(false);
+          }}
           onApply={() => {
-            setApplied(draft);
+            setApplied({ chips: draft, purpose: draftPurpose, consensus: draftConsensus });
             setOpen(false);
           }}
           onClose={() => setOpen(false)}
@@ -162,12 +174,12 @@ function SheetHarness() {
   );
 }
 
-describe('FilterSheet (mobile)', () => {
-  it('stages chip picks as a draft and applies them only on 코스 적용', async () => {
+describe('FilterSheet', () => {
+  it('stages chip picks, purpose and candidate scope as a draft and applies them only on 코스 적용', async () => {
     const user = userEvent.setup();
     render(<SheetHarness />);
     await user.click(screen.getByRole('button', { name: 'open-filter' }));
-    expect(screen.getByRole('dialog', { name: '취향 고르기' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '필터' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '일식' }));
     expect(screen.getByRole('button', { name: '일식' })).toHaveAttribute('aria-pressed', 'true');
@@ -176,12 +188,23 @@ describe('FilterSheet (mobile)', () => {
     await user.click(screen.getByRole('button', { name: '카페·디저트' }));
     expect(screen.getByRole('button', { name: '브런치' })).toHaveAttribute('aria-disabled', 'true');
 
+    await user.click(screen.getByRole('button', { name: '꾸미기·볼일' }));
+    await user.click(screen.getByRole('button', { name: 'AI 공통만' }));
+    expect(screen.getByTestId('applied-purpose')).toHaveTextContent('none');
+    expect(screen.getByTestId('applied-consensus')).toHaveTextContent('false');
+
     await user.click(screen.getByRole('button', { name: '초기화' }));
     expect(screen.getByRole('button', { name: '일식' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '꾸미기·볼일' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '전체 후보' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: '양식·파스타' }));
+    await user.click(screen.getByRole('button', { name: '먹고 쉬기' }));
+    await user.click(screen.getByRole('button', { name: 'AI 공통만' }));
     await user.click(screen.getByRole('button', { name: '코스 적용' }));
     expect(screen.getByTestId('applied')).toHaveTextContent('1');
+    expect(screen.getByTestId('applied-purpose')).toHaveTextContent('eat');
+    expect(screen.getByTestId('applied-consensus')).toHaveTextContent('true');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -249,7 +272,7 @@ function renderPanel(overrides: Partial<PanelProps> & { customIds?: string[] } =
   const { customIds = [], ...rest } = overrides;
   const base: PanelProps = {
     regions: [], region: 'seoul-gangdong', onRegion: () => {}, subareas: [], subarea: null, onSubarea: () => {},
-    chips: EMPTY, onToggleChip: () => {}, purpose: null, onPurpose: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, view: null,
+    chips: EMPTY, onToggleChip: () => {}, purpose: null, onPurpose: () => {}, consensusOnly: false, onReshuffle: () => {}, busy: false, health: null, course: null, view: null,
     status: 'loading', showSkeleton: false, error: null, onRetry: () => {}, tab: 'plans' as CourseTab, onTab: () => {},
     limited: [], selectedId: null, onSelectSpot: () => {}, onClearChips: () => {}, onPlanIndex: () => {},
     onToggleCustom: () => {}, onClearCustom: () => {}, onConsensus: () => {},
@@ -330,36 +353,58 @@ describe('CoursePanel states', () => {
     expect(onClearCustom).toHaveBeenCalledTimes(1);
   });
 
-  it('filters by consensus with the 전체 후보 / AI 공통만 toggle', async () => {
+  it('filters by consensus with the 전체 후보 / AI 공통만 toggle inside the filter sheet', async () => {
     const onConsensus = vi.fn();
     renderPanel({ status: 'ready', course, onConsensus });
+    await userEvent.click(screen.getByRole('button', { name: /^필터/ }));
     await userEvent.click(screen.getByRole('button', { name: 'AI 공통만' }));
+    await userEvent.click(screen.getByRole('button', { name: '코스 적용' }));
     expect(onConsensus).toHaveBeenCalledWith(true);
   });
 
-  it('shows the sub-area note when a sub-area is active', () => {
+  it('moves the sub-area note into the (i) info popover instead of stacking it above the list', async () => {
     renderPanel({ status: 'ready', course: { ...course, subarea: '성수' } });
-    expect(screen.getByText('AI 지수는 강동구 기준 · 동선은 성수 중심')).toBeInTheDocument();
+    expect(screen.getByRole('note', { hidden: true })).toHaveAttribute('hidden');
+    await userEvent.click(screen.getByRole('button', { name: '안내 보기' }));
+    expect(screen.getByRole('note')).toHaveTextContent('AI 지수는 강동구 기준 · 동선은 성수 중심');
   });
 
-  it('collapses the desktop filter into a compact summary bar and expands on demand', async () => {
+  it('collapses all filters into one 필터 button and applies chip picks on 코스 적용', async () => {
     const onToggleChip = vi.fn();
     renderPanel({ status: 'ready', course, onToggleChip });
     expect(screen.queryByRole('button', { name: '일식' })).not.toBeInTheDocument();
-    const bar = screen.getByRole('button', { name: /^취향(?!·)/ });
-    expect(bar).toHaveAttribute('aria-expanded', 'false');
-    expect(bar.textContent).toContain('전체');
-    await userEvent.click(bar);
-    expect(bar).toHaveAttribute('aria-expanded', 'true');
+    const filterBtn = screen.getByRole('button', { name: '필터' });
+    expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(filterBtn.querySelector('.filter-count')).toBeNull();
+    await userEvent.click(filterBtn);
+    expect(screen.getByRole('dialog', { name: '필터' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '일식' }));
+    expect(onToggleChip).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: '코스 적용' }));
     expect(onToggleChip).toHaveBeenCalledWith('food', 'japanese');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('lists selected chips in the collapsed summary bar', () => {
-    renderPanel({ status: 'ready', course, chips: { ...EMPTY, food: ['japanese'] } });
-    const bar = screen.getByRole('button', { name: /^취향(?!·)/ });
-    expect(bar.textContent).toContain('일식');
+  it('shows an active count badge on the 필터 button for selected chips, purpose and candidate scope', () => {
+    renderPanel({ status: 'ready', course, chips: { ...EMPTY, food: ['japanese'] }, purpose: 'care', consensusOnly: true });
+    const filterBtn = screen.getByRole('button', { name: /^필터/ });
+    expect(filterBtn.querySelector('.filter-count')?.textContent).toBe('3');
+    expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: '카페·디저트' })).not.toBeInTheDocument();
+  });
+
+  it('does not repeat the region/disclaimer banners above the course list', () => {
+    renderPanel({ status: 'ready', course: { ...course, subarea: '성수', localNote: '강동구 AI 추천은 상권에 집중돼 있어 성수 반경 내 지도 실시간 장소를 함께 묶었어요' } });
+    expect(document.querySelector('.subnote')).toBeNull();
+    expect(screen.getByRole('note', { hidden: true })).toHaveAttribute('hidden');
+  });
+
+  it('keeps only quiet leg text on the timeline and a single subtle Kakao directions icon per stop', () => {
+    renderPanel({ status: 'ready', course });
+    const links = screen.getAllByRole('link', { name: /카카오맵 길찾기/ });
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe('');
+    expect(links[0]).toHaveAttribute('aria-label', '카페 알파 카카오맵 길찾기');
   });
 
   it('opens a (i) popover with the walking estimate and heuristic notes', async () => {
@@ -369,7 +414,7 @@ describe('CoursePanel states', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/휴리스틱/);
   });
 
-  it('renders the 카카오맵 길찾기 external link on located stops and the local realtime note', () => {
+  it('renders the 카카오맵 길찾기 external link on located stops and keeps the local realtime note in the (i) popover', async () => {
     renderPanel({
       status: 'ready',
       course: { ...course, localNote: '광진구 AI 추천은 상권에 집중돼 있어 군자 반경 내 지도 실시간 장소를 함께 묶었어요' },
@@ -379,7 +424,8 @@ describe('CoursePanel states', () => {
     expect(links[0]).toHaveAttribute('href', 'https://map.kakao.com/link/to/%EC%B9%B4%ED%8E%98%20%EC%95%8C%ED%8C%8C,37.536,127.126');
     expect(links[0]).toHaveAttribute('target', '_blank');
     expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByText(/군자 반경 내 지도 실시간 장소를 함께 묶었어요/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '안내 보기' }));
+    expect(screen.getByRole('note')).toHaveTextContent(/군자 반경 내 지도 실시간 장소를 함께 묶었어요/);
   });
 
   it('renders a skeleton while loading (after the 300ms delay)', () => {

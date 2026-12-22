@@ -1,22 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import type { ApiRequestError } from '@/lib/client/api';
 import type { CourseTab, CourseView } from '@/lib/course/view';
 import { SECTORS, type SectorKey } from '@/lib/course/sectors';
 import { SITE_TAGLINE } from '@/lib/site';
-import FilterChips from './FilterChips';
-import PurposeBar from './PurposeBar';
+import FilterSheet from './FilterSheet';
 import RegionPicker from './RegionPicker';
 import SubareaChips from './SubareaChips';
 import CourseList from './CourseList';
 import SummaryTabs from './SummaryTabs';
 import AttributionFoot from './AttributionFoot';
 import { EmptyState, ErrorState, SetupNotice, Skeleton } from './States';
-import { IconChevron, IconClock, IconPinMark, IconRefresh, IconSliders, IconWarn } from './Icons';
+import { IconClock, IconPinMark, IconRefresh, IconSliders, IconWarn } from './Icons';
 
 export type PanelStatus = 'loading' | 'ready' | 'error' | 'empty';
+
+const EMPTY_CHIPS: ChipsState = { situation: [], food: [], hobby: [], mood: [] };
 
 type Props = {
   regions: Region[];
@@ -29,6 +30,7 @@ type Props = {
   onToggleChip: (sector: SectorKey, chipId: string) => void;
   purpose: string | null;
   onPurpose: (id: string | null) => void;
+  consensusOnly?: boolean;
   onReshuffle: () => void;
   busy: boolean;
   health: HealthResponse | null;
@@ -50,84 +52,95 @@ type Props = {
   onConsensus: (value: boolean) => void;
 };
 
-function pickedChipLabels(chips: ChipsState): string[] {
-  const labels: string[] = [];
-  for (const sector of SECTORS) {
-    for (const chip of sector.chips) {
-      if (chips[sector.key].includes(chip.id)) labels.push(chip.label);
-    }
-  }
-  return labels;
+function pickedChipCount(chips: ChipsState): number {
+  return chips.situation.length + chips.food.length + chips.hobby.length + chips.mood.length;
 }
 
 export default function CoursePanel(props: Props) {
   const {
-    regions, region, onRegion, subareas, subarea, onSubarea, chips, onToggleChip, purpose, onPurpose, onReshuffle, busy, health,
-    course, view, status, showSkeleton, error, onRetry, tab, onTab, limited, selectedId, onSelectSpot,
-    onClearChips, onPlanIndex, onToggleCustom, onClearCustom, onConsensus,
+    regions, region, onRegion, subareas, subarea, onSubarea, chips, onToggleChip, purpose, consensusOnly = false,
+    onPurpose, onReshuffle, busy, health, course, view, status, showSkeleton, error, onRetry, tab, onTab, limited,
+    selectedId, onSelectSpot, onClearChips, onPlanIndex, onToggleCustom, onClearCustom, onConsensus,
   } = props;
+
   const [filterOpen, setFilterOpen] = useState(false);
+  const [draftChips, setDraftChips] = useState<ChipsState>(EMPTY_CHIPS);
+  const [draftPurpose, setDraftPurpose] = useState<string | null>(null);
+  const [draftConsensus, setDraftConsensus] = useState(false);
 
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const nearLimit = course?.quota?.nearLimit ?? health?.quota.nearLimit ?? false;
   const exhausted = course?.quota?.exhausted ?? health?.quota.exhausted ?? false;
-  const picked = pickedChipLabels(chips);
+  const activeCount = pickedChipCount(chips) + (purpose ? 1 : 0) + (consensusOnly ? 1 : 0);
   const summary = view ? { stops: view.stops.length, minutes: view.totalMinutes } : null;
+
+  const openFilter = useCallback(() => {
+    setDraftChips(chips);
+    setDraftPurpose(purpose);
+    setDraftConsensus(consensusOnly);
+    setFilterOpen(true);
+  }, [chips, purpose, consensusOnly]);
+
+  const closeFilter = useCallback(() => setFilterOpen(false), []);
+
+  const toggleDraftChip = useCallback((sector: SectorKey, chipId: string) => {
+    setDraftChips((prev) => {
+      const picked = prev[sector];
+      const next = picked.includes(chipId) ? picked.filter((id) => id !== chipId) : picked.length >= 2 ? picked : [...picked, chipId];
+      if (next === picked) return prev;
+      return { ...prev, [sector]: next };
+    });
+  }, []);
+
+  const clearDraft = useCallback(() => {
+    setDraftChips(EMPTY_CHIPS);
+    setDraftPurpose(null);
+    setDraftConsensus(false);
+  }, []);
+
+  const applyDraft = useCallback(() => {
+    if (draftPurpose !== purpose) onPurpose(draftPurpose);
+    if (draftConsensus !== consensusOnly) onConsensus(draftConsensus);
+    for (const sector of SECTORS) {
+      const previous = chips[sector.key];
+      const next = draftChips[sector.key];
+      for (const id of previous) if (!next.includes(id)) onToggleChip(sector.key, id);
+      for (const id of next) if (!previous.includes(id)) onToggleChip(sector.key, id);
+    }
+    setFilterOpen(false);
+  }, [chips, draftChips, draftPurpose, draftConsensus, purpose, consensusOnly, onPurpose, onConsensus, onToggleChip]);
 
   return (
     <aside className="panel" aria-label="코스 패널">
       <div className="panel-head">
         <div className="brand">
-          <span className="logo"><IconPinMark size={25} /></span>
+          <span className="logo"><IconPinMark size={24} /></span>
           <b>나간김에</b>
         </div>
-        <span className="brand-sub">15분 도보 동네 코스</span>
       </div>
       <p className="svc-line">{SITE_TAGLINE}</p>
 
-      <div className="search-wrap">
-        <div className="search-row">
-          <RegionPicker regions={regions} value={region} onChange={onRegion} />
-          <button type="button" className={`btn-primary${busy ? ' spin' : ''}`} onClick={onReshuffle} disabled={busy}>
-            <IconRefresh size={15} />
-            다시 짜기
-          </button>
-        </div>
+      <div className="search-row">
+        <RegionPicker regions={regions} value={region} onChange={onRegion} />
+        <button
+          type="button"
+          className={`filter-btn${activeCount ? ' on' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={filterOpen}
+          aria-label={activeCount ? `필터 (${activeCount}개 적용)` : '필터'}
+          onClick={openFilter}
+        >
+          <IconSliders size={16} />
+          <span>필터</span>
+          {activeCount ? <i className="filter-count">{activeCount}</i> : null}
+        </button>
+        <button type="button" className={`btn-primary${busy ? ' spin' : ''}`} onClick={onReshuffle} disabled={busy}>
+          <IconRefresh size={15} />
+          다시 짜기
+        </button>
       </div>
 
       <SubareaChips options={subareas} value={subarea} onChange={onSubarea} />
-
-      <PurposeBar value={purpose} onChange={onPurpose} />
-
-      <div className={`filter-box${filterOpen ? ' open' : ''}`}>
-        <button
-          type="button"
-          className="filter-bar"
-          aria-expanded={filterOpen}
-          aria-controls="desktop-filter-body"
-          onClick={() => setFilterOpen((value) => !value)}
-        >
-          <span className="fb-left">
-            <IconSliders size={15} />
-            <b>취향</b>
-            {picked.length ? <span className="fb-picked">{picked.join(' · ')}</span> : <span className="fb-none">전체</span>}
-          </span>
-          <span className="fb-right">
-            {filterOpen ? '닫기' : '변경'}
-            <IconChevron size={14} />
-          </span>
-        </button>
-        {filterOpen ? (
-          <div className="filter-body" id="desktop-filter-body">
-            <FilterChips chips={chips} onToggle={onToggleChip} />
-            {picked.length ? (
-              <button type="button" className="filter-reset" onClick={onClearChips}>
-                선택 해제
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
 
       <div className="tabs-row">
         <SummaryTabs
@@ -160,12 +173,6 @@ export default function CoursePanel(props: Props) {
 
       <div className="list" role="tabpanel" aria-label={tab === 'limited' ? '근거 부족 후보 목록' : tab === 'builder' ? '직접 담기 후보 목록' : '추천 코스 목록'}>
         {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
-        {course?.subarea ? (
-          <p className="subnote">
-            <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
-          </p>
-        ) : null}
-        {course?.localNote ? <p className="subnote local-note">{course.localNote}</p> : null}
 
         {status === 'error' ? (
           error?.code === 'NOT_CONFIGURED' && health ? <SetupNotice health={health} /> : <ErrorState error={error} onRetry={onRetry} />
@@ -194,7 +201,24 @@ export default function CoursePanel(props: Props) {
         weekStart={course?.weekStart ?? null}
         regionSlug={course?.region.slug ?? region}
         leaf={course?.aiLeaves?.[0]?.leaf ?? null}
+        regionName={course?.region.name ?? null}
+        subarea={course?.subarea ?? null}
+        localNote={course?.localNote ?? null}
       />
+
+      {filterOpen ? (
+        <FilterSheet
+          draft={draftChips}
+          purpose={draftPurpose}
+          consensusOnly={draftConsensus}
+          onToggle={toggleDraftChip}
+          onPurpose={setDraftPurpose}
+          onConsensus={setDraftConsensus}
+          onClear={clearDraft}
+          onApply={applyDraft}
+          onClose={closeFilter}
+        />
+      ) : null}
     </aside>
   );
 }

@@ -51,20 +51,19 @@ export function isLimitedSpot(spot: Pick<Spot, 'trust'>): boolean {
 
 export type SpotMeta = { tone: 'ok' | 'warn'; tier: TrustTier | null; text: string };
 
-/** One restrained meta line for a place card — tier label first, then evidence, no badge boxes. */
+/**
+ * One quiet source tag per place card instead of repeating tier/source/map status on every row:
+ * `AI 공통` · `AI 4곳` · `실시간` (or `근거 부족` in the limited list).
+ */
 export function spotMeta(spot: Spot): SpotMeta {
   const tier = resolveTier(spot.trust);
-  const parts: string[] = [];
-  const chip = chipBadge(spot);
-  if (chip) parts.push(chip);
-  if (spot.source === 'ai') {
-    if (tier) parts.push(TIER_LABELS[tier]);
-    if (spot.ai) parts.push(`AI ${spot.ai.surfaceCount}곳`);
-    parts.push(spot.kakao ? '지도 확인' : spot.trust?.mapStatus === 'unverified' ? '지도 미검증' : '지도 미확인');
-  } else {
-    parts.push(spot.localRealtime ? '이 동네 실시간' : '지도 실시간 확인');
+  if (spot.source !== 'ai') {
+    return { tone: 'ok', tier, text: '실시간' };
   }
-  return { tone: tier === 'limited' ? 'warn' : 'ok', tier, text: parts.join(' · ') };
+  if (tier === 'limited') return { tone: 'warn', tier, text: TIER_LABELS.limited };
+  if (tier === 'common') return { tone: 'ok', tier, text: 'AI 공통' };
+  const count = spot.ai?.surfaceCount ?? 0;
+  return { tone: 'ok', tier, text: count > 0 ? `AI ${count}곳` : 'AI' };
 }
 
 /** First evidence note for a 근거 부족 candidate — the actual reason, never a score. */

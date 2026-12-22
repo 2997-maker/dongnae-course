@@ -4,11 +4,16 @@ import { useEffect, useRef } from 'react';
 import type { ChipsState } from '@/lib/types';
 import type { SectorKey } from '@/lib/course/sectors';
 import FilterChips from './FilterChips';
+import PurposeBar from './PurposeBar';
 import { IconX } from './Icons';
 
 type Props = {
   draft: ChipsState;
+  purpose: string | null;
+  consensusOnly: boolean;
   onToggle: (sector: SectorKey, chipId: string) => void;
+  onPurpose: (id: string | null) => void;
+  onConsensus: (value: boolean) => void;
   onClear: () => void;
   onApply: () => void;
   onClose: () => void;
@@ -21,10 +26,13 @@ function selectedCount(chips: ChipsState): number {
 }
 
 /**
- * Mobile taste filter sheet. Edits a draft copy of the chips and applies on `코스 적용`,
- * so closing without applying leaves the current course untouched.
+ * Filter / options sheet — on mobile a bottom sheet, on desktop a right-side drawer.
+ * Holds 「오늘 뭐 하러 나가세요?」 presets, 후보 범위 (전체 / AI 공통만) and 취향 chips as a draft;
+ * `코스 적용` commits them together, closing without applying leaves the current course untouched.
  */
-export default function FilterSheet({ draft, onToggle, onClear, onApply, onClose }: Props) {
+export default function FilterSheet({
+  draft, purpose, consensusOnly, onToggle, onPurpose, onConsensus, onClear, onApply, onClose,
+}: Props) {
   const sheetRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<Element | null>(null);
@@ -66,6 +74,7 @@ export default function FilterSheet({ draft, onToggle, onClear, onApply, onClose
   }, [onClose]);
 
   const count = selectedCount(draft);
+  const dirty = count > 0 || purpose !== null || consensusOnly;
 
   return (
     <>
@@ -74,18 +83,45 @@ export default function FilterSheet({ draft, onToggle, onClear, onApply, onClose
         <div className="fsheet-grip" aria-hidden="true" />
         <header className="fsheet-head">
           <div className="fsheet-title">
-            <h2 id="filter-sheet-title">취향 고르기</h2>
-            <p>섹터마다 최대 2개까지 고를 수 있어요</p>
+            <h2 id="filter-sheet-title">필터</h2>
+            <p>고른 조건으로 코스를 다시 짭니다</p>
           </div>
-          <button ref={closeRef} type="button" className="close-btn" onClick={onClose} aria-label="취향 필터 닫기">
+          <button ref={closeRef} type="button" className="close-btn" onClick={onClose} aria-label="필터 닫기">
             <IconX size={16} />
           </button>
         </header>
         <div className="fsheet-scroll">
-          <FilterChips chips={draft} onToggle={onToggle} variant="sheet" />
+          <section className="fsec" aria-label="목적">
+            <PurposeBar value={purpose} onChange={onPurpose} />
+          </section>
+          <section className="fsec">
+            <h3 className="fsec-title">후보 범위</h3>
+            <div className="consensus-toggle" role="group" aria-label="후보 범위 선택">
+              <button
+                type="button"
+                aria-pressed={!consensusOnly}
+                className={`ct-btn${!consensusOnly ? ' on' : ''}`}
+                onClick={() => onConsensus(false)}
+              >
+                전체 후보
+              </button>
+              <button
+                type="button"
+                aria-pressed={consensusOnly}
+                className={`ct-btn${consensusOnly ? ' on' : ''}`}
+                onClick={() => onConsensus(true)}
+              >
+                AI 공통만
+              </button>
+            </div>
+          </section>
+          <section className="fsec" aria-label="취향">
+            <h3 className="fsec-title">취향</h3>
+            <FilterChips chips={draft} onToggle={onToggle} variant="sheet" />
+          </section>
         </div>
         <footer className="fsheet-foot">
-          <button type="button" className="btn-ghost" onClick={onClear} disabled={count === 0}>
+          <button type="button" className="btn-ghost" onClick={onClear} disabled={!dirty}>
             초기화
           </button>
           <button type="button" className="btn-primary" onClick={onApply}>

@@ -3,7 +3,7 @@
 import type { Spot } from '@/lib/types';
 import { checkHint, placeSubtitle, spotMeta } from '@/lib/placeText';
 import { kakaoRouteUrl } from '@/lib/links';
-import { IconCheck, IconWarn } from './Icons';
+import { IconPin, IconWarn } from './Icons';
 
 type Props = {
   spot: Spot;
@@ -14,9 +14,9 @@ type Props = {
 };
 
 /**
- * Restrained place card: bold name, one quiet category/neighbourhood line, and a single
- * tier meta line (AI 공통 추천 / 취향·숨은 후보 / 근거 부족) — no green progress bar or badge boxes.
- * Located stops carry a crisp `카카오맵 길찾기` external link (the card itself stays a button).
+ * Restrained place card: bold name, one quiet category/neighbourhood line, and a single quiet
+ * source tag (`AI 공통` · `AI 4곳` · `실시간`). The Kakao directions link is a subtle icon on the
+ * right; the full `카카오맵 길찾기` button lives in the place drawer.
  */
 export default function PlaceCard({ spot, index, selected, onSelect, variant = 'stop' }: Props) {
   const meta = spotMeta(spot);
@@ -24,7 +24,7 @@ export default function PlaceCard({ spot, index, selected, onSelect, variant = '
   const hint = warn ? checkHint(spot) : null;
   const subtitle = placeSubtitle(spot);
   const label = variant === 'limited' || index == null ? `근거 부족 후보 ${spot.name}` : `${index}번 정거장 ${spot.name}`;
-  const tone = warn ? 'warn' : meta.tier === 'common' ? 'ok' : 'hidden';
+  const tone = warn ? 'warn' : 'ok';
   const routeUrl = variant === 'stop' ? kakaoRouteUrl(spot.name, spot.lat, spot.lng) : null;
 
   return (
@@ -40,7 +40,7 @@ export default function PlaceCard({ spot, index, selected, onSelect, variant = '
           <span className="sc-name">{spot.name}</span>
           <span className="sc-cat">{subtitle}</span>
           <span className={`sc-meta ${tone}`}>
-            {warn ? <IconWarn size={12} /> : <IconCheck size={12} />}
+            {warn ? <IconWarn size={12} /> : null}
             <span>{meta.text}</span>
           </span>
           {warn && hint ? <span className="sc-hint">{hint}</span> : null}
@@ -53,8 +53,9 @@ export default function PlaceCard({ spot, index, selected, onSelect, variant = '
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${spot.name} 카카오맵 길찾기`}
+          title="카카오맵 길찾기"
         >
-          카카오맵 길찾기
+          <IconPin size={16} />
         </a>
       ) : null}
     </div>
