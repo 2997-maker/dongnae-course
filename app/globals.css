@@ -279,14 +279,14 @@ svg { display: block; }
 .tl-cand-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--amber); background: #fff; flex: none; }
 
 /* Attribution footer + (i) popover */
-.attr-foot { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 20px; border-top: 1px solid var(--line); flex: none; font-size: 11px; line-height: 16px; letter-spacing: 0; color: var(--sub); min-height: 36px; }
+.attr-foot { position: relative; display: flex; align-items: center; gap: 4px; padding: 8px 16px; border-top: 1px solid var(--line); flex: none; font-size: 11px; line-height: 16px; letter-spacing: 0; color: var(--sub); min-height: 36px; }
 .attr-foot .foot-src { font-weight: 500; color: var(--ink-3); white-space: nowrap; text-decoration: none; }
 .attr-foot .foot-src:hover, .attr-foot .foot-src:focus-visible { color: var(--cobalt-700); text-decoration: underline; }
 .attr-foot .foot-week { white-space: nowrap; font-weight: 400; color: var(--sub); }
 .attr-foot .foot-time { white-space: nowrap; margin-right: auto; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.info-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--sub); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.info-btn { width: 24px; height: 24px; border-radius: 50%; border: none; background: transparent; color: var(--sub); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
 .info-btn:hover, .info-btn.on { background: var(--soft); color: var(--ink-2); }
-.info-pop { position: absolute; right: 16px; bottom: calc(100% + 8px); width: min(340px, calc(100vw - 40px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 12px 16px; z-index: 80; animation: accIn .16s ease; }
+.info-pop { position: absolute; right: 12px; bottom: calc(100% + 8px); width: min(340px, calc(100vw - 40px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 12px 16px; z-index: 80; animation: accIn .16s ease; }
 .info-pop[hidden] { display: none; }
 .info-pop ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .info-pop li { font-size: 12px; line-height: 1.55; color: var(--ink-3); letter-spacing: 0; padding-left: 12px; position: relative; }

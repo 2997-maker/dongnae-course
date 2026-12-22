@@ -27,9 +27,12 @@ export function measureMapInsets(container: HTMLElement): MapInsets {
   const sheet = document.querySelector<HTMLElement>('.sheet');
   const topBarBottom = topBar ? topBar.getBoundingClientRect().bottom - rect.top : 0;
   const sheetTop = sheet ? sheet.getBoundingClientRect().top - rect.top : height * 0.68;
-  const bottom = Math.max(0, height - sheetTop) + 16;
   // 72px above the top bar leaves room for the selected pin's speech bubble (bottom: 24px + ~44px tall).
   const top = Math.max(0, topBarBottom) + 72;
+  // When the sheet expands near-full it covers almost the whole map — clamp so the visible band
+  // never inverts (keeps at least a 120px band between insets for setBounds/padding).
+  const maxBottom = Math.max(0, height - top - 120);
+  const bottom = Math.min(Math.max(0, height - sheetTop) + 16, maxBottom);
   // Horizontal inset keeps a centered bubble (max 132px wide on mobile) inside the viewport.
   const side = Math.min(84, Math.max(68, Math.round(width * 0.17)));
   return { top, right: side, bottom, left: side };

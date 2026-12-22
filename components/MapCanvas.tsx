@@ -55,7 +55,8 @@ export default function MapCanvas({ pins, route, legs, anchor, selectedId, focus
       return;
     }
     seenRefitRef.current = refitSignal;
-    const timer = window.setTimeout(() => handleRef.current?.fitTo(), 60);
+    // Wait for the sheet's height transition (220ms) to settle before measuring the visible area.
+    const timer = window.setTimeout(() => handleRef.current?.fitTo(), 280);
     return () => window.clearTimeout(timer);
   }, [refitSignal]);
 
