@@ -7,7 +7,7 @@
 > **「나간김에」 — 나간 김에 다 끝내는 15분 도보 동네 코스.**
 > 마음먹고 나간 김에, 도보 15분 안에서 밥·볼일·관리·취미를 한 번에 뽑는 지도 서비스. GenRank.com AI 지수와 카카오 지도 실시간 정보를 결합한다.
 >
-> - 상태: **v3 개편 완료** — 전수 감사에서 나온 버그 14건(G1~G14) 수정 · 앵커 우선 + 하이브리드 800m 도보 반경 엔진 · 「오늘 뭐 하러 나가세요?」 목적 프리셋 · `카카오맵 길찾기` 링크. Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 17개 파일/203개 테스트.
+> - 상태: **v3 개편 완료** — 전수 감사에서 나온 버그 14건(G1~G14) 수정 · 앵커 우선 + 하이브리드 800m 도보 반경 엔진 · 「오늘 뭐 하러 나가세요?」 목적 프리셋 · `카카오맵 길찾기` 링크. Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 17개 파일/205개 테스트.
 > - 저장소 슬러그(`dongnae-course`)와 배포 주소 `https://dongnae-course.vercel.app`는 그대로 유지한다.
 > - 시각 정본: `reference/genrank_tone_cobalt.html` — **Ink & Cobalt**
 > - 아키텍처·데이터/보안 원칙: [`SPEC.md`](./SPEC.md) (v3 변경은 `SPEC.md` 상단 v3 주석과 README 참고)
@@ -135,7 +135,7 @@ reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example
 npm ci
 npm run lint
 npm run typecheck
-npm test                 # Vitest 17개 파일 / 203개 테스트
+npm test                 # Vitest 17개 파일 / 205개 테스트
 npm run build
 npm run smoke            # (키가 있을 때만) 실API 스모크
 ```

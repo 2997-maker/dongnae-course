@@ -391,6 +391,55 @@ describe('API routes', () => {
       expect(directBody.candidates.some((s: { name: string }) => s.name === '헤어 하나')).toBe(true);
     });
 
+    it('rejects a far cross-city homonym match (distance guard) and verifies AI candidates with the region-scoped query', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('genrank.com')) {
+          if (url.includes('/regions')) return jsonResponse(REGIONS_RESPONSE);
+          if (url.includes('/runs')) return jsonResponse(RUNS_RESPONSE);
+          if (url.includes('places-cafes--seoul-gangdong/results')) return jsonResponse(cafeQuestion());
+          if (url.includes('places-dining--seoul-gangdong/results')) return jsonResponse(diningQuestion());
+          return jsonResponse({ error: 'not found' }, { status: 404 });
+        }
+        if (url.startsWith('https://dapi.kakao.com')) {
+          const query = new URL(url).searchParams.get('query') ?? '';
+          // The same-name shop exists only in 전남광주 북구 (271km away from the 강동구 anchor).
+          if (query.includes('카페 알파')) {
+            return jsonResponse(kakaoResponse([{ id: 'k-far-homonym', name: '카페 알파', category: '음식점 > 카페', lng: 126.892, lat: 35.154, address: '전남광주통합특별시 북구 용봉동 1' }]));
+          }
+          return jsonResponse(kakaoResponse(KAKAO_DOCS));
+        }
+        throw new Error('unexpected fetch: ' + url);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      const alpha = body.candidates.find((s: { name: string }) => s.name === '카페 알파');
+      expect(alpha).toBeDefined();
+      expect(alpha.kakao).toBeNull();
+      expect(alpha.lat).toBeNull();
+      expect(alpha.trust.mapStatus).toBe('not_found');
+      expect(alpha.badges).toContain('지도 미확인');
+      expect(body.stops.some((s: { name: string }) => s.name === '카페 알파')).toBe(false);
+
+      const kakaoQueries = fetchMock.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.startsWith('https://dapi.kakao.com'))
+        .map((url) => new URL(url).searchParams.get('query') ?? '');
+      // Region-scoped verification query: `{name} {parent} {region}` — not just the shop name.
+      expect(kakaoQueries).toContain('카페 알파 서울특별시 강동구');
+      // The verification call also carries the anchor coordinates + 5km metro guard radius for Kakao.
+      const verifyUrl = fetchMock.mock.calls
+        .map(([input]) => new URL(String(input)))
+        .filter((url) => url.hostname === 'dapi.kakao.com')
+        .find((url) => url.searchParams.get('query') === '카페 알파 서울특별시 강동구');
+      expect(verifyUrl).toBeTruthy();
+      expect(verifyUrl!.searchParams.get('radius')).toBe('5000');
+    });
+
     it('shows a calm honest notice when GenRank is rate-limited (GENRANK_SKIPPED) instead of failing silently', async () => {
       process.env.GENRANK_API_KEY = GENRANK_KEY;
       process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
