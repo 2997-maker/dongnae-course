@@ -279,7 +279,7 @@ svg { display: block; }
 .tl-cand-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--amber); background: #fff; flex: none; }
 
 /* Attribution footer + (i) popover */
-.attr-foot { position: relative; display: flex; align-items: center; gap: 4px; padding: 8px 16px; border-top: 1px solid var(--line); flex: none; font-size: 11px; line-height: 16px; letter-spacing: 0; color: var(--sub); min-height: 36px; }
+.attr-foot { position: relative; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 20px; border-top: 1px solid var(--line); flex: none; font-size: 11px; line-height: 16px; letter-spacing: 0; color: var(--sub); min-height: 36px; }
 .attr-foot .foot-src { font-weight: 500; color: var(--ink-3); white-space: nowrap; text-decoration: none; }
 .attr-foot .foot-src:hover, .attr-foot .foot-src:focus-visible { color: var(--cobalt-700); text-decoration: underline; }
 .attr-foot .foot-week { white-space: nowrap; font-weight: 400; color: var(--sub); }
