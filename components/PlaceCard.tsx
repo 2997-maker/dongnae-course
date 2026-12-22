@@ -1,7 +1,7 @@
 'use client';
 
 import type { Spot } from '@/lib/types';
-import { checkHint, isHypeSpot, placeSubtitle, spotMeta } from '@/lib/placeText';
+import { checkHint, placeSubtitle, spotMeta } from '@/lib/placeText';
 import { IconCheck, IconWarn } from './Icons';
 
 type Props = {
@@ -9,19 +9,20 @@ type Props = {
   index?: number | null;
   selected: boolean;
   onSelect: (id: string) => void;
-  variant?: 'stop' | 'warn';
+  variant?: 'stop' | 'limited';
 };
 
 /**
  * Restrained place card: bold name, one quiet category/neighbourhood line, and a single
- * meta line with a tiny icon — no green progress bar or badge boxes.
+ * tier meta line (AI 공통 추천 / 취향·숨은 후보 / 근거 부족) — no green progress bar or badge boxes.
  */
 export default function PlaceCard({ spot, index, selected, onSelect, variant = 'stop' }: Props) {
-  const warn = variant === 'warn' || isHypeSpot(spot);
   const meta = spotMeta(spot);
+  const warn = meta.tone === 'warn' || variant === 'limited';
   const hint = warn ? checkHint(spot) : null;
   const subtitle = placeSubtitle(spot);
-  const label = variant === 'warn' || index == null ? `확인 필요 후보 ${spot.name}` : `${index}번 정거장 ${spot.name}`;
+  const label = variant === 'limited' || index == null ? `근거 부족 후보 ${spot.name}` : `${index}번 정거장 ${spot.name}`;
+  const tone = warn ? 'warn' : meta.tier === 'common' ? 'ok' : 'hidden';
 
   return (
     <button
@@ -34,7 +35,7 @@ export default function PlaceCard({ spot, index, selected, onSelect, variant = '
       <span className="sc-body">
         <span className="sc-name">{spot.name}</span>
         <span className="sc-cat">{subtitle}</span>
-        <span className={`sc-meta${warn ? ' warn' : ' ok'}`}>
+        <span className={`sc-meta ${tone}`}>
           {warn ? <IconWarn size={12} /> : <IconCheck size={12} />}
           <span>{meta.text}</span>
         </span>

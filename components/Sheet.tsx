@@ -8,11 +8,11 @@ type Props = {
   children: ReactNode;
 };
 
-/** Snap points: a low peek (map stays ~70% visible), half, and near-full. */
+/** Snap points: a low peek (map stays ~60% visible), half, and near-full. */
 function snapPoints() {
   const vh = typeof window === 'undefined' ? 800 : window.innerHeight;
-  const peek = Math.max(196, Math.round(vh * 0.30));
-  const half = Math.round(vh * 0.48);
+  const peek = Math.max(240, Math.round(vh * 0.40));
+  const half = Math.round(vh * 0.52);
   const full = Math.round(vh * 0.88);
   return [peek, half, full];
 }

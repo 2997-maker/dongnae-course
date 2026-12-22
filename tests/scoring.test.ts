@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scoreTrust, SIGNAL_WEIGHTS, verdictFor, type TrustInput } from '@/lib/course/scoring';
+import { classifyTier, resolveTier, scoreTrust, SIGNAL_WEIGHTS, TIER_LABELS, verdictFor, type TrustInput } from '@/lib/course/scoring';
 
 const base: TrustInput = {
   surfaceCount: 5, panelSize: 6, distinctDomains: 5, topDomainShare: 0.4, topDomainType: 'directory', topDomainDomain: 'map.example.com',
@@ -108,5 +108,49 @@ describe('허수 판독 점수 (scoreTrust)', () => {
     const low = scoreTrust({ ...base, surfaceCount: 1, distinctDomains: 1, topDomainShare: 0.9, topDomainType: 'blog', topDomainDomain: 'blog.naver.com', weeksMentioned: 2, inclusionRate4w: 1 });
     expect(low.trustScore).toBe(25);
     expect(low.verdict).toBe('hype');
+  });
+});
+
+describe('3단계 신뢰 분류 (classifyTier / tier)', () => {
+  it('labels the three tiers in calm Korean', () => {
+    expect(TIER_LABELS).toEqual({ common: 'AI 공통 추천', hidden: '취향·숨은 후보', limited: '근거 부족' });
+  });
+
+  it('marks 3+ AI surfaces as common and 2 surfaces with 2+ domains, 2+ weeks and a map match as common', () => {
+    expect(classifyTier({ surfaceCount: 3, distinctDomains: 1, weeksMentioned: 1, kakaoMatched: true })).toBe('common');
+    expect(classifyTier({ surfaceCount: 2, distinctDomains: 2, weeksMentioned: 2, kakaoMatched: true })).toBe('common');
+    expect(classifyTier({ surfaceCount: 2, distinctDomains: 2, weeksMentioned: 2, kakaoMatched: null })).toBe('common');
+    // 2 surfaces but only 1 domain or 1 week are hidden gems, not 공통.
+    expect(classifyTier({ surfaceCount: 2, distinctDomains: 1, weeksMentioned: 2, kakaoMatched: true })).toBe('hidden');
+    expect(classifyTier({ surfaceCount: 2, distinctDomains: 2, weeksMentioned: 1, kakaoMatched: true })).toBe('hidden');
+  });
+
+  it('marks single-surface, uncited, short-lived or map-unmatched places as limited', () => {
+    expect(classifyTier({ surfaceCount: 1, distinctDomains: 0, weeksMentioned: 1, kakaoMatched: true })).toBe('limited');
+    expect(classifyTier({ surfaceCount: 1, distinctDomains: 0, weeksMentioned: 0, kakaoMatched: null })).toBe('limited');
+    expect(classifyTier({ surfaceCount: 5, distinctDomains: 5, weeksMentioned: 4, kakaoMatched: false })).toBe('limited');
+    // A single surface that has citation domains or retained over weeks is a hidden candidate, not limited.
+    expect(classifyTier({ surfaceCount: 1, distinctDomains: 1, weeksMentioned: 0, kakaoMatched: true })).toBe('hidden');
+    expect(classifyTier({ surfaceCount: 1, distinctDomains: 0, weeksMentioned: 2, kakaoMatched: true })).toBe('hidden');
+  });
+
+  it('exposes tier and tierLabel on scoreTrust results', () => {
+    const common = scoreTrust(base);
+    expect(common.tier).toBe('common');
+    expect(common.tierLabel).toBe('AI 공통 추천');
+    const hidden = scoreTrust({ ...base, surfaceCount: 1, distinctDomains: 1, weeksMentioned: 1, inclusionRate4w: 0.25 });
+    expect(hidden.tier).toBe('hidden');
+    expect(hidden.tierLabel).toBe('취향·숨은 후보');
+    const limited = scoreTrust({ ...base, kakaoMatched: false });
+    expect(limited.tier).toBe('limited');
+    expect(limited.tierLabel).toBe('근거 부족');
+  });
+
+  it('resolveTier falls back to the legacy verdict for pre-tier payloads', () => {
+    expect(resolveTier({ tier: 'common', verdict: 'hype' })).toBe('common');
+    expect(resolveTier({ verdict: 'hype' } as never)).toBe('limited');
+    expect(resolveTier({ verdict: 'verified' } as never)).toBe('common');
+    expect(resolveTier({ verdict: 'neutral' } as never)).toBe('hidden');
+    expect(resolveTier(null)).toBeNull();
   });
 });

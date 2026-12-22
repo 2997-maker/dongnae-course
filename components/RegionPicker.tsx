@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Region } from '@/lib/types';
+import { compareRegionName, compareSido } from '@/lib/course/regions';
 import { IconCheck, IconChevron, IconSearch } from './Icons';
 
 type Props = {
@@ -34,8 +35,9 @@ function writeRecent(slug: string) {
 
 type Group = { sido: Region; children: Region[]; label: string };
 
-function buildGroups(regions: Region[]): Group[] {
-  const sidos = regions.filter((region) => region.level === 'sido');
+/** Groups sigungu under their sido: Seoul first (metropolitan-first SIDO_ORDER), children in Korean name order. */
+export function buildRegionGroups(regions: Region[]): Group[] {
+  const sidos = regions.filter((region) => region.level === 'sido').sort(compareSido);
   const byId = new Map<Region['id'], Region>();
   for (const sido of sidos) byId.set(sido.id, sido);
   const groups: Group[] = sidos.map((sido) => ({ sido, children: [], label: sido.name_ko }));
@@ -47,6 +49,7 @@ function buildGroups(regions: Region[]): Group[] {
     if (group) group.children.push(region);
     else orphan.children.push(region);
   }
+  for (const group of [...groups, orphan]) group.children.sort(compareRegionName);
   if (orphan.children.length) groups.push(orphan);
   return groups.filter((group) => group.children.length > 0 || group.sido.slug !== 'other');
 }
@@ -68,7 +71,7 @@ export default function RegionPicker({ regions, value, onChange, variant = 'desk
   const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const groups = useMemo(() => buildGroups(regions), [regions]);
+  const groups = useMemo(() => buildRegionGroups(regions), [regions]);
   const selected = regions.find((region) => region.slug === value);
   const parent = selected?.parent_id ? regions.find((region) => region.id === selected.parent_id) : null;
   const buttonLabel = selected ? `${parent?.name_ko ?? ''} ${parent ? '· ' : ''}${selected.name_ko}`.trim() : regions.length ? '지역 선택' : '지역 불러오는 중…';
@@ -114,7 +117,7 @@ export default function RegionPicker({ regions, value, onChange, variant = 'desk
   useEffect(() => {
     if (!open) return;
     const el = optionRefs.current[activeIndex];
-    el?.scrollIntoView({ block: 'nearest' });
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
   }, [activeIndex, open]);
 
   const choose = (slug: string) => {

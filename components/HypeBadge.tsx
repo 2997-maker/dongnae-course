@@ -1,21 +1,21 @@
-import type { Verdict } from '@/lib/types';
+import type { TrustTier } from '@/lib/types';
 import { IconCheck, IconShield, IconWarn } from './Icons';
 
-/** Human-language headline for a verdict — no scores or "허수" jargon in the UI. */
-export function verdictTitle(verdict: Verdict): string {
-  if (verdict === 'verified') return '여러 AI와 출처가 함께 추천했어요';
-  if (verdict === 'neutral') return '근거가 아직 충분하지 않아요';
-  return '출처가 적어 한 번 더 확인해 보세요';
+/** Calm, honest tier headline — no scores or "허수" jargon in the UI. */
+export function tierTitle(tier: TrustTier): string {
+  if (tier === 'common') return 'AI 공통 추천';
+  if (tier === 'hidden') return '취향·숨은 후보';
+  return '근거 부족';
 }
 
-export function verdictSentence(verdict: Verdict): string {
-  if (verdict === 'verified') return '여러 AI 답변과 다양한 출처에서 함께 언급된 곳이에요.';
-  if (verdict === 'neutral') return '추천은 있지만 언급한 AI나 인용 출처가 많지 않아요. 방문 전에 한 번 더 확인해 보세요.';
-  return '소수 AI 답변과 한 곳의 출처에 주로 기대고 있어요. 방문 전에 한 번 더 확인해 보세요.';
+export function tierSentence(tier: TrustTier): string {
+  if (tier === 'common') return '여러 AI 답변에서 함께 추천된 곳이에요.';
+  if (tier === 'hidden') return '일부 AI 답변에서 추천된 덜 알려진 후보예요. 방문 전에 지도와 영업 정보를 한 번 확인해 보세요.';
+  return '추천한 AI 표면이나 인용 출처가 적어요. 방문 전에 한 번 더 확인해 보세요.';
 }
 
-export function VerdictIcon({ verdict }: { verdict: Verdict }) {
-  if (verdict === 'hype') return <IconWarn size={15} />;
-  if (verdict === 'neutral') return <IconCheck size={15} />;
+export function TierIcon({ tier }: { tier: TrustTier }) {
+  if (tier === 'limited') return <IconWarn size={15} />;
+  if (tier === 'hidden') return <IconCheck size={15} />;
   return <IconShield size={15} />;
 }

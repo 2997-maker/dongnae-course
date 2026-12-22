@@ -9,19 +9,48 @@ import { kakaoCategorySearch, kakaoKeywordSearch } from '@/lib/places/kakaoLocal
 import { KakaoError } from '@/lib/places/kakaoSchemas';
 import { matchKakaoPlace, normalizePlaceName } from '@/lib/places/matching';
 import type { AiCitation, AiEvidence, AiMatrixCell, ChipsState, CourseResponse, KakaoPlace, WarningItem } from '@/lib/types';
-import { buildCourse, type Candidate } from './engine';
+import { buildCoursePlans, type Candidate } from './engine';
+import { subareasOf } from './regions';
 import { scoreTrust, type TrustInput } from './scoring';
 import { getChip, parseChipParam, SECTORS, type ChipDef } from './sectors';
 
 const leafCategories: Record<string, string> = {
   'places-cafes': '카페·디저트',
   'places-dining': '음식점',
+  'places-dining-korean': '한식',
+  'places-dining-chinese': '중식',
   'places-dining-japanese': '일식',
   'places-dining-western': '양식',
+  'places-study-cafes': '스터디카페',
+  'places-campsites': '캠핑장',
+  'places-golf-courses': '골프장',
+  'services-beauty-spa': '스파·마사지',
+  'services-events-florists': '꽃집',
+  'services-events-photography': '사진관',
+};
+const leafCategory = (leaf: string) => leafCategories[leaf] ??
+  (leaf.startsWith('places-dining') ? '음식점' : leaf.startsWith('services-') ? '서비스' : '장소');
+
+/** The chip each GenRank leaf feeds primarily (so drafts answer the selected chip even when the name lacks keywords). */
+const leafPrimaryChips: Record<string, string[]> = {
+  'places-cafes': ['cafe'],
+  'places-dining-korean': ['korean'],
+  'places-dining-chinese': ['chinese'],
+  'places-dining-japanese': ['japanese'],
+  'places-dining-western': ['pasta'],
+  'places-study-cafes': ['study'],
+  'places-campsites': ['camping'],
+  'places-golf-courses': ['golf'],
+  'services-beauty-spa': ['spa'],
+  'services-events-florists': ['flower'],
+  'services-events-photography': ['photo'],
 };
 
 const foodChips = SECTORS.find(({ key }) => key === 'food')!.chips;
+const hobbyChips = SECTORS.find(({ key }) => key === 'hobby')!.chips;
 const placeChips = SECTORS.flatMap(({ chips }) => chips).filter((chip) => chip.matchCategories.length);
+
+const MAX_LEAF_FETCHES = 4;
 
 export class CourseError extends Error {
   constructor(public code: string, public status: number, message: string) {
@@ -30,13 +59,14 @@ export class CourseError extends Error {
   }
 }
 
-type CourseParams = Partial<Record<keyof ChipsState | 'region', string>> & { seed?: string | number };
+type CourseParams = Partial<Record<keyof ChipsState | 'region' | 'subarea', string>> & { seed?: string | number };
 
 type Draft = {
   ai: AiEvidence;
   name: string;
   chipIds: Set<string>;
   expectedCategories: Set<string>;
+  sector: 'food' | 'hobby';
   trust: TrustInput;
   kakao: KakaoPlace | null;
 };
@@ -89,12 +119,14 @@ function extractDrafts(leaf: string, data: GenrankQuestionResult): Draft[] {
     }
   }
   const activeCells = (data.cells_4w?.cells ?? []).filter((cell) => panel.has(cell.model_id));
-  const category = leafCategories[leaf] ?? '음식점';
+  const category = leafCategory(leaf);
+  const primaryChips = leafPrimaryChips[leaf] ?? [];
 
   return [...mentions].map(([entityId, entityMentions]) => {
     const name = names.get(entityId)!;
-    const chips = matchedChips(name + ' ' + category).filter((id) => getChip(id)?.kind === 'food');
+    const chips = [...new Set([...primaryChips, ...matchedChips(name + ' ' + category)])];
     const expectedCategories = new Set(chips.flatMap((id) => getChip(id)?.matchCategories ?? []));
+    const sector: Draft['sector'] = chips.some((id) => getChip(id)?.kind === 'hobby') ? 'hobby' : 'food';
     if (leaf === 'places-dining') {
       expectedCategories.clear();
       for (const word of ['음식점', '일식', '한식', '중식', '양식', '분식', '패스트푸드']) expectedCategories.add(word);
@@ -150,7 +182,7 @@ function extractDrafts(leaf: string, data: GenrankQuestionResult): Draft[] {
       matrix, updatedAt: updatedAt(data),
     };
     return {
-      ai, name, chipIds: new Set(chips), expectedCategories, kakao: null,
+      ai, name, chipIds: new Set(chips), expectedCategories, sector, kakao: null,
       trust: {
         surfaceCount: ai.surfaceCount, panelSize: ai.panelSize, meanRank: ai.meanRank,
         surfaceNames: matrix.filter((entry) => entry.mentioned).map((entry) => entry.name),
@@ -187,10 +219,12 @@ function mergeDrafts(drafts: Draft[]): Draft[] {
 
 function toAiCandidate(draft: Draft): Candidate {
   const { ai, kakao } = draft;
-  const category = kakao?.category || leafCategories[ai.leaf] || '음식점';
+  const category = kakao?.category || leafCategory(ai.leaf);
+  const chips = [...new Set([...draft.chipIds, ...matchedChips(draft.name + ' ' + category)])];
+  const sector = chips.some((id) => getChip(id)?.kind === 'hobby') ? 'hobby' : draft.sector;
   return {
-    id: ai.entityId, name: draft.name, category, source: 'ai', sector: 'food',
-    chips: [...new Set([...draft.chipIds, ...matchedChips(draft.name + ' ' + category).filter((id) => getChip(id)?.kind === 'food')])],
+    id: ai.entityId, name: draft.name, category, source: 'ai', sector,
+    chips,
     lat: kakao?.lat ?? null, lng: kakao?.lng ?? null, ai, kakao, trust: scoreTrust(draft.trust),
   };
 }
@@ -217,7 +251,7 @@ function chipCandidates(chips: { chip: ChipDef; places: KakaoPlace[] }[], drafts
   return [...byKakaoId.values()];
 }
 
-async function enrichWithKakao(name: string, drafts: Draft[], selected: ChipDef[], warnings: WarningItem[]) {
+async function enrichWithKakao(name: string, drafts: Draft[], selected: ChipDef[], warnings: WarningItem[], subarea: string | null) {
   const maxAttempts = 16;
   let attempts = 0;
   let failures = 0;
@@ -232,23 +266,26 @@ async function enrichWithKakao(name: string, drafts: Draft[], selected: ChipDef[
     }
   };
   const keyword = (query: string) => search(() => kakaoKeywordSearch({ query }, options));
-  const queryFor = (template: string) => template.replace('{region}', name);
+  // A selected sub-area (e.g. 성수) replaces the gu-level region inside Kakao queries so candidates and the walk anchor center on that neighborhood.
+  const queryArea = subarea ?? name;
+  const queryFor = (template: string) => template.replace('{region}', queryArea);
 
   // Start the anchor and selected chips first so verification and retries cannot starve them.
-  const anchorQuery = keyword(name + (name.endsWith('도') ? '청' : name.endsWith('시') || name.endsWith('구') ||
-    name.endsWith('군') ? '청' : '시청'));
+  const officeQuery = name + (name.endsWith('도') ? '청' : name.endsWith('시') || name.endsWith('구') ||
+    name.endsWith('군') ? '청' : '시청');
+  const anchorQuery = keyword(subarea ? `${name} ${subarea}` : officeQuery);
   const chipQueries = selected.map(async (chip) => ({
     chip, places: chip.kakaoQueries?.[0] ? await keyword(queryFor(chip.kakaoQueries[0])) ?? [] : [],
   }));
-  const verificationLimit = Math.min(10, maxAttempts - 2 - selected.length);
+  const verificationLimit = Math.min(10, maxAttempts - 2 - selected.length - (subarea ? 1 : 0));
   const verified = new Set<string>();
   const verification = drafts.filter((draft) => {
     const name = normalizePlaceName(draft.name);
     if (verified.has(name)) return false;
     verified.add(name);
     return true;
-  }).slice(0, verificationLimit).map(async (draft) => {
-    const places = await keyword(draft.name + ' ' + name);
+  }).slice(0, Math.max(0, verificationLimit)).map(async (draft) => {
+    const places = await keyword(draft.name + ' ' + queryArea);
     if (!places) return;
     const match = matchKakaoPlace(draft.name, places, { expectedCategories: [...draft.expectedCategories] });
     draft.kakao = match?.place ?? null;
@@ -260,12 +297,20 @@ async function enrichWithKakao(name: string, drafts: Draft[], selected: ChipDef[
 
   const offices = await anchorQuery;
   const publicOffice = (place: KakaoPlace) => /공공기관|시청|구청|군청|도청|주민센터/.test(place.category + ' ' + place.name);
-  let anchorPlace = offices?.find(publicOffice);
-  if (!anchorPlace && attempts < maxAttempts) {
-    const regional = await keyword(name);
-    anchorPlace = regional?.find(publicOffice) ?? regional?.[0] ?? offices?.[0];
+  let anchorPlace: KakaoPlace | undefined;
+  if (subarea) {
+    // Sub-area anchor: prefer `{regionName} {subarea}`, then `{subarea}역`, then `{subarea}`.
+    anchorPlace = offices?.[0];
+    if (!anchorPlace && attempts < maxAttempts) anchorPlace = (await keyword(subarea + '역'))?.[0];
+    if (!anchorPlace && attempts < maxAttempts) anchorPlace = (await keyword(subarea))?.[0];
+  } else {
+    anchorPlace = offices?.find(publicOffice);
+    if (!anchorPlace && attempts < maxAttempts) {
+      const regional = await keyword(name);
+      anchorPlace = regional?.find(publicOffice) ?? regional?.[0] ?? offices?.[0];
+    }
+    anchorPlace ??= offices?.[0];
   }
-  anchorPlace ??= offices?.[0];
   const byChip = await Promise.all(chipQueries);
   await Promise.all(verification);
 
@@ -304,21 +349,31 @@ export async function getCourse(params: CourseParams): Promise<CourseResponse> {
   const { name_ko: name } = selectedRegion;
   const parentName = catalog.data.regions.find((region) => region.id === selectedRegion.parent_id)?.name_ko ?? null;
   const region = { slug, name, parentName, hasLeaves: selectedRegion.leaves.length > 0 };
+  // Sub-area chips come from the region's own aliases (e.g. 성동구 → 성수·왕십리·옥수·금호); anything else is ignored.
+  const subareaOptions = subareasOf(selectedRegion);
+  const requestedSubarea = typeof params.subarea === 'string' ? params.subarea.trim() : '';
+  const subarea = requestedSubarea && subareaOptions.includes(requestedSubarea) ? requestedSubarea : null;
   const warnings: WarningItem[] = [];
   const leaves = new Set(selectedRegion.leaves.map(({ key }) => key));
   const selectedFood = foodChips.filter(({ id }) => chips.food.includes(id));
-  const relevant = selectedFood.length
-    ? selectedFood.flatMap((chip) => {
+  const selectedHobby = hobbyChips.filter(({ id }) => chips.hobby.includes(id));
+  const relevant: string[] = [];
+  if (selectedFood.length || selectedHobby.length) {
+    for (const chip of [...selectedFood, ...selectedHobby]) {
       const leaf = chip.genrankLeaves?.find((key) => leaves.has(key));
-      if (leaf) return [leaf];
-      warnings.push({ code: 'NO_AI_LEAF', message: chip.label + ' 지역 AI 지수가 없어 지도 실시간 후보를 사용해요' });
-      return [];
-    })
-    : ['places-cafes', 'places-dining'].filter((key) => leaves.has(key));
-  if (!relevant.length && !selectedFood.length) {
-    warnings.push({ code: 'NO_AI_LEAF', message: '이 지역은 음식 AI 지수 데이터가 없어 지도 실시간 후보를 사용해요' });
+      if (leaf) relevant.push(leaf);
+      else if (chip.dataSource === 'genrank') {
+        warnings.push({ code: 'NO_AI_LEAF', message: chip.label + ' 지역 AI 지수가 없어 지도 실시간 후보를 사용해요' });
+      }
+    }
+  } else {
+    relevant.push(...['places-cafes', 'places-dining'].filter((key) => leaves.has(key)));
+    if (!relevant.length) {
+      warnings.push({ code: 'NO_AI_LEAF', message: '이 지역은 음식 AI 지수 데이터가 없어 지도 실시간 후보를 사용해요' });
+    }
   }
-  const requested = [...new Set(relevant)].slice(0, 3);
+  // Cap total GenRank leaf fetches per course request (cache handles reuse across requests).
+  const requested = [...new Set(relevant)].slice(0, MAX_LEAF_FETCHES);
   // `/runs` (60s TTL) tells us the latest completed measurement week. When it moves to a new week,
   // genrankFetch invalidates the cached `questions/*` entries (see lib/genrank/client.ts) so the
   // results fetched just below are re-read from the new week instead of 6h-old cache.
@@ -349,15 +404,18 @@ export async function getCourse(params: CourseParams): Promise<CourseResponse> {
   const selected = selectedIds.length ? selectedIds.map((id) => getChip(id)!) :
     drafts.some((draft) => draft.chipIds.has('cafe')) ? [] : [getChip('cafe')!];
   const kakaoEnabled = isKakaoLocalConfigured();
-  const realtime = kakaoEnabled ? await enrichWithKakao(name, drafts, selected, warnings) : { candidates: [], anchor: null };
+  const realtime = kakaoEnabled ? await enrichWithKakao(name, drafts, selected, warnings, subarea) : { candidates: [], anchor: null };
   if (!kakaoEnabled) warnings.push({
     code: 'KAKAO_NOT_CONFIGURED', message: '카카오 지도 실시간 확인 불가 — AI 지수 기반 후보만 표시',
   });
-  const course = buildCourse({ region, chips, seed, anchor: realtime.anchor, candidates: [...drafts.map(toAiCandidate), ...realtime.candidates] });
+  const course = buildCoursePlans({
+    region, chips, seed, anchor: realtime.anchor, candidates: [...drafts.map(toAiCandidate), ...realtime.candidates],
+    proximity: subarea ? realtime.anchor : null,
+  });
   const aiLeaves = results.flatMap(({ leaf, result }) => result
     ? [{ leaf, question: result.data.question.text, updatedAt: updatedAt(result.data) }] : []);
   return {
-    ...course, region, chips, seed, aiLeaves,
+    ...course, region, subarea, chips, seed, aiLeaves,
     generatedAt: new Date().toISOString(), updatedAt: latest(aiLeaves.map((leaf) => leaf.updatedAt)),
     weekStart: latest(results.map(({ result }) => result?.data.week_start)),
     attribution: '출처: GenRank.com', warnings: [...warnings, ...course.warnings], quota: getQuotaState(), live: true,

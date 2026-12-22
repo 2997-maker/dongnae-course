@@ -34,6 +34,12 @@ export const REGIONS: Region[] = [
       { key: 'places-cafes', published: true, weeks_measured: 4 },
       { key: 'places-dining-japanese', published: true, weeks_measured: 4 },
       { key: 'places-dining-western', published: true, weeks_measured: 4 },
+      { key: 'places-dining-korean', published: true, weeks_measured: 4 },
+      { key: 'places-dining-chinese', published: true, weeks_measured: 4 },
+      { key: 'places-study-cafes', published: true, weeks_measured: 4 },
+      { key: 'services-beauty-spa', published: true, weeks_measured: 4 },
+      { key: 'services-events-florists', published: true, weeks_measured: 4 },
+      { key: 'services-events-photography', published: true, weeks_measured: 4 },
     ],
   },
   {
@@ -146,6 +152,16 @@ export function cafeQuestion(region = 'seoul-gangdong'): GenrankQuestionResult {
         5: [cite('https://siksin.example.com/d', 'siksin.example.com', 'directory')],
       },
     },
+    {
+      // 4 surfaces (common tier) but a single blog domain with only 1 week of retention (low trust score).
+      id: 'e-eps', name: '카페 엡실론', mentions: { 0: 1, 2: 1, 3: 1, 4: 1 }, citations: {
+        0: [cite('https://blog.naver.com/e/1', 'blog.naver.com', 'portal')],
+        2: [cite('https://blog.naver.com/e/2', 'blog.naver.com', 'portal')],
+        3: [cite('https://blog.naver.com/e/3', 'blog.naver.com', 'portal')],
+        4: [cite('https://blog.naver.com/e/4', 'blog.naver.com', 'portal')],
+      },
+      cells: { 0: 1, 2: 1, 3: 1, 4: 1 },
+    },
   ], '강동 카페 추천해 줘');
 }
 
@@ -165,4 +181,35 @@ export function diningQuestion(region = 'seoul-gangdong'): GenrankQuestionResult
       5: [cite('https://siksin.example.com/so', 'siksin.example.com', 'directory')],
     } },
   ], '강동 맛집 추천해 줘');
+}
+
+/** 한식 하나(공통 추천) — places-dining-korean leaf fixture (seoul-gangnam) */
+export function koreanQuestion(region = 'seoul-gangnam'): GenrankQuestionResult {
+  return makeQuestionResult('places-dining-korean', region, [
+    { id: 'k-hansik', name: '한식 하나', mentions: { 0: 1, 2: 1, 3: 1 }, citations: {
+      0: [cite('https://map.example.com/k', 'map.example.com', 'directory')],
+      2: [cite('https://dining.example.com/k', 'dining.example.com', 'directory')],
+      3: [cite('https://mag.example.com/k', 'mag.example.com', 'media')],
+    } },
+  ], '강남 한식 맛집 추천해 줘');
+}
+
+/** 스파 하나(숨은 후보) · 스파 둘(근거 부족) — services-beauty-spa leaf fixture (seoul-gangnam) */
+export function spaQuestion(region = 'seoul-gangnam'): GenrankQuestionResult {
+  return makeQuestionResult('services-beauty-spa', region, [
+    { id: 'sp-one', name: '스파 하나', mentions: { 4: 2 }, citations: {
+      4: [cite('https://blog.naver.com/sp', 'blog.naver.com', 'portal')],
+    }, cells: { 4: 1 } },
+    { id: 'sp-two', name: '스파 둘', mentions: { 1: 3 }, citations: { 1: [] }, cells: { 1: 0 } },
+  ], '강남 마사지 잘하는 곳 추천해 줘');
+}
+
+/** 꽃집 하나 — services-events-florists leaf fixture (seoul-gangnam) */
+export function floristQuestion(region = 'seoul-gangnam'): GenrankQuestionResult {
+  return makeQuestionResult('services-events-florists', region, [
+    { id: 'fl-one', name: '꽃집 하나', mentions: { 0: 1, 5: 1 }, citations: {
+      0: [cite('https://map.example.com/f', 'map.example.com', 'directory')],
+      5: [cite('https://siksin.example.com/f', 'siksin.example.com', 'directory')],
+    } },
+  ], '강남 꽃집 추천해 줘');
 }

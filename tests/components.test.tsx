@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FilterChips from '@/components/FilterChips';
 import FilterSheet from '@/components/FilterSheet';
 import PlaceDrawer from '@/components/PlaceDrawer';
 import CoursePanel from '@/components/CoursePanel';
+import RegionPicker, { buildRegionGroups } from '@/components/RegionPicker';
+import SubareaChips from '@/components/SubareaChips';
+import SummaryTabs from '@/components/SummaryTabs';
 import { SetupNotice } from '@/components/States';
-import type { ChipsState, CourseResponse, Spot, TrustResult } from '@/lib/types';
+import { buildCourseView, limitedSpots, type CourseTab } from '@/lib/course/view';
+import type { ChipsState, CourseResponse, Region, Spot, TrustResult } from '@/lib/types';
 
 const trust: TrustResult = {
-  trustScore: 40, riskScore: 60, verdict: 'hype',
+  trustScore: 40, riskScore: 60, verdict: 'hype', tier: 'limited', tierLabel: '근거 부족',
   reasons: [
     { code: 'surface', points: 30, label: '표면 편중', detail: "언급한 AI 표면: Claude Haiku 5.5 1곳" },
     { code: 'citationDomains', points: 20, label: '출처 빈곤', detail: '인용 도메인: blog.naver.com 1개' },
@@ -18,9 +22,15 @@ const trust: TrustResult = {
   positives: [], summary: 'AI 1/6곳 추천 · 단일 출처', disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
 };
 
-const spot: Spot = {
+const commonTrust: TrustResult = {
+  trustScore: 100, riskScore: 0, verdict: 'verified', tier: 'common', tierLabel: 'AI 공통 추천',
+  reasons: [], positives: ['AI 표면 5곳'], summary: 'AI 5/6곳 추천 · 출처 5개 분산',
+  disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
+};
+
+const betaSpot: Spot = {
   id: 'e-beta', name: '카페 베타', category: '음식점 > 카페', sector: 'food', source: 'ai', chips: ['cafe'],
-  badges: ['카페·디저트 선택 반영', trust.summary, '지도 실시간 검증', '허수 주의'],
+  badges: ['카페·디저트 선택 반영', trust.summary, '근거 부족', '지도 실시간 검증'],
   trust, lat: 37.536, lng: 127.126,
   kakao: { id: 'k-beta', name: '카페 베타', category: '음식점 > 카페', categoryGroupCode: 'CE7', phone: '', address: '서울 강동구 테스트로 1', roadAddress: '서울 강동구 테스트대로 1', url: 'https://place.map.kakao.com/k-beta', lat: 37.536, lng: 127.126, distanceMeters: null },
   ai: {
@@ -35,15 +45,36 @@ const spot: Spot = {
   },
 };
 
+const alphaSpot: Spot = {
+  ...betaSpot,
+  id: 'e-alpha', name: '카페 알파', badges: [commonTrust.summary, 'AI 공통 추천', '지도 실시간 검증'], trust: commonTrust,
+  ai: { ...betaSpot.ai!, entityId: 'e-alpha', surfaceCount: 5, distinctDomains: 5 },
+};
+
+const gammaSpot: Spot = {
+  ...betaSpot,
+  id: 'e-gamma', name: '카페 감마', badges: ['AI 3/6곳 추천 · 출처 3개 분산', 'AI 공통 추천', '지도 실시간 검증'],
+  trust: { ...commonTrust, trustScore: 85, summary: 'AI 3/6곳 추천 · 출처 3개 분산' },
+  ai: { ...betaSpot.ai!, entityId: 'e-gamma', surfaceCount: 3, distinctDomains: 3 },
+  lat: 37.535, lng: 127.1275,
+};
+
+const courseLegs = [{ fromId: 'anchor', toId: 'e-alpha', meters: 300, minutes: 5 }];
+
 const course: CourseResponse = {
   region: { slug: 'seoul-gangdong', name: '강동구', parentName: '서울특별시', hasLeaves: true },
+  subarea: null,
   chips: { situation: [], food: [], hobby: [], mood: [] }, seed: 0,
   generatedAt: '2026-12-21T11:00:00.000Z', updatedAt: '2026-12-19T20:09:05.000+00:00', weekStart: '2026-12-20',
   attribution: '출처: GenRank.com',
-  stops: [{ ...spot, id: 'e-alpha', name: '카페 알파', badges: ['AI 5/6곳 추천 · 출처 5개 분산', '지도 실시간 검증'], trust: { ...trust, trustScore: 100, riskScore: 0, verdict: 'verified', reasons: [], summary: 'AI 5/6곳 추천 · 출처 5개 분산' } }],
-  legs: [{ fromId: 'anchor', toId: 'e-alpha', meters: 300, minutes: 5 }],
+  stops: [alphaSpot],
+  legs: courseLegs,
   totalWalkingMin: 5, totalMeters: 300, avgTrust: 100, appliedRules: [], warnings: [],
-  candidates: [spot], anchor: { name: '강동구청', lat: 37.53, lng: 127.1235 },
+  plans: [
+    { id: 'balanced', title: '균형 코스', subtitle: '취향 반영 · 근거 고른 배치', stops: [alphaSpot], legs: courseLegs, totalWalkingMin: 5, totalMeters: 300, avgTrust: 100, appliedRules: [], warnings: [] },
+    { id: 'common', title: 'AI 공통 중심', subtitle: '여러 AI가 함께 꼽은 곳부터', stops: [gammaSpot], legs: [], totalWalkingMin: 3, totalMeters: 200, avgTrust: 85, appliedRules: [], warnings: [] },
+  ],
+  candidates: [betaSpot, alphaSpot, gammaSpot], anchor: { name: '강동구청', lat: 37.53, lng: 127.1235 },
   aiLeaves: [{ leaf: 'places-cafes', question: '강동 카페 추천해 줘', updatedAt: '2026-12-19T20:09:05.000+00:00' }],
   quota: { limit: 1000, remaining: 900, monthLimit: 10000, monthRemaining: 9000, nearLimit: false, exhausted: false, updatedAt: null },
   live: true,
@@ -84,6 +115,24 @@ describe('FilterChips', () => {
     await user.click(japanese);
     expect(japanese).toHaveAttribute('aria-pressed', 'false');
     expect(brunch).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('shows the expanded GenRank-backed and Kakao-realtime chips with a subtle source legend', () => {
+    render(<ChipHarness />);
+    for (const label of ['한식', '중식', '일식', '양식·파스타', '브런치', '카페·디저트', '분식', '고기·구이']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    for (const label of ['스터디카페', '사진관', '꽃집', '스파·마사지', '캠핑장', '골프', 'LP·음반샵', '독립서점', '빈티지·편집샵', '전시']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: '한식' })).toHaveAttribute('data-source', 'genrank');
+    expect(screen.getByRole('button', { name: '분식' })).toHaveAttribute('data-source', 'kakao');
+    expect(screen.getByRole('button', { name: '스파·마사지' })).toHaveAttribute('data-source', 'genrank');
+    expect(screen.getByRole('button', { name: 'LP·음반샵' })).toHaveAttribute('data-source', 'kakao');
+    expect(screen.getByRole('button', { name: '한식' }).querySelector('.csrc.genrank')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '분식' }).querySelector('.csrc.kakao')).not.toBeNull();
+    expect(screen.getByText('AI 지수 연동')).toBeInTheDocument();
+    expect(screen.getByText('지도 실시간')).toBeInTheDocument();
   });
 });
 
@@ -129,7 +178,7 @@ describe('FilterSheet (mobile)', () => {
     await user.click(screen.getByRole('button', { name: '초기화' }));
     expect(screen.getByRole('button', { name: '일식' })).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(screen.getByRole('button', { name: '파스타' }));
+    await user.click(screen.getByRole('button', { name: '양식·파스타' }));
     await user.click(screen.getByRole('button', { name: '코스 적용' }));
     expect(screen.getByTestId('applied')).toHaveTextContent('1');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -147,8 +196,8 @@ describe('FilterSheet (mobile)', () => {
 });
 
 describe('PlaceDrawer', () => {
-  it('renders an accessible dialog with AI matrix, natural verdict wording and attribution', () => {
-    render(<PlaceDrawer spot={spot} onClose={() => {}} />);
+  it('renders an accessible dialog with AI matrix, calm tier wording and attribution', () => {
+    render(<PlaceDrawer spot={betaSpot} onClose={() => {}} />);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleName('카페 베타');
@@ -157,13 +206,14 @@ describe('PlaceDrawer', () => {
     expect(screen.getByText(/출처: GenRank.com/)).toBeInTheDocument();
     expect(screen.getByText(/휴리스틱/)).toBeInTheDocument();
     expect(screen.getByText(/실시간 · 저장 안 함/)).toBeInTheDocument();
-    expect(screen.getAllByText('출처가 적어 한 번 더 확인해 보세요').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('근거 부족').length).toBeGreaterThan(0);
+    expect(screen.getByText('근거가 적어 방문 전에 한 번 더 확인해 보세요')).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/별점|평점|리뷰 수|허수 주의/);
   });
 
   it('closes on Escape and on the close button', async () => {
     const onClose = vi.fn();
-    render(<PlaceDrawer spot={spot} onClose={onClose} />);
+    render(<PlaceDrawer spot={betaSpot} onClose={onClose} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: '상세 닫기' }));
@@ -176,7 +226,7 @@ describe('PlaceDrawer', () => {
   });
 
   it('links the GenRank region index, entity page and attribution source', () => {
-    render(<PlaceDrawer spot={spot} regionSlug="seoul-gangdong" onClose={() => {}} />);
+    render(<PlaceDrawer spot={betaSpot} regionSlug="seoul-gangdong" onClose={() => {}} />);
     const regionLink = screen.getByRole('link', { name: 'GenRank.com 지역 지수' });
     expect(regionLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong');
     expect(regionLink).toHaveAttribute('target', '_blank');
@@ -192,13 +242,24 @@ describe('PlaceDrawer', () => {
   });
 });
 
-function renderPanel(overrides: Partial<React.ComponentProps<typeof CoursePanel>> = {}) {
-  const props: React.ComponentProps<typeof CoursePanel> = {
-    regions: [], region: 'seoul-gangdong', onRegion: () => {}, chips: EMPTY,
-    onToggleChip: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, status: 'loading',
-    showSkeleton: false, error: null, onRetry: () => {}, tab: 'course', onTab: () => {}, hype: [spot],
-    selectedId: null, onSelectSpot: () => {}, onClearChips: () => {}, ...overrides,
+type PanelProps = React.ComponentProps<typeof CoursePanel>;
+
+function renderPanel(overrides: Partial<PanelProps> & { customIds?: string[] } = {}) {
+  const { customIds = [], ...rest } = overrides;
+  const base: PanelProps = {
+    regions: [], region: 'seoul-gangdong', onRegion: () => {}, subareas: [], subarea: null, onSubarea: () => {},
+    chips: EMPTY, onToggleChip: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, view: null,
+    status: 'loading', showSkeleton: false, error: null, onRetry: () => {}, tab: 'plans' as CourseTab, onTab: () => {},
+    limited: [], selectedId: null, onSelectSpot: () => {}, onClearChips: () => {}, onPlanIndex: () => {},
+    onToggleCustom: () => {}, onClearCustom: () => {}, onConsensus: () => {},
   };
+  const merged: PanelProps = { ...base, ...rest };
+  if (!merged.course) merged.view = null;
+  else if (!('view' in rest)) {
+    merged.limited = limitedSpots(merged.course);
+    merged.view = buildCourseView(merged.course, { tab: merged.tab, planIndex: 0, customIds, consensusOnly: false });
+  }
+  const props = merged;
   return { ...render(<CoursePanel {...props} />), props };
 }
 
@@ -226,15 +287,57 @@ describe('CoursePanel states', () => {
     expect(sourceLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/r');
   });
 
-  it('shows a human summary and 확인 필요 tabs without scores, progress bars or old warn wording', () => {
+  it('shows a human summary and three view tabs (추천 코스 / 직접 담기 / 근거 부족) without scores', () => {
     const { container } = renderPanel({ status: 'ready', course });
     expect(screen.getByText('1곳')).toBeInTheDocument();
-    expect(screen.getByText('도보 약 5분')).toBeInTheDocument();
+    expect(screen.getByText(/도보 약 \d+분/)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '추천 코스' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: '확인 필요 (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '직접 담기' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '근거 부족 (1)' })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/평균 AI 신뢰도|허수 주의/);
     expect(container.querySelector('.trustbar')).toBeNull();
     expect(container.querySelector('.badge')).toBeNull();
+  });
+
+  it('renders multi-plan switcher tabs and reports plan selection', async () => {
+    const onPlanIndex = vi.fn();
+    renderPanel({ status: 'ready', course, onPlanIndex });
+    const planTabs = screen.getByRole('tablist', { name: '추천 코스 플랜' });
+    const tabs = within(planTabs).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['균형 코스1곳 · 5분', 'AI 공통 중심1곳 · 3분']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(tabs[1]);
+    expect(onPlanIndex).toHaveBeenCalledWith(1);
+    expect(screen.getByText('카페 알파')).toBeInTheDocument();
+  });
+
+  it('switches to the 직접 담기 builder: grouped candidates, add toggles and a live selected-stops bar', async () => {
+    const onToggleCustom = vi.fn();
+    const onClearCustom = vi.fn();
+    renderPanel({ status: 'ready', course, tab: 'builder', onToggleCustom, onClearCustom, customIds: ['e-alpha'] });
+    expect(screen.getByRole('tab', { name: '직접 담기' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('담은 곳 1곳')).toBeInTheDocument();
+    expect(screen.getAllByText(/도보 약 \d+분/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('region', { name: '카페·디저트 후보' })).toBeInTheDocument();
+    const rows = screen.getAllByRole('button', { name: /상세 보기$/ });
+    expect(rows.length).toBe(3);
+    await userEvent.click(screen.getByRole('button', { name: '카페 베타 담기' }));
+    expect(onToggleCustom).toHaveBeenCalledWith('e-beta');
+    expect(screen.getByRole('button', { name: '카페 알파 담기 해제' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '초기화' }));
+    expect(onClearCustom).toHaveBeenCalledTimes(1);
+  });
+
+  it('filters by consensus with the 전체 후보 / AI 공통만 toggle', async () => {
+    const onConsensus = vi.fn();
+    renderPanel({ status: 'ready', course, onConsensus });
+    await userEvent.click(screen.getByRole('button', { name: 'AI 공통만' }));
+    expect(onConsensus).toHaveBeenCalledWith(true);
+  });
+
+  it('shows the sub-area note when a sub-area is active', () => {
+    renderPanel({ status: 'ready', course: { ...course, subarea: '성수' } });
+    expect(screen.getByText('AI 지수는 강동구 기준 · 동선은 성수 중심')).toBeInTheDocument();
   });
 
   it('collapses the desktop filter into a compact summary bar and expands on demand', async () => {
@@ -285,14 +388,79 @@ describe('CoursePanel states', () => {
     expect(onClearChips).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the 확인 필요 candidate list with natural wording', async () => {
+  it('renders the 근거 부족 candidate list with calm wording and no 허수 jargon', async () => {
     const onSelectSpot = vi.fn();
-    const { container } = renderPanel({ status: 'ready', course, tab: 'warn', onSelectSpot });
+    const { container } = renderPanel({ status: 'ready', course, tab: 'limited', onSelectSpot });
     expect(screen.getAllByText('카페 베타').length).toBeGreaterThan(0);
-    expect(screen.getByText('출처가 적어 한 번 더 확인해 보세요')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/허수 주의/);
-    await userEvent.click(screen.getByRole('button', { name: /확인 필요 후보 카페 베타/ }));
+    await userEvent.click(screen.getByRole('button', { name: /근거 부족 후보 카페 베타/ }));
     expect(onSelectSpot).toHaveBeenCalledWith('e-beta');
+  });
+});
+
+describe('SummaryTabs', () => {
+  it('renders 추천 코스 / 직접 담기 / 근거 부족 tabs and disables the limited tab when count is 0', async () => {
+    const onTab = vi.fn();
+    const { rerender } = render(<SummaryTabs course={course} summary={{ stops: 3, minutes: 14 }} tab="plans" limitedCount={0} onTab={onTab} />);
+    expect(screen.getByText('3곳')).toBeInTheDocument();
+    expect(screen.getByText('도보 약 14분')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '근거 부족 (0)' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('tab', { name: '직접 담기' }));
+    expect(onTab).toHaveBeenCalledWith('builder');
+    rerender(<SummaryTabs course={course} summary={{ stops: 3, minutes: 14 }} tab="builder" limitedCount={2} onTab={onTab} />);
+    await userEvent.click(screen.getByRole('tab', { name: '근거 부족 (2)' }));
+    expect(onTab).toHaveBeenCalledWith('limited');
+  });
+});
+
+describe('SubareaChips', () => {
+  it('renders 전체 plus alias chips and toggles the active sub-area', async () => {
+    const onChange = vi.fn();
+    render(<SubareaChips options={['성수', '왕십리', '옥수', '금호']} value={null} onChange={onChange} />);
+    const total = screen.getByRole('button', { name: '전체' });
+    expect(total).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: '성수' }));
+    expect(onChange).toHaveBeenCalledWith('성수');
+    await userEvent.click(total);
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it('renders nothing when there are no sub-area aliases', () => {
+    const { container } = render(<SubareaChips options={[]} value={null} onChange={() => {}} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+const REGION_FIXTURE: Region[] = [
+  { id: 'busan', slug: 'busan', level: 'sido', parent_id: null, name_ko: '부산광역시', name_en: 'Busan', aliases: ['부산'], leaves: [] },
+  { id: 'gyeonggi', slug: 'gyeonggi', level: 'sido', parent_id: null, name_ko: '경기도', name_en: 'Gyeonggi', aliases: ['경기'], leaves: [] },
+  { id: 'seoul', slug: 'seoul', level: 'sido', parent_id: null, name_ko: '서울특별시', name_en: 'Seoul', aliases: ['서울'], leaves: [] },
+  { id: 'incheon', slug: 'incheon', level: 'sido', parent_id: null, name_ko: '인천광역시', name_en: 'Incheon', aliases: ['인천'], leaves: [] },
+  { id: 'busan-haeundae', slug: 'busan-haeundae', level: 'sigungu', parent_id: 'busan', name_ko: '해운대구', name_en: null, aliases: ['해운대'], leaves: [] },
+  { id: 'seoul-seongdong', slug: 'seoul-seongdong', level: 'sigungu', parent_id: 'seoul', name_ko: '성동구', name_en: null, aliases: ['성수', '성동구', '성수동', '왕십리', '옥수', '금호'], leaves: [] },
+  { id: 'seoul-gangnam', slug: 'seoul-gangnam', level: 'sigungu', parent_id: 'seoul', name_ko: '강남구', name_en: null, aliases: ['강남'], leaves: [] },
+  { id: 'suwon', slug: 'gg-suwon', level: 'sigungu', parent_id: 'gyeonggi', name_ko: '수원시', name_en: null, aliases: ['수원'], leaves: [] },
+  { id: 'incheon-songdo', slug: 'incheon-songdo', level: 'sigungu', parent_id: 'incheon', name_ko: '연수구', name_en: null, aliases: ['송도'], leaves: [] },
+];
+
+describe('RegionPicker ordering', () => {
+  it('orders sido groups metropolitan-first (서울 → 경기 → 인천 → 광역시 → 도) and children in Korean order', () => {
+    const groups = buildRegionGroups(REGION_FIXTURE);
+    expect(groups.map((group) => group.label)).toEqual(['서울특별시', '경기도', '인천광역시', '부산광역시']);
+    expect(groups[0].children.map((region) => region.name_ko)).toEqual(['강남구', '성동구']);
+  });
+
+  it('starts the open dropdown at Seoul instead of Busan and filters by alias search', async () => {
+    const { container } = render(<RegionPicker regions={REGION_FIXTURE} value="seoul-seongdong" onChange={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: /지역 선택/ }));
+    const groups = [...container.querySelectorAll('.hood-group')].map((node) => node.textContent);
+    expect(groups[0]).toBe('서울특별시');
+    expect(groups).toEqual(['서울특별시', '경기도', '인천광역시', '부산광역시']);
+    const items = [...container.querySelectorAll('.hood-item .hi-main b')].map((node) => node.textContent);
+    expect(items.slice(0, 2)).toEqual(['강남구', '성동구']);
+    await userEvent.type(screen.getByRole('searchbox', { name: '지역 검색' }), '성수');
+    expect(container.querySelectorAll('.hood-item')).toHaveLength(1);
+    expect(container.querySelector('.hood-item .hi-main b')?.textContent).toBe('성동구');
   });
 });
 

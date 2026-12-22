@@ -6,16 +6,25 @@
 > **GenRank.com 개발 트랙 공모전 2027** 출품작 · 비공개 저장소(제출 시 공개 전환)
 > 동네를 고르고 취향 칩(상황·음식·취미·무드)을 고르면, **GenRank.com AI 6곳 지수**와 **카카오 로컬/지도 실시간 데이터**로 걷기 좋은 동네 코스를 조합하고, AI 추천이 '허수'인지 판독해 주는 지도 서비스.
 
-- 상태: **제출용 프로덕션 구현 + UI/UX 리뉴얼 + SSR·검색 노출 보강 완료** — Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 14개 파일/149개 테스트, 실API 스모크·Playwright 검수 완료
+- 상태: **제출용 프로덕션 구현 + UI/UX 리뉴얼 + SSR·검색 노출 보강 + 사용자 피드백 4종 반영(v2) 완료** — Next.js 15 App Router + TypeScript(strict) + Ink & Cobalt UI, Vitest 15개 파일/180개 테스트, 실API 스모크·Playwright 검수 완료
 - 단일 기준 문서: [`SPEC.md`](./SPEC.md) (아키텍처 · 디자인 시스템 · 데이터/보안 원칙 · 기능 · 완료 기준)
 - 시각 정본: [`reference/genrank_tone_cobalt.html`](./reference/genrank_tone_cobalt.html) — **Ink & Cobalt**
 - 구조 참고용 원본 프로토타입: [`reference/genrank_map_ui.html`](./reference/genrank_map_ui.html)
 
 ## 무엇을 하는가
-1. **84개 지역 전체 선택** — GenRank v2 `/regions` 기준(시·도 17 + 시군구 67), 검색·최근 선택·URL 동기화, 기본값 서울 강동구(`seoul-gangdong`).
-2. **섹터별 칩 필터(각 0~2개)** — 상황(혼자·데이트·친구와) · 음식(일식·카페·디저트·브런치·파스타) · 취미(LP·음반샵·빈티지·편집샵·독립서점·전시) · 무드(조용한·레트로·힙한·산책하기 좋은). 무드·상황 칩은 사실 주장이 아니라 **코스 구성 규칙**이다.
-3. **코스 자동 조합** — 선택한 음식/취미(그리고 산책하기 좋은 → 공원 1곳)를 필수 슬롯으로 반영해 도보 동선 2~4곳을 지도 위에 숫자 마커로 표시. 요약은 `3곳 · 도보 약 48분`처럼 사람이 읽는 한 줄, 목록은 번호·점선 타임라인과 절제된 메타 1줄(`AI 3곳 추천 · 지도 확인`)로 보여준다.
-4. **허수 판독** — AI 표면(6곳) 중 몇 곳이 언급했는지, 인용 출처가 여러 도메인으로 분산됐는지, 4주간 유지됐는지, 카카오 지도에서 실존하는지를 공개 규칙으로 점수화한다. 화면에서는 점수·용어 대신 **`확인 필요 (N)`** 탭(실제 확인이 필요한 후보 장소 수)과 **`출처가 적어 한 번 더 확인해 보세요`** 안내로 표현하고, 감점 요인은 상세 드로어에서 원자료와 함께 보여준다.
+1. **84개 지역 전체 선택** — GenRank v2 `/regions` 기준(시·도 17 + 시군구 67), **서울 → 경기도 → 인천 → 광역시 → 도** 순(시군구는 한글 가나다순)으로 정렬, 검색·최근 선택·URL 동기화, 기본값 서울 강동구(`seoul-gangdong`).
+   - **동네 세분화(`subarea`)** — GenRank API는 시군구까지만 제공하므로, 각 시군구의 `aliases`(예: 성동구 → `성수·왕십리·옥수·금호`)를 `전체` + 칩으로 보여준다. 선택하면 카카오 검색어·출발 앵커가 그 동네 중심으로 옮겨가고 가까운 후보에 소프트 가산점을 준다(멀다고 버리지 않음). AI 지수 자체는 구 기준임을 `AI 지수는 성동구 기준 · 동선은 성수 중심`으로 투명하게 밝힌다.
+2. **섹터별 칩 필터(각 0~2개) — GenRank 실데이터 중심 확장**
+   - 상황: `혼자·데이트·친구와` (코스 구성 규칙)
+   - 음식: **GenRank leaf 기반** `한식`·`중식`·`일식`·`양식·파스타`·`브런치`·`카페·디저트` + **카카오 실시간 보완** `분식`·`고기·구이`
+   - 취미: **GenRank leaf 기반** `스터디카페`·`사진관`·`꽃집`·`스파·마사지`·`캠핑장`·`골프` + **카카오 실시간 보완** `LP·음반샵`·`독립서점`·`빈티지·편집샵`·`전시`
+   - 무드: `조용한·레트로·힙한·산책하기 좋은` (코스 구성 규칙)
+   - 칩에는 `dataSource`(`genrank` | `kakao`)가 붙어 있고, 필터 패널에 작은 범례(`● AI 지수 연동` / `○ 지도 실시간`)와 점 표시로만 구분한다.
+3. **코스 자동 조합 — 2~3개 추천 플랜 + 직접 담기**
+   - 추천 플랜(최대 3개, 정거장 ID 집합 기준 중복 제거): **균형 코스** · **AI 공통 중심**(공통 추천 티어·표면 수·도메인 우선) · **취향·숨은 조합**(균형 코스와 겹치지 않는 숨은 후보·취미 우선). 플랜 탭을 바꾸면 지도 핀·경로·도보 시간·목록이 함께 바뀐다.
+   - **직접 담기**: 후보를 `음식·카페·디저트·취미·활동·산책·공간` 그룹으로 보여주고 `+ 담기 / 담김`으로 고르면, 클라이언트에서 `bestRoute`로 동선·도보 시간을 실시간 계산한다.
+   - **후보 범위 토글**(`전체 후보` / `AI 공통만`)로 합의된 후보만 보거나 전체를 볼 수 있다.
+4. **3단계 신뢰 분류(투명한 설명)** — `common`(AI 공통 추천: AI 표면 3곳 이상, 또는 2곳+도메인 2개+2주 이상+지도 일치) · `hidden`(취향·숨은 후보: 1~2곳이라도 인용·지도 근거가 있는 경우) · `limited`(근거 부족: 지도 미확인, 또는 AI 1곳·인용 0·1주 이하). 점수(`trustScore`)·감점 사유·면책 문구는 그대로 두어 검증 가능성을 유지하고, `근거 부족` 후보는 숨기지 않고 `근거 부족 (N)` 탭과 담기 목록에 이유와 함께 표시한다.
 5. **AI 6곳 비교 드로어** — 표면별 언급·순위·인용 수·답변 발췌·인용 출처 링크·4주 셀(언급/순위) 시각화, 카카오 실시간 확인 정보.
 6. **검색 노출(SSR)** — `/`와 `/r/{slug}`(84개 지역 전용 URL)는 서버에서 `getRegions()`·`getCourse()`·`health`를 조회해 첫 HTML에 실제 코스·장소명·`출처: GenRank.com` 링크·측정 주를 담는다. 지역별 `generateMetadata`(title·description·`og:image`·Twitter 카드), `/api/og` 공유 이미지(1200×630, Ink & Cobalt), `/robots.txt`, `/sitemap.xml`(홈 + 84개 지역), 레이아웃 `openGraph`/`twitter`/`robots` 메타데이터 포함. 환경변수가 없으면 예외 없이 설정 안내 UI로 대체한다.
 7. **출처 연결** — `출처: GenRank.com`·`GenRank.com 지역 지수`·장소별 GenRank 페이지 링크(`/ko-kr/r`, `/ko-kr/c/{leaf}/r/{regionSlug}`, `/ko-kr/e/{entityId}`)와 ISO 측정 주(`2026-51 주 측정`)를 패널 푸터·모바일 시트 푸터·드로어에 표시한다.
@@ -83,18 +92,18 @@ app/
   api/og/route.tsx                                    # 공유 이미지 1200×630 (next/og ImageResponse, Pretendard 서브셋 번들)
 components/
   AppShell.tsx  MapCanvas.tsx  CoursePanel.tsx  SummaryTabs.tsx  CourseList.tsx  PlaceCard.tsx
-  PlaceDrawer.tsx  AiMatrix.tsx  FilterChips.tsx  FilterSheet.tsx  AttributionFoot.tsx  RegionPicker.tsx
+  PlaceDrawer.tsx  AiMatrix.tsx  FilterChips.tsx  FilterSheet.tsx  AttributionFoot.tsx  RegionPicker.tsx  SubareaChips.tsx
   Sheet.tsx  States.tsx  HypeBadge.tsx  Icons.tsx
 lib/
   types.ts  format.ts  placeText.ts  links.ts  site.ts  regionsSnapshot.ts  config.ts ('server-only')  client/api.ts
   health.ts ('server-only')  server/initialPageState.ts  server/regionMeta.ts
   genrank/   slug.ts  allowlist.ts  schema.ts  cache.ts  quota.ts  client.ts  service.ts  runs.ts
   places/    kakaoSchemas.ts  kakaoLocal.ts  matching.ts
-  course/    sectors.ts  geo.ts  scoring.ts  engine.ts  orchestrator.ts
+  course/    sectors.ts  geo.ts  scoring.ts  engine.ts  orchestrator.ts  regions.ts  view.ts
   map/       types.ts  insets.ts  kakaoProvider.ts  svgProvider.ts  index.ts
   api/http.ts
 scripts/smoke.mjs                                      # 실API 스모크 (키가 있을 때만 실행)
-tests/  fixtures/                                      # Vitest 14개 파일 149개 테스트 + 실제 응답 형태의 픽스처(가상 데이터)
+tests/  fixtures/                                      # Vitest 15개 파일 180개 테스트 + 실제 응답 형태의 픽스처(가상 데이터)
 docs/screens/                                          # Playwright 검수 스크린샷 (1440×900 · 390×844)
 reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example  .gitignore
 ```
@@ -102,8 +111,8 @@ reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example  .gitignore
 ### 데이터 흐름
 - **GenRank v2** — `regions`(24h) · `questions/{leaf}--{region}/results`(6h) · `runs`(60s)를 서버 메모리 캐시(TTL + ETag/304 재검증 + single-flight)로만 사용하고, 응답 헤더의 쿼터(`X-Quota-*`)를 추적해 한도 근접/소진 시 캐시 결과 + 마지막 갱신 시각을 보여준다. 429는 `Retry-After`/`retry_at`을 존중하고 즉시 재시도하지 않는다.
 - **카카오 로컬** — 요청마다 실시간 호출(`cache:'no-store'`), 응답을 DB·파일·캐시·localStorage·로그에 저장하지 않는다. `/api/places/*`·`/api/course` 응답은 `Cache-Control: no-store`. 별점·리뷰 수는 카카오 로컬 API가 제공하지 않으므로 만들지도 표시하지도 않는다.
-- **허수 판독 점수** — `lib/course/scoring.ts`의 공개 가중치(표면 편중 30 · 출처 빈곤 25 · 단일 출처 유형 15 · 4주 유지력 20 · 지도 확인 20 · 순위 변동 10)로 0~100 위험 점수를 계산하고, 입력이 없는 신호는 가중치를 재분배한다. `trustScore = 100 − riskScore` (≥75 검증 / 50~74 보통 / <50 허수 주의).
-- **코스 조합 엔진** — `lib/course/engine.ts` 순수 함수. 칩별 필수 슬롯(음식·취미·산책), 상황별 정거장 수(혼자 2~3 · 데이트/친구와 3~4 · 기본 3), 중복 제거, 허수 후보 슬롯 제한, seed 결정론, 전수/2-opt 동선 최적화, 도보 시간(직선거리 × 1.25 ÷ 75m/분) 추정.
+- **허수 판독 점수** — `lib/course/scoring.ts`의 공개 가중치(표면 편중 30 · 출처 빈곤 25 · 단일 출처 유형 15 · 4주 유지력 20 · 지도 확인 20 · 순위 변동 10)로 0~100 위험 점수를 계산하고, 입력이 없는 신호는 가중치를 재분배한다. `trustScore = 100 − riskScore`에 더해 `tier`(`common`/`hidden`/`limited`)를 함께 돌려주어 화면은 3단계 라벨(`AI 공통 추천`·`취향·숨은 후보`·`근거 부족`)로 표현한다.
+- **코스 조합 엔진** — `lib/course/engine.ts` 순수 함수. 칩별 필수 슬롯(음식·취미·산책), 상황별 정거장 수(혼자 2~3 · 데이트/친구와 3~4 · 기본 3), 중복 제거, `근거 부족` 후보는 뒤로 미루되 유일한 선택지이면 버리지 않음, seed 결정론, 전수/2-opt 동선 최적화, 도보 시간(직선거리 × 1.25 ÷ 75m/분) 추정. `buildCoursePlans()`가 균형/공통/숨은 플랜을 만들어 `plans`에 담고, `subarea`가 있으면 앵커 근접도(+30/1.5km 이내)를 소프트 가산한다. `/api/course`는 `region`·`subarea`·`situation`·`food`·`hobby`·`mood`·`seed` 쿼리를 받는다(GenRank leaf 조회는 요청당 최대 4개).
 
 ## 데이터 출처 및 원칙
 - **GenRank.com API v2** — `https://www.genrank.com/api/v2` (한국 지수, `language=ko`). 화면 표시 시 **`출처: GenRank.com`** 링크(공개 페이지 `/ko-kr/r`, `/ko-kr/c/{leaf}/r/{regionSlug}`, `/ko-kr/e/{entityId}`)와 **측정 주**(`week_start`→ISO 주), **마지막 갱신 시각**을 패널 푸터·모바일 시트 푸터·드로어에 항상 노출한다.
@@ -115,12 +124,12 @@ reference/  SPEC.md  CLAUDE.md  AGENTS.md  .env.example  .gitignore
 npm ci
 npm run lint
 npm run typecheck        # npx tsc --noEmit
-npm test                 # Vitest 14개 파일 / 149개 테스트
+npm test                 # Vitest 15개 파일 / 180개 테스트
 env -u GENRANK_API_KEY -u KAKAO_REST_API_KEY -u NEXT_PUBLIC_KAKAO_MAP_KEY npm run build   # 환경변수 없이 통과
 npm run smoke            # (키가 있을 때만) GenRank regions/models/question/runs + 카카오 keyword 실호출
 ```
 - 커버 범위: 코스 엔진(칩 반영·상황별 2/3/4곳·중복 제거·결정론 seed·도보 추정·동선 최적화·허수 제한), 허수 점수(신호별 가점·경계 75/50·결측 재분배·근거 문자열), GenRank 슬러그/화이트리스트/쿼터/Retry-After/ETag 304 캐시/single-flight, 카카오 로컬 래퍼(파싱·no-store·1회 재시도·캐시 없음·이름 매칭 오매칭 거부), API Route(키 미설정·잘못된 쿼리·비밀값 비노출·no-store·attribution), 컴포넌트(칩 0~2 선택, 로딩/에러/빈 상태, 출처 링크·측정 주, 서비스 한 줄 안내, 드로어 role/ESC/포커스/GenRank 링크), SSR 첫 HTML(실데이터·`출처: GenRank.com` 링크·측정 주·태그라인·스켈레톤 없음, env 없음 시 설정 안내), `/r/[region]` `generateMetadata`(title·description·OG·Twitter·noindex), `/api/og` PNG, `robots.txt`·`sitemap.xml`(홈 + 84개 + env 없이도 통과), 새 주 감지 캐시 무효화(`invalidateQuestionsCache`·`syncCompletedWeek`·`/runs`→`questions/*` 재조회).
-- 실환경 검수: Playwright로 데스크톱 1440×900 · 모바일 390×844에서 실제 GenRank v2 + 카카오 로컬/지도 SDK 렌더링, 접이식 필터(세 번째 칩 비활성)와 모바일 `취향 고르기` 시트(초안 선택 → `코스 적용`), 타임라인 코스·`확인 필요 (N)` 목록·포커스 핀, 선택한 핀 1곳만 말풍선 표시 및 화면 안 유지, `(i)` 안내 팝오버, 코스 재조합/URL 동기화, AI 비교 드로어(ESC 닫기), 지역 검색을 확인했다. 콘솔 에러 0건 · 페이지 에러 0건 · 실패 요청 0건. 카카오 JS 키가 없을 때는 간이 벡터 지도로 자동 전환됨을 확인했다. SSR 검증: 실키 서버에서 `curl /`·`/r/seoul-gangdong` 첫 HTML에 실제 코스·장소명·`https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong` 출처 링크·`2026-51 주 측정`·`og:image`·지역 title이 포함되고, 브라우저 하이드레이션 시 초기 `/api/course` 재요청 없이 바로 상호작용됨을 확인했다(콘솔·페이지 에러 0). 최신 스크린샷: `docs/screens/desktop.png`, `docs/screens/mobile.png`.
+- 실환경 검수(2026-12-22 v2): Playwright로 데스크톱 1440×900 · 모바일 390×844에서 `seoul-seongdong` + `subarea=성수` 화면을 검수했다 — 동네 칩(전체·성수·왕십리·옥수·금호)과 `AI 지수는 성동구 기준 · 동선은 성수 중심` 안내, 추천 플랜 탭 3종(균형 코스·AI 공통 중심·취향·숨은 조합) 전환, 확장된 취향 필터(25개 칩 + `● AI 지수 연동 / ○ 지도 실시간` 범례), `직접 담기`에서 2곳을 담았을 때 동선·도보 시간(18분 · 1087m)이 실시간 계산되는 흐름, `근거 부족 (10)` 탭 목록을 확인했다. 콘솔 에러 0건 · 페이지 에러 0건 · 실패 요청 0건. 최신 스크린샷: `downloads/dongnae-course-v2-desktop.png`, `dongnae-course-v2-filters.png`, `dongnae-course-v2-builder.png`, `dongnae-course-v2-mobile.png`.
 - 비밀값 점검: `grep -rn "GENRANK_API_KEY\|KAKAO_REST_API_KEY\|KAKAO_JS_KEY" app components lib` 결과가 서버 모듈/라우트(`lib/config.ts`, API Route)에만 존재하며 클라이언트 번들에 유입되지 않는다.
 
 ## 공모전 제출 체크리스트 (GenRank.com 개발 트랙 2027 · 마감 2027-01-11 23:59 KST)

@@ -4,12 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import { ApiRequestError, fetchCourse, fetchHealth, fetchRegions } from '@/lib/client/api';
 import { parseChipParam, SECTORS, type SectorKey } from '@/lib/course/sectors';
+import { subareasOf } from '@/lib/course/regions';
+import { resolveTier } from '@/lib/course/scoring';
+import { allSpotsOf, buildCourseView, limitedSpots, type CourseTab } from '@/lib/course/view';
 import { shortCategory } from '@/lib/placeText';
 import { SITE_TAGLINE } from '@/lib/site';
 import type { MapPin } from '@/lib/map';
 import MapCanvas from './MapCanvas';
 import CoursePanel, { type PanelStatus } from './CoursePanel';
 import RegionPicker from './RegionPicker';
+import SubareaChips from './SubareaChips';
 import SummaryTabs from './SummaryTabs';
 import CourseList from './CourseList';
 import Sheet from './Sheet';
@@ -24,7 +28,7 @@ const REGION_KEY = 'dongnae-course:region';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CHIP_KEYS = ['situation', 'food', 'hobby', 'mood'] as const;
 
-type InitialState = { region: string; chips: ChipsState; seed: number };
+type InitialState = { region: string; subarea: string | null; chips: ChipsState; seed: number };
 
 type Props = {
   /** Effective region slug resolved on the server (used when no SSR course is present). */
@@ -37,12 +41,17 @@ type Props = {
   initialHealth?: HealthResponse | null;
 };
 
-function requestKeyOf(region: string, chips: ChipsState, seed: number, retryTick: number): string {
-  return JSON.stringify([region, chips.situation, chips.food, chips.hobby, chips.mood, seed, retryTick]);
+function requestKeyOf(region: string, subarea: string | null, chips: ChipsState, seed: number, retryTick: number): string {
+  return JSON.stringify([region, subarea, chips.situation, chips.food, chips.hobby, chips.mood, seed, retryTick]);
+}
+
+function readSubareaParam(params: URLSearchParams): string | null {
+  const raw = (params.get('subarea') ?? '').trim();
+  return raw ? raw.slice(0, 20) : null;
 }
 
 function readUrlState(): InitialState {
-  if (typeof window === 'undefined') return { region: 'seoul-gangdong', chips: EMPTY_CHIPS, seed: 0 };
+  if (typeof window === 'undefined') return { region: 'seoul-gangdong', subarea: null, chips: EMPTY_CHIPS, seed: 0 };
   const params = new URLSearchParams(window.location.search);
   let region = params.get('region') ?? '';
   if (!SLUG_RE.test(region)) {
@@ -61,6 +70,7 @@ function readUrlState(): InitialState {
   const seedRaw = params.get('seed') ?? '0';
   return {
     region,
+    subarea: readSubareaParam(params),
     chips: {
       situation: parseChipParam(params.get('situation') ?? undefined, 'situation'),
       food: parseChipParam(params.get('food') ?? undefined, 'food'),
@@ -78,12 +88,14 @@ export default function AppShell({
   initialHealth = null,
 }: Props = {}) {
   const startRegion = initialCourse?.region.slug ?? (initialRegion && SLUG_RE.test(initialRegion) ? initialRegion : 'seoul-gangdong');
+  const startSubarea = initialCourse?.subarea ?? null;
   const startChips = initialCourse?.chips ?? EMPTY_CHIPS;
   const startSeed = initialCourse?.seed ?? 0;
   const notConfigured = Boolean(initialHealth && !initialHealth.genrank && !initialCourse);
 
   const [hydrated, setHydrated] = useState(false);
   const [region, setRegion] = useState(startRegion);
+  const [subarea, setSubarea] = useState<string | null>(startSubarea);
   const [chips, setChips] = useState<ChipsState>(startChips);
   const [seed, setSeed] = useState(startSeed);
 
@@ -102,20 +114,24 @@ export default function AppShell({
   const [busy, setBusy] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const [tab, setTab] = useState<'course' | 'warn'>('course');
+  const [tab, setTab] = useState<CourseTab>('plans');
+  const [planIndex, setPlanIndex] = useState(0);
+  const [customIds, setCustomIds] = useState<string[]>([]);
+  const [consensusOnly, setConsensusOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftChips, setDraftChips] = useState<ChipsState>(EMPTY_CHIPS);
   const requestId = useRef(0);
   // Request key already rendered (by SSR or a previous fetch) — avoids a duplicate client fetch after hydration.
   const lastLoadedKey = useRef<string | null>(
-    initialCourse || notConfigured ? requestKeyOf(startRegion, startChips, startSeed, 0) : null,
+    initialCourse || notConfigured ? requestKeyOf(startRegion, startSubarea, startChips, startSeed, 0) : null,
   );
 
   // 1) Restore state from URL / localStorage after mount (avoids SSR hydration mismatch).
   useEffect(() => {
     const initial = readUrlState();
     setRegion(initial.region);
+    setSubarea(initial.subarea);
     setChips(initial.chips);
     setSeed(initial.seed);
     setHydrated(true);
@@ -147,11 +163,11 @@ export default function AppShell({
     };
   }, [initialHealth, initialRegions]);
 
-  // 3) Course fetch whenever region / chips / seed change (previous request aborted).
+  // 3) Course fetch whenever region / subarea / chips / seed change (previous request aborted).
   //    Skipped for the state that was already rendered on the server (initialCourse).
   useEffect(() => {
     if (!hydrated) return;
-    const key = requestKeyOf(region, chips, seed, retryTick);
+    const key = requestKeyOf(region, subarea, chips, seed, retryTick);
     if (lastLoadedKey.current === key) {
       if (course) {
         setError(null);
@@ -169,12 +185,15 @@ export default function AppShell({
     }
     setBusy(true);
     setError(null);
-    fetchCourse({ region, ...chips, seed }, controller.signal)
+    fetchCourse({ region, subarea, ...chips, seed }, controller.signal)
       .then((data) => {
         if (id !== requestId.current) return;
         window.clearTimeout(skeletonTimer);
         lastLoadedKey.current = key;
         setCourse(data);
+        setSubarea(data.subarea ?? null);
+        setPlanIndex((prev) => Math.min(prev, Math.max(0, (data.plans?.length ?? 1) - 1)));
+        setCustomIds((prev) => prev.filter((spotId) => data.candidates.some((candidate) => candidate.id === spotId)));
         setBusy(false);
         setShowSkeleton(false);
         setStatus(data.stops.length ? 'ready' : 'empty');
@@ -192,14 +211,15 @@ export default function AppShell({
       controller.abort();
       if (skeletonTimer) window.clearTimeout(skeletonTimer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- region/chips/seed are captured by requestKeyOf()
-  }, [hydrated, region, chips, seed, retryTick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- region/subarea/chips/seed are captured by requestKeyOf()
+  }, [hydrated, region, subarea, chips, seed, retryTick]);
 
-  // 4) Keep the URL shareable: ?region=..&situation=..&food=..&hobby=..&mood=..&seed=..
+  // 4) Keep the URL shareable: ?region=..&subarea=..&situation=..&food=..&hobby=..&mood=..&seed=..
   useEffect(() => {
     if (!hydrated) return;
     const params = new URLSearchParams();
     params.set('region', region);
+    if (subarea) params.set('subarea', subarea);
     for (const sector of CHIP_KEYS) {
       if (chips[sector].length) params.set(sector, chips[sector].join(','));
     }
@@ -210,7 +230,7 @@ export default function AppShell({
     } catch {
       /* storage unavailable */
     }
-  }, [hydrated, region, chips, seed]);
+  }, [hydrated, region, subarea, chips, seed]);
 
   const toggleChip = useCallback((sector: SectorKey, chipId: string) => {
     setChips((prev) => {
@@ -220,14 +240,27 @@ export default function AppShell({
       return { ...prev, [sector]: next };
     });
     setSeed(0);
+    setPlanIndex(0);
   }, []);
 
   const changeRegion = useCallback((slug: string) => {
     setRegion(slug);
+    setSubarea(null);
     setSeed(0);
     setSelectedId(null);
-    setTab('course');
+    setTab('plans');
+    setPlanIndex(0);
+    setCustomIds([]);
+    setConsensusOnly(false);
     setFilterOpen(false);
+  }, []);
+
+  const changeSubarea = useCallback((value: string | null) => {
+    setSubarea(value);
+    setSeed(0);
+    setSelectedId(null);
+    setPlanIndex(0);
+    setCustomIds([]);
   }, []);
 
   const reshuffle = useCallback(() => {
@@ -241,6 +274,7 @@ export default function AppShell({
   const clearChips = useCallback(() => {
     setChips(EMPTY_CHIPS);
     setSeed(0);
+    setPlanIndex(0);
   }, []);
 
   const selectSpot = useCallback((id: string) => {
@@ -276,33 +310,51 @@ export default function AppShell({
   const applyDraft = useCallback(() => {
     setChips(draftChips);
     setSeed(0);
+    setPlanIndex(0);
     setFilterOpen(false);
   }, [draftChips]);
 
-  const stops = useMemo(() => course?.stops ?? [], [course]);
-  const hype = useMemo(
-    () => (course?.candidates.filter((spot) => spot.trust?.verdict === 'hype') ?? []).sort((a, b) => (a.trust?.trustScore ?? 100) - (b.trust?.trustScore ?? 100) || a.name.localeCompare(b.name)),
-    [course],
-  );
+  const toggleCustom = useCallback((id: string) => {
+    setCustomIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  }, []);
 
-  // Map shows only the course stops (numbered dots); speech bubbles appear only for a selected pin.
+  const clearCustom = useCallback(() => {
+    setCustomIds([]);
+  }, []);
+
+  const limited = useMemo(() => limitedSpots(course), [course]);
+  const effectiveTab: CourseTab = tab === 'limited' && limited.length === 0 ? 'plans' : tab;
+  const view = useMemo(
+    () => buildCourseView(course, { tab: effectiveTab, planIndex, customIds, consensusOnly }),
+    [course, effectiveTab, planIndex, customIds, consensusOnly],
+  );
+  const stops = useMemo(() => view?.stops ?? [], [view]);
+
+  const subareas = useMemo(() => {
+    const selected = regions.find((item) => item.slug === region);
+    return selected ? subareasOf(selected) : [];
+  }, [regions, region]);
+
+  // Map shows the displayed course stops (numbered dots); speech bubbles appear only for a selected pin.
   const pins = useMemo<MapPin[]>(
     () =>
       stops.flatMap((spot, index) =>
         spot.lat !== null && spot.lng !== null
-          ? [{ id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: index + 1, hype: spot.trust?.verdict === 'hype' }]
+          ? [{ id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: index + 1, hype: resolveTier(spot.trust) === 'limited' }]
           : [],
       ),
     [stops],
   );
 
+  const spotById = useMemo(() => new Map<string, Spot>(stops.map((spot) => [spot.id, spot])), [stops]);
+
   // A selected candidate outside the course is shown with a temporary pin + bubble (excluded from fitBounds).
   const focusPin = useMemo<MapPin | null>(() => {
     if (!selectedId || !course) return null;
     if (stops.some((spot) => spot.id === selectedId)) return null;
-    const spot = course.candidates.find((candidate) => candidate.id === selectedId);
+    const spot = allSpotsOf(course).get(selectedId);
     if (!spot || spot.lat === null || spot.lng === null) return null;
-    return { id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: null, hype: spot.trust?.verdict === 'hype' };
+    return { id: spot.id, name: spot.name, category: shortCategory(spot.category, '장소'), lat: spot.lat, lng: spot.lng, order: null, hype: resolveTier(spot.trust) === 'limited' };
   }, [selectedId, course, stops]);
 
   const route = useMemo(
@@ -310,19 +362,18 @@ export default function AppShell({
     [stops],
   );
   const legs = useMemo(() => {
-    if (!course) return [];
-    const byId = new Map(stops.map((spot) => [spot.id, spot]));
-    return course.legs.flatMap((leg) => {
-      const from = leg.fromId === 'anchor' ? course.anchor : byId.get(leg.fromId) ?? null;
-      const to = byId.get(leg.toId);
+    if (!course || !view) return [];
+    return view.legs.flatMap((leg) => {
+      const from = leg.fromId === 'anchor' ? course.anchor : spotById.get(leg.fromId) ?? null;
+      const to = spotById.get(leg.toId);
       if (!from || !to || from.lat == null || from.lng == null || to.lat === null || to.lng === null) return [];
       return [{ lat: (from.lat + to.lat) / 2, lng: (from.lng + to.lng) / 2, minutes: leg.minutes }];
     });
-  }, [course, stops]);
+  }, [course, view, spotById]);
 
   const selectedSpot: Spot | null = useMemo(() => {
     if (!selectedId || !course) return null;
-    return course.stops.find((spot) => spot.id === selectedId) ?? course.candidates.find((spot) => spot.id === selectedId) ?? null;
+    return allSpotsOf(course).get(selectedId) ?? null;
   }, [selectedId, course]);
 
   const pickedChips = useMemo(() => {
@@ -335,7 +386,7 @@ export default function AppShell({
     return list;
   }, [chips]);
 
-  const effectiveTab = tab === 'warn' && hype.length === 0 ? 'course' : tab;
+  const summary = view ? { stops: view.stops.length, minutes: view.totalMinutes } : null;
   const keyMissing = health != null && (!health.genrank || !health.kakaoLocal);
   const panelBusy = busy && status !== 'loading';
   const activeRegionSlug = course?.region.slug ?? region;
@@ -347,8 +398,17 @@ export default function AppShell({
       <EmptyState onClearChips={clearChips} />
     ) : status === 'loading' && showSkeleton ? (
       <Skeleton />
-    ) : course ? (
-      <CourseList course={course} tab={effectiveTab} hype={hype} selectedId={selectedId} onSelect={selectSpot} />
+    ) : course && view ? (
+      <CourseList
+        course={course}
+        view={view}
+        selectedId={selectedId}
+        onSelect={selectSpot}
+        onPlanIndex={setPlanIndex}
+        onToggleCustom={toggleCustom}
+        onClearCustom={clearCustom}
+        onConsensus={setConsensusOnly}
+      />
     ) : status === 'loading' ? (
       <Skeleton />
     ) : null;
@@ -361,22 +421,30 @@ export default function AppShell({
         regions={regions}
         region={region}
         onRegion={changeRegion}
+        subareas={subareas}
+        subarea={subarea}
+        onSubarea={changeSubarea}
         chips={chips}
         onToggleChip={toggleChip}
         onReshuffle={reshuffle}
         busy={panelBusy}
         health={health}
         course={course}
+        view={view}
         status={status}
         showSkeleton={showSkeleton}
         error={error}
         onRetry={retry}
-        tab={tab}
+        tab={effectiveTab}
         onTab={setTab}
-        hype={hype}
+        limited={limited}
         selectedId={selectedId}
         onSelectSpot={selectSpot}
         onClearChips={clearChips}
+        onPlanIndex={setPlanIndex}
+        onToggleCustom={toggleCustom}
+        onClearCustom={clearCustom}
+        onConsensus={setConsensusOnly}
       />
 
       <div className="m-top">
@@ -398,6 +466,7 @@ export default function AppShell({
             <IconRefresh size={18} />
           </button>
         </div>
+        <SubareaChips options={subareas} value={subarea} onChange={changeSubarea} variant="mobile" />
         {pickedChips.length ? (
           <div className="m-selchips" aria-label="선택한 취향">
             {pickedChips.map((chip) => (
@@ -418,7 +487,7 @@ export default function AppShell({
       </div>
 
       <Sheet
-        head={<SummaryTabs course={course} tab={effectiveTab} hypeCount={hype.length} onTab={setTab} />}
+        head={<SummaryTabs course={course} summary={summary} tab={effectiveTab} limitedCount={limited.length} onTab={setTab} />}
         foot={
           <AttributionFoot
             updatedAt={course?.updatedAt ?? null}
@@ -428,8 +497,13 @@ export default function AppShell({
           />
         }
       >
-        <div className="list" role="tabpanel" aria-label={effectiveTab === 'course' ? '추천 코스 목록' : '확인 필요 후보 목록'}>
+        <div className="list" role="tabpanel" aria-label={effectiveTab === 'limited' ? '근거 부족 후보 목록' : effectiveTab === 'builder' ? '직접 담기 후보 목록' : '추천 코스 목록'}>
           <p className="svc-line">{SITE_TAGLINE}</p>
+          {course?.subarea ? (
+            <p className="subnote">
+              <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
+            </p>
+          ) : null}
           {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
           {regionsError ? (
             <div className="state-card error" role="alert"><p>{regionsError}</p></div>

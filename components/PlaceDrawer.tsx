@@ -5,7 +5,8 @@ import type { Spot } from '@/lib/types';
 import { formatUpdatedAt } from '@/lib/format';
 import { genrankEntityUrl, genrankLeafRegionUrl } from '@/lib/links';
 import { placeSubtitle } from '@/lib/placeText';
-import { VerdictIcon, verdictSentence, verdictTitle } from './HypeBadge';
+import { resolveTier } from '@/lib/course/scoring';
+import { TierIcon, tierSentence, tierTitle } from './HypeBadge';
 import AiMatrix, { WeeksSection } from './AiMatrix';
 import { IconPin, IconShield, IconWarn, IconX } from './Icons';
 
@@ -92,7 +93,8 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
 
   const trust = spot.trust;
   const ai = spot.ai;
-  const hype = trust?.verdict === 'hype';
+  const tier = resolveTier(trust);
+  const limited = tier === 'limited';
   const sectorLabel = spot.sector === 'walk' ? '산책하기 좋은' : spot.sector === 'hobby' ? '취미 섹터' : '음식 섹터';
 
   return (
@@ -106,7 +108,7 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
         aria-labelledby="drawer-title"
       >
         <div className="drawer-head">
-          <div className={`d-cat${hype ? ' warn' : ''}`}>
+          <div className={`d-cat${limited ? ' warn' : ''}`}>
             <i />
             {placeSubtitle(spot)}
           </div>
@@ -121,10 +123,10 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
               GenRank.com에서 이 장소의 AI 지수 보기
             </a>
           ) : null}
-          {hype ? (
+          {limited ? (
             <div className="d-alert">
               <IconWarn size={14} />
-              <span>출처가 적어 한 번 더 확인해 보세요</span>
+              <span>근거가 적어 방문 전에 한 번 더 확인해 보세요</span>
             </div>
           ) : null}
           <button ref={closeRef} type="button" className="close-btn" onClick={onClose} aria-label="상세 닫기">
@@ -138,17 +140,17 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
               <>
                 <AiMatrix ai={ai} regionSlug={regionSlug} />
                 <WeeksSection ai={ai} />
-                {trust ? (
+                {trust && tier ? (
                   <div className="sec">
                     <div className="sec-title">
                       <span>추천 근거</span>
-                      <span className={`sec-count${trust.verdict === 'hype' ? ' amber' : trust.verdict === 'verified' ? ' green' : ''}`}>근거 {trust.trustScore}%</span>
+                      <span className={`sec-count${tier === 'limited' ? ' amber' : tier === 'common' ? ' green' : ''}`}>근거 {trust.trustScore}%</span>
                     </div>
-                    <div className={`verdict${trust.verdict === 'hype' ? ' amber' : trust.verdict === 'neutral' ? ' neutral' : ''}`}>
-                      <VerdictIcon verdict={trust.verdict} />
+                    <div className={`verdict${tier === 'limited' ? ' amber' : tier === 'hidden' ? ' neutral' : ''}`}>
+                      <TierIcon tier={tier} />
                       <div>
-                        <b>{verdictTitle(trust.verdict)}</b>
-                        {verdictSentence(trust.verdict)}
+                        <b>{tierTitle(tier)}</b>
+                        {tierSentence(tier)}
                       </div>
                     </div>
                     {trust.reasons.length ? (

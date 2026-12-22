@@ -141,7 +141,7 @@ export function createSvgProvider(): MapProvider {
           const button = text('button', 'mpin' + (pin.hype ? ' warn' : '') + (pin.order === null ? ' extra' : ''));
           button.type = 'button';
           button.dataset.id = pin.id;
-          button.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '확인 필요 후보 ') + pin.name);
+          button.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '근거 부족 후보 ') + pin.name);
           const dot = text('span', 'mpin-dot', pin.order !== null ? String(pin.order) : '!');
           const label = text('span', 'mpin-label');
           label.append(text('b', '', pin.name), text('span', '', pin.category));

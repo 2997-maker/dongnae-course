@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import type { ApiRequestError } from '@/lib/client/api';
+import type { CourseTab, CourseView } from '@/lib/course/view';
 import { SECTORS, type SectorKey } from '@/lib/course/sectors';
 import { SITE_TAGLINE } from '@/lib/site';
 import FilterChips from './FilterChips';
 import RegionPicker from './RegionPicker';
+import SubareaChips from './SubareaChips';
 import CourseList from './CourseList';
 import SummaryTabs from './SummaryTabs';
 import AttributionFoot from './AttributionFoot';
@@ -19,22 +21,30 @@ type Props = {
   regions: Region[];
   region: string;
   onRegion: (slug: string) => void;
+  subareas: string[];
+  subarea: string | null;
+  onSubarea: (value: string | null) => void;
   chips: ChipsState;
   onToggleChip: (sector: SectorKey, chipId: string) => void;
   onReshuffle: () => void;
   busy: boolean;
   health: HealthResponse | null;
   course: CourseResponse | null;
+  view: CourseView | null;
   status: PanelStatus;
   showSkeleton: boolean;
   error: ApiRequestError | null;
   onRetry: () => void;
-  tab: 'course' | 'warn';
-  onTab: (tab: 'course' | 'warn') => void;
-  hype: Spot[];
+  tab: CourseTab;
+  onTab: (tab: CourseTab) => void;
+  limited: Spot[];
   selectedId: string | null;
   onSelectSpot: (id: string) => void;
   onClearChips: () => void;
+  onPlanIndex: (index: number) => void;
+  onToggleCustom: (id: string) => void;
+  onClearCustom: () => void;
+  onConsensus: (value: boolean) => void;
 };
 
 function pickedChipLabels(chips: ChipsState): string[] {
@@ -49,8 +59,9 @@ function pickedChipLabels(chips: ChipsState): string[] {
 
 export default function CoursePanel(props: Props) {
   const {
-    regions, region, onRegion, chips, onToggleChip, onReshuffle, busy, health, course, status,
-    showSkeleton, error, onRetry, tab, onTab, hype, selectedId, onSelectSpot, onClearChips,
+    regions, region, onRegion, subareas, subarea, onSubarea, chips, onToggleChip, onReshuffle, busy, health,
+    course, view, status, showSkeleton, error, onRetry, tab, onTab, limited, selectedId, onSelectSpot,
+    onClearChips, onPlanIndex, onToggleCustom, onClearCustom, onConsensus,
   } = props;
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -58,7 +69,7 @@ export default function CoursePanel(props: Props) {
   const nearLimit = course?.quota?.nearLimit ?? health?.quota.nearLimit ?? false;
   const exhausted = course?.quota?.exhausted ?? health?.quota.exhausted ?? false;
   const picked = pickedChipLabels(chips);
-  const effectiveTab = tab === 'warn' && hype.length === 0 ? 'course' : tab;
+  const summary = view ? { stops: view.stops.length, minutes: view.totalMinutes } : null;
 
   return (
     <aside className="panel" aria-label="코스 패널">
@@ -80,6 +91,8 @@ export default function CoursePanel(props: Props) {
           </button>
         </div>
       </div>
+
+      <SubareaChips options={subareas} value={subarea} onChange={onSubarea} />
 
       <div className={`filter-box${filterOpen ? ' open' : ''}`}>
         <button
@@ -112,7 +125,13 @@ export default function CoursePanel(props: Props) {
       </div>
 
       <div className="tabs-row">
-        <SummaryTabs course={course} tab={effectiveTab} hypeCount={hype.length} onTab={onTab} />
+        <SummaryTabs
+          course={course}
+          summary={summary}
+          tab={tab === 'limited' && limited.length === 0 ? 'plans' : tab}
+          limitedCount={limited.length}
+          onTab={onTab}
+        />
       </div>
 
       {course?.warnings?.length ? (
@@ -134,8 +153,13 @@ export default function CoursePanel(props: Props) {
         </div>
       ) : null}
 
-      <div className="list" role="tabpanel" aria-label={effectiveTab === 'course' ? '추천 코스 목록' : '확인 필요 후보 목록'}>
+      <div className="list" role="tabpanel" aria-label={tab === 'limited' ? '근거 부족 후보 목록' : tab === 'builder' ? '직접 담기 후보 목록' : '추천 코스 목록'}>
         {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
+        {course?.subarea ? (
+          <p className="subnote">
+            <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
+          </p>
+        ) : null}
 
         {status === 'error' ? (
           error?.code === 'NOT_CONFIGURED' && health ? <SetupNotice health={health} /> : <ErrorState error={error} onRetry={onRetry} />
@@ -143,8 +167,17 @@ export default function CoursePanel(props: Props) {
           <EmptyState onClearChips={onClearChips} />
         ) : status === 'loading' && showSkeleton ? (
           <Skeleton />
-        ) : course ? (
-          <CourseList course={course} tab={effectiveTab} hype={hype} selectedId={selectedId} onSelect={onSelectSpot} />
+        ) : course && view ? (
+          <CourseList
+            course={course}
+            view={view}
+            selectedId={selectedId}
+            onSelect={onSelectSpot}
+            onPlanIndex={onPlanIndex}
+            onToggleCustom={onToggleCustom}
+            onClearCustom={onClearCustom}
+            onConsensus={onConsensus}
+          />
         ) : status === 'loading' ? (
           <Skeleton />
         ) : null}

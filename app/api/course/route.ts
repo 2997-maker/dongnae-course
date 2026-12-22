@@ -13,6 +13,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const course = await getCourse({
       region: params.get('region') ?? undefined,
+      subarea: params.get('subarea') ?? undefined,
       situation: params.get('situation') ?? undefined,
       food: params.get('food') ?? undefined,
       hobby: params.get('hobby') ?? undefined,

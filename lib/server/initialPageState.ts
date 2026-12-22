@@ -31,7 +31,7 @@ export function normalizeParams(
 ): { region: string; query: Record<string, string | undefined> } {
   const requested = firstValue(params.region);
   const region = requested && isValidRegionSlug(requested) ? requested : fallbackRegion;
-  const query: Record<string, string | undefined> = { region, seed: firstValue(params.seed) };
+  const query: Record<string, string | undefined> = { region, seed: firstValue(params.seed), subarea: firstValue(params.subarea) };
   for (const sector of CHIP_SECTORS) query[sector] = firstValue(params[sector]);
   return { region, query };
 }
@@ -55,7 +55,7 @@ async function loadCourse(
     const recoverable = error instanceof CourseError && (error.code === 'UNKNOWN_REGION' || error.code === 'INVALID_REGION');
     if (recoverable && query.region !== fallbackRegion) {
       try {
-        return await getCourse({ ...query, region: fallbackRegion, seed: undefined });
+        return await getCourse({ ...query, region: fallbackRegion, seed: undefined, subarea: undefined });
       } catch {
         return null;
       }

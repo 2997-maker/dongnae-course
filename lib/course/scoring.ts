@@ -1,6 +1,12 @@
-import type { TrustReason, TrustResult, Verdict } from '@/lib/types';
+import type { TrustReason, TrustResult, TrustTier, Verdict } from '@/lib/types';
 
 export const SIGNAL_WEIGHTS = { surface: 30, citationDomains: 25, singleSourceType: 15, retention: 20, map: 20, volatility: 10 };
+
+export const TIER_LABELS: Record<TrustTier, string> = {
+  common: 'AI 공통 추천',
+  hidden: '취향·숨은 후보',
+  limited: '근거 부족',
+};
 
 export type TrustInput = {
   surfaceCount: number | null; panelSize: number | null; meanRank?: number | null;
@@ -12,6 +18,36 @@ export type TrustInput = {
 
 export function verdictFor(trustScore: number): Verdict {
   return trustScore >= 75 ? 'verified' : trustScore >= 50 ? 'neutral' : 'hype';
+}
+
+/**
+ * Transparent 3-tier classification (never a binary "suspicious" flag):
+ * - common: multiple AI surfaces agree (3+), or 2+ surfaces across 2+ citation domains that held for weeks and matched the map.
+ * - limited: no map match, or a single AI surface with no citation domain and no weekly retention.
+ * - hidden: everything else — single/low-surface mentions with citations or map confirmation, framed as a hidden candidate.
+ */
+export function classifyTier(input: {
+  surfaceCount: number | null; distinctDomains: number | null; weeksMentioned: number | null; kakaoMatched: boolean | null;
+}): TrustTier {
+  const { surfaceCount, distinctDomains, weeksMentioned, kakaoMatched } = input;
+  if (kakaoMatched === false) return 'limited';
+  if (surfaceCount === null) return 'hidden';
+  if (surfaceCount === 1 && (distinctDomains ?? 0) === 0 && (weeksMentioned ?? 0) <= 1) return 'limited';
+  if (surfaceCount >= 3) return 'common';
+  if (surfaceCount >= 2 && (distinctDomains ?? 0) >= 2 && (weeksMentioned ?? 4) >= 2) return 'common';
+  return 'hidden';
+}
+
+/** Resolves the tier for older payloads and test fixtures that predate the explicit tier field. */
+export function resolveTier(trust: Pick<TrustResult, 'tier' | 'verdict'> | null | undefined): TrustTier | null {
+  if (!trust) return null;
+  if (trust.tier) return trust.tier;
+  return trust.verdict === 'hype' ? 'limited' : trust.verdict === 'verified' ? 'common' : 'hidden';
+}
+
+export function tierLabelOf(trust: Pick<TrustResult, 'tier' | 'tierLabel' | 'verdict'> | null | undefined): string | null {
+  const tier = resolveTier(trust);
+  return tier ? trust?.tierLabel ?? TIER_LABELS[tier] : null;
 }
 
 export function scoreTrust(input: TrustInput): TrustResult {
@@ -71,16 +107,17 @@ export function scoreTrust(input: TrustInput): TrustResult {
     : maxAvailable > 0 ? Math.min(100, Math.round(raw * 100 / maxAvailable)) : 0;
   const trustScore = 100 - riskScore;
   const verdict = verdictFor(trustScore);
+  const tier = classifyTier({ surfaceCount, distinctDomains, weeksMentioned, kakaoMatched });
   const strongest = reasons.reduce<TrustReason | undefined>((top, current) =>
     !top || current.points > top.points ? current : top, undefined);
   const evidence = surfaceCount === null ? '' : 'AI ' + surfaceCount + (panelSize === null ? '' : '/' + panelSize) + '곳 추천 · ';
   const summary = verdict === 'verified' && distinctDomains !== null
     ? '출처 ' + distinctDomains + (distinctDomains > 1 ? '개 분산' : '개')
-    : verdict === 'hype' ? distinctDomains === 1 ? '단일 출처' : strongest?.label ?? '허수 주의'
+    : verdict === 'hype' ? distinctDomains === 1 ? '단일 출처' : strongest?.label ?? '근거 부족'
       : verdict === 'verified' ? '근거 확인' : '근거 보통';
 
   return {
-    trustScore, riskScore, verdict, reasons, positives, summary: evidence + summary,
+    trustScore, riskScore, verdict, tier, tierLabel: TIER_LABELS[tier], reasons, positives, summary: evidence + summary,
     disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
   };
 }

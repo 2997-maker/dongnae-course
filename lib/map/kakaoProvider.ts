@@ -83,7 +83,7 @@ function buildPin(pin: MapPin, selected: boolean): HTMLButtonElement {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'kpin' + (pin.hype ? ' warn' : '') + (pin.order === null ? ' extra' : '') + (selected ? ' sel' : '');
-  el.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '확인 필요 후보 ') + pin.name);
+  el.setAttribute('aria-label', (pin.order !== null ? `코스 ${pin.order}번 ` : '근거 부족 후보 ') + pin.name);
   el.dataset.id = pin.id;
   const dot = document.createElement('span');
   dot.className = 'kpin-dot';

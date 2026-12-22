@@ -6,7 +6,8 @@ import { GET as placesGET } from '@/app/api/places/search/route';
 import { GET as courseGET } from '@/app/api/course/route';
 import { clearCache } from '@/lib/genrank/cache';
 import { resetQuota } from '@/lib/genrank/quota';
-import { MODELS_RESPONSE, REGIONS_RESPONSE, RUNS_RESPONSE, cafeQuestion, diningQuestion } from './fixtures/genrank';
+import type { TrustResult } from '@/lib/types';
+import { MODELS_RESPONSE, REGIONS_RESPONSE, RUNS_RESPONSE, cafeQuestion, diningQuestion, floristQuestion, koreanQuestion, makeQuestionResult, spaQuestion } from './fixtures/genrank';
 import { KAKAO_DOCS, kakaoResponse, jsonResponse } from './fixtures/kakao';
 
 const GENRANK_KEY = 'super-secret-genrank-key';
@@ -23,6 +24,11 @@ function stubCourseFetch() {
       if (url.includes('/runs')) return jsonResponse(RUNS_RESPONSE);
       if (url.includes('places-cafes--seoul-gangdong/results')) return jsonResponse(cafeQuestion());
       if (url.includes('places-dining--seoul-gangdong/results')) return jsonResponse(diningQuestion());
+      if (url.includes('places-dining-korean--seoul-gangnam/results')) return jsonResponse(koreanQuestion());
+      if (url.includes('places-dining-japanese--seoul-gangnam/results')) return jsonResponse(makeQuestionResult('places-dining-japanese', 'seoul-gangnam', []));
+      if (url.includes('places-cafes--seoul-gangnam/results')) return jsonResponse(makeQuestionResult('places-cafes', 'seoul-gangnam', []));
+      if (url.includes('services-beauty-spa--seoul-gangnam/results')) return jsonResponse(spaQuestion());
+      if (url.includes('services-events-florists--seoul-gangnam/results')) return jsonResponse(floristQuestion());
       return jsonResponse({ error: 'not found' }, { status: 404 });
     }
     if (url.startsWith('https://dapi.kakao.com')) return jsonResponse(kakaoResponse(KAKAO_DOCS));
@@ -191,7 +197,7 @@ describe('API routes', () => {
       expect((await response.json()).error.code).toBe('UNKNOWN_REGION');
     });
 
-    it('builds a real course response with attribution, hype detection and no-store', async () => {
+    it('builds a real course response with attribution, tier classification, multi-plans and no-store', async () => {
       process.env.GENRANK_API_KEY = GENRANK_KEY;
       process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
       stubCourseFetch();
@@ -201,26 +207,120 @@ describe('API routes', () => {
       const body = await response.json();
       expect(body.attribution).toBe('출처: GenRank.com');
       expect(body.region).toMatchObject({ slug: 'seoul-gangdong', name: '강동구', parentName: '서울특별시', hasLeaves: true });
+      expect(body.subarea).toBeNull();
       expect(body.updatedAt).toBe('2026-12-19T20:09:05.000+00:00');
       expect(body.stops.length).toBeGreaterThanOrEqual(2);
       expect(body.live).toBe(true);
       expect(body.anchor?.name).toBe('강동구청');
 
-      const hype = body.candidates.filter((s: { trust: { verdict: string } | null }) => s.trust?.verdict === 'hype');
-      expect(hype.length).toBeGreaterThanOrEqual(1);
-      expect(hype[0].badges).toContain('허수 주의');
+      // 3-tier classification: transparent labels, never the old "허수 주의" badge.
+      const tiers = body.candidates.filter((s: { trust: TrustResult | null }) => s.trust).map((s: { trust: TrustResult }) => s.trust.tier);
+      expect(tiers).toContain('common');
+      expect(tiers).toContain('hidden');
+      expect(tiers.every((tier: string) => ['common', 'hidden', 'limited'].includes(tier))).toBe(true);
       const alpha = body.candidates.find((s: { name: string }) => s.name === '카페 알파');
       expect(alpha.trust.verdict).toBe('verified');
+      expect(alpha.trust.tier).toBe('common');
+      expect(alpha.trust.tierLabel).toBe('AI 공통 추천');
       expect(alpha.kakao.id).toBe('k-alpha');
       expect(alpha.badges).toContain('지도 실시간 검증');
+      expect(alpha.badges).toContain('AI 공통 추천');
+      const beta = body.candidates.find((s: { name: string }) => s.name === '카페 베타');
+      expect(beta.trust.tier).toBe('hidden');
+      expect(beta.badges).toContain('취향·숨은 후보');
+      expect(JSON.stringify(body)).not.toContain('허수 주의');
       expect(alpha.ai.matrix).toHaveLength(6);
       expect(alpha.ai.citations.length).toBeGreaterThan(1);
+
+      // Multi-course plans: 2~3 distinct plans, plan 0 equals the top-level stops.
+      expect(Array.isArray(body.plans)).toBe(true);
+      expect(body.plans.length).toBeGreaterThanOrEqual(2);
+      expect(body.plans.length).toBeLessThanOrEqual(3);
+      expect(body.plans[0].id).toBe('balanced');
+      expect(body.plans[0].stops.map((s: { id: string }) => s.id)).toEqual(body.stops.map((s: { id: string }) => s.id));
+      const keys = body.plans.map((plan: { stops: { id: string }[] }) => plan.stops.map((s) => s.id).sort().join('|'));
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(body.plans.map((plan: { id: string }) => plan.id)).toEqual(expect.arrayContaining(['common', 'discovery']));
 
       const text = JSON.stringify(body);
       expect(text).not.toContain(GENRANK_KEY);
       expect(text).not.toContain(KAKAO_KEY);
       expect(text).not.toContain('별점');
       expect(text).not.toContain('리뷰 수');
+    });
+
+    it('shows 근거 부족 candidates with their tier and reason instead of silently dropping them', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      const onlyLimited = makeQuestionResult('places-cafes', 'seoul-gangdong', [
+        { id: 'e-lim', name: '카페 제한', mentions: { 0: 1 }, citations: { 0: [] }, cells: { 0: 0 } },
+      ]);
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/regions')) return jsonResponse(REGIONS_RESPONSE);
+        if (url.includes('/runs')) return jsonResponse(RUNS_RESPONSE);
+        if (url.includes('places-cafes--seoul-gangdong/results')) return jsonResponse(onlyLimited);
+        if (url.includes('places-dining--seoul-gangdong/results')) return jsonResponse(makeQuestionResult('places-dining', 'seoul-gangdong', []));
+        return jsonResponse({ error: 'not found' }, { status: 404 });
+      }));
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      const lim = body.candidates.find((s: { name: string }) => s.name === '카페 제한');
+      expect(lim.trust.tier).toBe('limited');
+      expect(lim.trust.tierLabel).toBe('근거 부족');
+      expect(lim.badges).toContain('근거 부족');
+      expect(lim.trust.reasons.length).toBeGreaterThan(0);
+      // Only option → not silently dropped from the course.
+      expect(body.stops.some((s: { name: string }) => s.name === '카페 제한')).toBe(true);
+    });
+
+    it('accepts a valid subarea, shifts Kakao queries/anchor to it and ignores unknown subareas', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
+      const fetchMock = stubCourseFetch();
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong&subarea=' + encodeURIComponent('천호') + '&food=japanese'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.subarea).toBe('천호');
+      expect(body.anchor).not.toBeNull();
+      const kakaoQueries = fetchMock.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.startsWith('https://dapi.kakao.com'))
+        .map((url) => new URL(url).searchParams.get('query') ?? '');
+      expect(kakaoQueries).toContain('강동구 천호');
+      expect(kakaoQueries).toContain('천호 일식');
+      expect(kakaoQueries).not.toContain('강동구청');
+
+      const invalid = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong&subarea=' + encodeURIComponent('없는동')));
+      expect(invalid.status).toBe(200);
+      expect((await invalid.json()).subarea).toBeNull();
+    });
+
+    it('fetches GenRank leaves for selected GenRank-backed hobby chips and caps leaf fetches at 4', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
+      const fetchMock = stubCourseFetch();
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangnam&food=korean&hobby=spa'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.aiLeaves.map((leaf: { leaf: string }) => leaf.leaf)).toEqual(expect.arrayContaining(['places-dining-korean', 'services-beauty-spa']));
+      const hansik = body.candidates.find((s: { name: string }) => s.name === '한식 하나');
+      expect(hansik).toMatchObject({ sector: 'food' });
+      expect(hansik.chips).toContain('korean');
+      expect(hansik.trust.tier).toBe('common');
+      const spa = body.candidates.find((s: { name: string }) => s.name === '스파 하나');
+      expect(spa).toMatchObject({ sector: 'hobby' });
+      expect(spa.chips).toContain('spa');
+      expect(spa.trust.tier).toBe('hidden');
+      const spaTwo = body.candidates.find((s: { name: string }) => s.name === '스파 둘');
+      expect(spaTwo.trust.tier).toBe('limited');
+      expect(body.appliedRules).toEqual(expect.arrayContaining(['한식 선택 반영', '스파·마사지 선택 반영']));
+
+      const many = await courseGET(new Request('http://localhost/api/course?region=seoul-gangnam&food=japanese,cafe&hobby=spa,flower'));
+      expect(many.status).toBe(200);
+      const manyBody = await many.json();
+      expect(manyBody.aiLeaves.length).toBeLessThanOrEqual(4);
+      expect(fetchMock).toHaveBeenCalled();
     });
 
     it('applies chips, hobby Kakao search and warnings through the full pipeline', async () => {

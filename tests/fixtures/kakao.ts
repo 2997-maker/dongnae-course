@@ -14,6 +14,11 @@ export const KAKAO_DOCS: KakaoDocSpec[] = [
   { id: 'k-vinyl', name: '레코드 숍 하나', category: '쇼핑,유통 > 취미용품점 > 음반점', lng: 127.1240, lat: 37.5420 },
   { id: 'k-park', name: '천호 공원', category: '여행 > 관광,명소 > 공원', lng: 127.1255, lat: 37.5335 },
   { id: 'k-office', name: '강동구청', category: '부동산 > 부동산 > 공공기관', lng: 127.1235, lat: 37.5300 },
+  { id: 'k-eps', name: '카페 엡실론', category: '음식점 > 카페', lng: 127.1245, lat: 37.5385 },
+  { id: 'k-hansik', name: '한식 하나', category: '음식점 > 한식 > 한정식', lng: 127.0280, lat: 37.4970 },
+  { id: 'k-spa1', name: '스파 하나', category: '서비스,산업 > 뷰티 > 마사지', lng: 127.0285, lat: 37.4975 },
+  { id: 'k-spa2', name: '스파 둘', category: '서비스,산업 > 뷰티 > 마사지', lng: 127.0290, lat: 37.4980 },
+  { id: 'k-flower', name: '꽃집 하나', category: '서비스,산업 > 이벤트 > 꽃집', lng: 127.0295, lat: 37.4985 },
 ];
 
 export function kakaoDoc(spec: KakaoDocSpec) {

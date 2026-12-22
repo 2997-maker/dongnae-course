@@ -15,7 +15,7 @@ const TAGLINE = 'AI 6곳 추천에서 허수를 걸러 걷기 좋은 동네 코�
 const SOURCE_URL = 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong';
 
 const trust: TrustResult = {
-  trustScore: 100, riskScore: 0, verdict: 'verified', reasons: [], positives: [],
+  trustScore: 100, riskScore: 0, verdict: 'verified', tier: 'common', tierLabel: 'AI 공통 추천', reasons: [], positives: [],
   summary: 'AI 5/6곳 추천 · 출처 5개 분산', disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
 };
 
@@ -34,12 +34,17 @@ const spot: Spot = {
 
 const course: CourseResponse = {
   region: { slug: 'seoul-gangdong', name: '강동구', parentName: '서울특별시', hasLeaves: true },
+  subarea: null,
   chips: { situation: [], food: [], hobby: [], mood: [] }, seed: 0,
   generatedAt: '2026-12-21T11:00:00.000Z', updatedAt: '2026-12-19T20:09:05.000+00:00', weekStart: '2026-12-20',
   attribution: '출처: GenRank.com',
   stops: [spot],
   legs: [{ fromId: 'anchor', toId: 'e-alpha', meters: 300, minutes: 5 }],
   totalWalkingMin: 5, totalMeters: 300, avgTrust: 100, appliedRules: [], warnings: [],
+  plans: [
+    { id: 'balanced', title: '균형 코스', subtitle: '취향 반영 · 근거 고른 배치', stops: [spot], legs: [{ fromId: 'anchor', toId: 'e-alpha', meters: 300, minutes: 5 }], totalWalkingMin: 5, totalMeters: 300, avgTrust: 100, appliedRules: [], warnings: [] },
+    { id: 'common', title: 'AI 공통 중심', subtitle: '여러 AI가 함께 꼽은 곳부터', stops: [spot], legs: [], totalWalkingMin: 0, totalMeters: 0, avgTrust: 100, appliedRules: [], warnings: [] },
+  ],
   candidates: [spot], anchor: { name: '강동구청', lat: 37.53, lng: 127.1235 },
   aiLeaves: [{ leaf: 'places-cafes', question: '강동 카페 추천해 줘', updatedAt: '2026-12-19T20:09:05.000+00:00' }],
   quota: { limit: 1000, remaining: 900, monthLimit: 10000, monthRemaining: 9000, nearLimit: false, exhausted: false, updatedAt: null },
@@ -92,6 +97,26 @@ describe('SSR first HTML (AppShell with initial props)', () => {
     expect(html).toContain('서버 환경변수 GENRANK_API_KEY / KAKAO_REST_API_KEY가 설정되지 않았습니다');
     expect(html).not.toContain('sk-circle');
     expect(html).toContain('출처: GenRank.com');
+  });
+
+  it('renders sub-area chips from region aliases and the sub-area note in the first HTML', () => {
+    const seongdong = REGIONS.map((region) => region.slug === 'seoul-gangdong'
+      ? { ...region, slug: 'seoul-seongdong', name_ko: '성동구', aliases: ['성수', '성동구', '성수동', '왕십리', '옥수', '금호'] }
+      : region);
+    const html = renderToStaticMarkup(
+      <AppShell
+        initialRegion="seoul-seongdong"
+        initialRegions={seongdong}
+        initialCourse={{ ...course, region: { ...course.region, slug: 'seoul-seongdong', name: '성동구' }, subarea: '성수' }}
+        initialHealth={healthOn}
+      />,
+    );
+    expect(html).toContain('subchips');
+    expect(html).toContain('성수');
+    expect(html).toContain('왕십리');
+    expect(html).toContain('AI 지수는 성동구 기준 · 동선은 성수 중심');
+    expect(html).toContain('직접 담기');
+    expect(html).toContain('근거 부족');
   });
 });
 

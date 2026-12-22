@@ -1,4 +1,5 @@
-import type { Spot } from '@/lib/types';
+import type { Spot, TrustTier } from '@/lib/types';
+import { resolveTier, TIER_LABELS } from '@/lib/course/scoring';
 
 const SECTOR_FALLBACK: Record<Spot['sector'], string> = {
   food: '음식',
@@ -43,29 +44,32 @@ export function chipBadge(spot: Pick<Spot, 'badges'>): string | null {
   return found ? found.replace(/ 선택 반영$/, ' 반영') : null;
 }
 
-export function isHypeSpot(spot: Pick<Spot, 'trust'>): boolean {
-  return spot.trust?.verdict === 'hype';
+/** A spot is "limited" only when its transparent tier is 근거 부족 (no map match, or a single uncited surface). */
+export function isLimitedSpot(spot: Pick<Spot, 'trust'>): boolean {
+  return resolveTier(spot.trust) === 'limited';
 }
 
-export type SpotMeta = { tone: 'ok' | 'warn'; text: string };
+export type SpotMeta = { tone: 'ok' | 'warn'; tier: TrustTier | null; text: string };
 
-/** One restrained meta line for a place card — no badge boxes. */
+/** One restrained meta line for a place card — tier label first, then evidence, no badge boxes. */
 export function spotMeta(spot: Spot): SpotMeta {
-  if (isHypeSpot(spot)) return { tone: 'warn', text: '출처가 적어 한 번 더 확인해 보세요' };
+  const tier = resolveTier(spot.trust);
   const parts: string[] = [];
   const chip = chipBadge(spot);
   if (chip) parts.push(chip);
   if (spot.source === 'ai') {
-    if (spot.ai) parts.push(`AI ${spot.ai.surfaceCount}곳 추천`);
+    if (tier) parts.push(TIER_LABELS[tier]);
+    if (spot.ai) parts.push(`AI ${spot.ai.surfaceCount}곳`);
     parts.push(spot.kakao ? '지도 확인' : '지도 미확인');
   } else {
     parts.push('지도 실시간 확인');
   }
-  return { tone: 'ok', text: parts.join(' · ') };
+  return { tone: tier === 'limited' ? 'warn' : 'ok', tier, text: parts.join(' · ') };
 }
 
-/** First evidence note for a candidate that needs a second check. */
+/** First evidence note for a 근거 부족 candidate — the actual reason, never a score. */
 export function checkHint(spot: Pick<Spot, 'trust'>): string | null {
   const reason = spot.trust?.reasons[0];
-  return reason ? `${reason.label} · ${reason.detail}` : null;
+  if (reason) return `${reason.label} · ${reason.detail}`;
+  return spot.trust?.summary ?? null;
 }
