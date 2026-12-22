@@ -1,7 +1,7 @@
 import type { TrustTier } from '@/lib/types';
 import { IconCheck, IconShield, IconWarn } from './Icons';
 
-/** Calm, honest tier headline — no scores or "허수" jargon in the UI. */
+/** Calm, honest tier headline — no scores or hype jargon in the UI. */
 export function tierTitle(tier: TrustTier): string {
   if (tier === 'common') return 'AI 공통 추천';
   if (tier === 'hidden') return '취향·숨은 후보';

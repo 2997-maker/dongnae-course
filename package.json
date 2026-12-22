@@ -2,7 +2,7 @@
   "name": "dongnae-course",
   "version": "1.0.0",
   "private": true,
-  "description": "동네 AI 코스 & 허수 판독기 — GenRank.com AI 지수 × 카카오 지도 실시간",
+  "description": "나간김에 — 나간 김에 다 끝내는 15분 도보 동네 코스 (GenRank.com AI 지수 × 카카오 지도 실시간)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

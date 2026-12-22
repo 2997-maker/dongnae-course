@@ -46,12 +46,13 @@ export function fetchRegions(signal?: AbortSignal): Promise<RegionsResponse> {
   return getJson<RegionsResponse>('/api/genrank/regions', signal);
 }
 
-export type CourseQuery = { region: string; seed: number; subarea?: string | null } & ChipsState;
+export type CourseQuery = { region: string; seed: number; subarea?: string | null; purpose?: string | null } & ChipsState;
 
 export function buildCourseQueryString(query: CourseQuery): string {
   const params = new URLSearchParams();
   params.set('region', query.region);
   if (query.subarea) params.set('subarea', query.subarea);
+  if (query.purpose) params.set('purpose', query.purpose);
   for (const sector of ['situation', 'food', 'hobby', 'mood'] as const) {
     if (query[sector].length) params.set(sector, query[sector].join(','));
   }

@@ -44,6 +44,9 @@ export function subareasOf(region: Pick<Region, 'name_ko' | 'aliases'>): string[
     .filter((alias) => alias.length >= 2 && !blocked.has(alias))
     .filter((alias) => !(alias.length > name.length && alias.includes(name)))
     .filter((alias) => !blocked.has(alias.replace(/(동|가)$/u, '')));
-  return cleaned.filter((alias) =>
+  const withoutDistrictDuplicates = cleaned.filter((alias) =>
     !/(동|가)$/u.test(alias) || !cleaned.some((other) => other !== alias && alias === other + '동' || alias === other + '가'));
+  // Redundant aliases where one is a prefix of another (건대 / 건대입구, 가산 / 가산디지털단지, 일산 / 일산동구) keep the shorter base only.
+  return withoutDistrictDuplicates.filter((alias) =>
+    !withoutDistrictDuplicates.some((other) => other !== alias && alias.length > other.length && alias.startsWith(other)));
 }

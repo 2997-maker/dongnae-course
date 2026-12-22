@@ -14,13 +14,17 @@ export function haversineMeters(a: Coordinates, b: Coordinates): number {
 export const walkingMinutes = (meters: number) => meters * 1.25 / 75;
 
 export function bestRoute(anchor: Coordinates | null, points: RoutePoint[], category?: (index: number) => string) {
-  const located = points.flatMap((point, index) => point.lat !== null && point.lng !== null &&
-    Number.isFinite(point.lat) && Number.isFinite(point.lng) ? [index] : []);
+  const hasCoords = (index: number) => points[index].lat !== null && points[index].lng !== null &&
+    Number.isFinite(points[index].lat) && Number.isFinite(points[index].lng);
+  const located = points.flatMap((_, index) => hasCoords(index) ? [index] : []);
   const unlocated = points.map((_, index) => index).filter((index) => !located.includes(index));
   const coordinates = (index: number) => ({ lat: points[index].lat!, lng: points[index].lng! });
-  const distance = (from: number, to: number) => from === -1
-    ? anchor ? haversineMeters(anchor, coordinates(to)) : 0
-    : haversineMeters(coordinates(from), coordinates(to));
+  const distance = (from: number, to: number) => {
+    if (!hasCoords(to)) return 0;
+    return from === -1
+      ? anchor ? haversineMeters(anchor, coordinates(to)) : 0
+      : haversineMeters(coordinates(from), coordinates(to));
+  };
   const length = (order: number[]) => order.reduce((sum, index, i) => sum + distance(order[i - 1] ?? -1, index), 0);
   const repeats = (order: number[]) => {
     const full = [...order, ...unlocated];
@@ -67,6 +71,8 @@ export function bestRoute(anchor: Coordinates | null, points: RoutePoint[], cate
   const legs: Leg[] = order.flatMap((index, i) => {
     if (i === 0 && !anchor) return [];
     const previous = order[i - 1] ?? -1;
+    // A coord-less stop has no walking leg (shown as '좌표 미확인' in the timeline).
+    if (!hasCoords(index) || (previous !== -1 && !hasCoords(previous))) return [];
     const meters = distance(previous, index);
     return [{ fromId: previous === -1 ? 'anchor' : points[previous].id, toId: points[index].id, meters, minutes: walkingMinutes(meters) }];
   });

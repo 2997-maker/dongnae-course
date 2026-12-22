@@ -5,6 +5,7 @@ import type { CourseResponse, Leg, Spot } from '@/lib/types';
 import type { CourseView } from '@/lib/course/view';
 import { resolveTier } from '@/lib/course/scoring';
 import { placeSubtitle, spotMeta } from '@/lib/placeText';
+import { kakaoRouteUrl } from '@/lib/links';
 import PlaceCard from './PlaceCard';
 import { IconWalk, IconX } from './Icons';
 
@@ -53,6 +54,22 @@ function Timeline({
   const stopById = new Map(stops.map((stop) => [stop.id, stop]));
   const anchorLeg = legs.find((leg) => leg.fromId === 'anchor');
   const legBetween = (fromId: string, toId: string) => legs.find((leg) => leg.fromId === fromId && leg.toId === toId);
+  const firstStop = stops[0] ?? null;
+  const firstRoute = firstStop ? kakaoRouteUrl(firstStop.name, firstStop.lat, firstStop.lng) : null;
+  const routeLink = (stop: Spot | null) => {
+    const href = stop ? kakaoRouteUrl(stop.name, stop.lat, stop.lng) : null;
+    return href ? (
+      <a
+        className="tl-route"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${stop!.name} 카카오맵 길찾기`}
+      >
+        카카오맵 길찾기
+      </a>
+    ) : null;
+  };
 
   return (
     <div className="tl">
@@ -67,6 +84,7 @@ function Timeline({
               <IconWalk size={13} /> 약 {Math.max(1, Math.round(anchorLeg.minutes))}분
             </span>
           ) : null}
+          {firstRoute ? routeLink(firstStop) : null}
         </div>
       </div>
       {stops.map((stop, i) => {
@@ -80,6 +98,7 @@ function Timeline({
                 <span className="tl-walk">
                   <IconWalk size={13} />
                   {leg ? `도보 약 ${Math.max(1, Math.round(leg.minutes))}분 · ${Math.round(leg.meters)}m` : '좌표 미확인'}
+                  {leg ? routeLink(stop) : null}
                 </span>
               </div>
             ) : null}

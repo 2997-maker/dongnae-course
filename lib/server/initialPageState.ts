@@ -31,7 +31,7 @@ export function normalizeParams(
 ): { region: string; query: Record<string, string | undefined> } {
   const requested = firstValue(params.region);
   const region = requested && isValidRegionSlug(requested) ? requested : fallbackRegion;
-  const query: Record<string, string | undefined> = { region, seed: firstValue(params.seed), subarea: firstValue(params.subarea) };
+  const query: Record<string, string | undefined> = { region, seed: firstValue(params.seed), subarea: firstValue(params.subarea), purpose: firstValue(params.purpose) };
   for (const sector of CHIP_SECTORS) query[sector] = firstValue(params[sector]);
   return { region, query };
 }

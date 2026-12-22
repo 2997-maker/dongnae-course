@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChipsState, CourseResponse, HealthResponse, Region, Spot } from '@/lib/types';
 import { ApiRequestError, fetchCourse, fetchHealth, fetchRegions } from '@/lib/client/api';
-import { parseChipParam, SECTORS, type SectorKey } from '@/lib/course/sectors';
+import { getPurpose, parseChipParam, SECTORS, type SectorKey } from '@/lib/course/sectors';
 import { subareasOf } from '@/lib/course/regions';
 import { resolveTier } from '@/lib/course/scoring';
 import { allSpotsOf, buildCourseView, limitedSpots, type CourseTab } from '@/lib/course/view';
@@ -17,6 +17,7 @@ import SubareaChips from './SubareaChips';
 import SummaryTabs from './SummaryTabs';
 import CourseList from './CourseList';
 import Sheet from './Sheet';
+import PurposeBar from './PurposeBar';
 import FilterSheet from './FilterSheet';
 import AttributionFoot from './AttributionFoot';
 import PlaceDrawer from './PlaceDrawer';
@@ -28,7 +29,7 @@ const REGION_KEY = 'dongnae-course:region';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CHIP_KEYS = ['situation', 'food', 'hobby', 'mood'] as const;
 
-type InitialState = { region: string; subarea: string | null; chips: ChipsState; seed: number };
+type InitialState = { region: string; subarea: string | null; purpose: string | null; chips: ChipsState; seed: number };
 
 type Props = {
   /** Effective region slug resolved on the server (used when no SSR course is present). */
@@ -41,8 +42,8 @@ type Props = {
   initialHealth?: HealthResponse | null;
 };
 
-function requestKeyOf(region: string, subarea: string | null, chips: ChipsState, seed: number, retryTick: number): string {
-  return JSON.stringify([region, subarea, chips.situation, chips.food, chips.hobby, chips.mood, seed, retryTick]);
+function requestKeyOf(region: string, subarea: string | null, purpose: string | null, chips: ChipsState, seed: number, retryTick: number): string {
+  return JSON.stringify([region, subarea, purpose, chips.situation, chips.food, chips.hobby, chips.mood, seed, retryTick]);
 }
 
 function readSubareaParam(params: URLSearchParams): string | null {
@@ -51,7 +52,7 @@ function readSubareaParam(params: URLSearchParams): string | null {
 }
 
 function readUrlState(): InitialState {
-  if (typeof window === 'undefined') return { region: 'seoul-gangdong', subarea: null, chips: EMPTY_CHIPS, seed: 0 };
+  if (typeof window === 'undefined') return { region: 'seoul-gangdong', subarea: null, purpose: null, chips: EMPTY_CHIPS, seed: 0 };
   const params = new URLSearchParams(window.location.search);
   let region = params.get('region') ?? '';
   if (!SLUG_RE.test(region)) {
@@ -68,9 +69,11 @@ function readUrlState(): InitialState {
   }
   if (!SLUG_RE.test(region)) region = 'seoul-gangdong';
   const seedRaw = params.get('seed') ?? '0';
+  const purposeRaw = (params.get('purpose') ?? '').trim();
   return {
     region,
     subarea: readSubareaParam(params),
+    purpose: getPurpose(purposeRaw) ? purposeRaw : null,
     chips: {
       situation: parseChipParam(params.get('situation') ?? undefined, 'situation'),
       food: parseChipParam(params.get('food') ?? undefined, 'food'),
@@ -89,6 +92,7 @@ export default function AppShell({
 }: Props = {}) {
   const startRegion = initialCourse?.region.slug ?? (initialRegion && SLUG_RE.test(initialRegion) ? initialRegion : 'seoul-gangdong');
   const startSubarea = initialCourse?.subarea ?? null;
+  const startPurpose = initialCourse?.purpose ?? null;
   const startChips = initialCourse?.chips ?? EMPTY_CHIPS;
   const startSeed = initialCourse?.seed ?? 0;
   const notConfigured = Boolean(initialHealth && !initialHealth.genrank && !initialCourse);
@@ -96,6 +100,7 @@ export default function AppShell({
   const [hydrated, setHydrated] = useState(false);
   const [region, setRegion] = useState(startRegion);
   const [subarea, setSubarea] = useState<string | null>(startSubarea);
+  const [purpose, setPurpose] = useState<string | null>(startPurpose);
   const [chips, setChips] = useState<ChipsState>(startChips);
   const [seed, setSeed] = useState(startSeed);
 
@@ -124,7 +129,7 @@ export default function AppShell({
   const requestId = useRef(0);
   // Request key already rendered (by SSR or a previous fetch) — avoids a duplicate client fetch after hydration.
   const lastLoadedKey = useRef<string | null>(
-    initialCourse || notConfigured ? requestKeyOf(startRegion, startSubarea, startChips, startSeed, 0) : null,
+    initialCourse || notConfigured ? requestKeyOf(startRegion, startSubarea, startPurpose, startChips, startSeed, 0) : null,
   );
 
   // 1) Restore state from URL / localStorage after mount (avoids SSR hydration mismatch).
@@ -132,6 +137,7 @@ export default function AppShell({
     const initial = readUrlState();
     setRegion(initial.region);
     setSubarea(initial.subarea);
+    setPurpose(initial.purpose);
     setChips(initial.chips);
     setSeed(initial.seed);
     setHydrated(true);
@@ -167,7 +173,7 @@ export default function AppShell({
   //    Skipped for the state that was already rendered on the server (initialCourse).
   useEffect(() => {
     if (!hydrated) return;
-    const key = requestKeyOf(region, subarea, chips, seed, retryTick);
+    const key = requestKeyOf(region, subarea, purpose, chips, seed, retryTick);
     if (lastLoadedKey.current === key) {
       if (course) {
         setError(null);
@@ -185,13 +191,14 @@ export default function AppShell({
     }
     setBusy(true);
     setError(null);
-    fetchCourse({ region, subarea, ...chips, seed }, controller.signal)
+    fetchCourse({ region, subarea, purpose, ...chips, seed }, controller.signal)
       .then((data) => {
         if (id !== requestId.current) return;
         window.clearTimeout(skeletonTimer);
         lastLoadedKey.current = key;
         setCourse(data);
         setSubarea(data.subarea ?? null);
+        setPurpose(data.purpose ?? null);
         setPlanIndex((prev) => Math.min(prev, Math.max(0, (data.plans?.length ?? 1) - 1)));
         setCustomIds((prev) => prev.filter((spotId) => data.candidates.some((candidate) => candidate.id === spotId)));
         setBusy(false);
@@ -211,8 +218,8 @@ export default function AppShell({
       controller.abort();
       if (skeletonTimer) window.clearTimeout(skeletonTimer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- region/subarea/chips/seed are captured by requestKeyOf()
-  }, [hydrated, region, subarea, chips, seed, retryTick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- region/subarea/purpose/chips/seed are captured by requestKeyOf()
+  }, [hydrated, region, subarea, purpose, chips, seed, retryTick]);
 
   // 4) Keep the URL shareable: ?region=..&subarea=..&situation=..&food=..&hobby=..&mood=..&seed=..
   useEffect(() => {
@@ -220,6 +227,7 @@ export default function AppShell({
     const params = new URLSearchParams();
     params.set('region', region);
     if (subarea) params.set('subarea', subarea);
+    if (purpose) params.set('purpose', purpose);
     for (const sector of CHIP_KEYS) {
       if (chips[sector].length) params.set(sector, chips[sector].join(','));
     }
@@ -230,7 +238,7 @@ export default function AppShell({
     } catch {
       /* storage unavailable */
     }
-  }, [hydrated, region, subarea, chips, seed]);
+  }, [hydrated, region, subarea, purpose, chips, seed]);
 
   const toggleChip = useCallback((sector: SectorKey, chipId: string) => {
     setChips((prev) => {
@@ -259,6 +267,13 @@ export default function AppShell({
     setSubarea(value);
     setSeed(0);
     setSelectedId(null);
+    setPlanIndex(0);
+    setCustomIds([]);
+  }, []);
+
+  const changePurpose = useCallback((value: string | null) => {
+    setPurpose(value);
+    setSeed(0);
     setPlanIndex(0);
     setCustomIds([]);
   }, []);
@@ -426,6 +441,8 @@ export default function AppShell({
         onSubarea={changeSubarea}
         chips={chips}
         onToggleChip={toggleChip}
+        purpose={purpose}
+        onPurpose={changePurpose}
         onReshuffle={reshuffle}
         busy={panelBusy}
         health={health}
@@ -467,6 +484,7 @@ export default function AppShell({
           </button>
         </div>
         <SubareaChips options={subareas} value={subarea} onChange={changeSubarea} variant="mobile" />
+        <PurposeBar value={purpose} onChange={changePurpose} variant="mobile" />
         {pickedChips.length ? (
           <div className="m-selchips" aria-label="선택한 취향">
             {pickedChips.map((chip) => (
@@ -504,6 +522,7 @@ export default function AppShell({
               <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
             </p>
           ) : null}
+          {course?.localNote ? <p className="subnote local-note">{course.localNote}</p> : null}
           {keyMissing && health && !course && status !== 'error' ? <SetupNotice health={health} compact /> : null}
           {regionsError ? (
             <div className="state-card error" role="alert"><p>{regionsError}</p></div>

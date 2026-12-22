@@ -4,7 +4,7 @@
 `Cloud-devbox`의 오케스트레이션 규칙을 이 저장소에 맞게 이어받는다: **Claude(설계·리뷰) + Codex(구현) 2인조**, `agy`는 정말 필요할 때만 세 번째.
 
 ## 프로젝트 한 줄
-GenRank.com 개발 트랙 공모전 2027 제출작 **「동네 AI 코스 & 허수 판독기」** — Next.js(App Router, TS) + Ink & Cobalt UI. **단일 기준은 `SPEC.md`**이며, `reference/genrank_tone_cobalt.html`이 시각 정본이다. MVP·더미 데이터 금지.
+GenRank.com 개발 트랙 공모전 2027 제출작 **「나간김에」 — 나간 김에 다 끝내는 15분 도보 동네 코스** — Next.js(App Router, TS) + Ink & Cobalt UI. **단일 기준은 `SPEC.md`**이며, `reference/genrank_tone_cobalt.html`이 시각 정본이다. MVP·더미 데이터 금지.
 
 ## 모델 티어 분담
 

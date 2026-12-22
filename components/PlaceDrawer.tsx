@@ -3,7 +3,7 @@
 import { Component, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { Spot } from '@/lib/types';
 import { formatUpdatedAt } from '@/lib/format';
-import { genrankEntityUrl, genrankLeafRegionUrl } from '@/lib/links';
+import { genrankEntityUrl, genrankLeafRegionUrl, kakaoRouteUrl } from '@/lib/links';
 import { placeSubtitle } from '@/lib/placeText';
 import { resolveTier } from '@/lib/course/scoring';
 import { TierIcon, tierSentence, tierTitle } from './HypeBadge';
@@ -96,6 +96,8 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
   const tier = resolveTier(trust);
   const limited = tier === 'limited';
   const sectorLabel = spot.sector === 'walk' ? '산책하기 좋은' : spot.sector === 'hobby' ? '취미 섹터' : '음식 섹터';
+  const routeUrl = kakaoRouteUrl(spot.name, spot.lat, spot.lng);
+  const unverifiedMap = !spot.kakao && trust?.mapStatus === 'unverified';
 
   return (
     <>
@@ -179,6 +181,11 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
                   </div>
                   {spot.kakao ? (
                     <KakaoCard spot={spot} />
+                  ) : unverifiedMap ? (
+                    <div className="map-note">
+                      <IconShield size={15} />
+                      <div><b>지도 미검증</b><br />이번 요청에서는 지도 검증 예산이 닿지 않아 카카오 지도 확인을 하지 못했어요. 방문 전에 지도에서 한 번 확인해 보세요.</div>
+                    </div>
                   ) : (
                     <div className="map-note">
                       <IconWarn size={15} />
@@ -192,7 +199,7 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
                 <div className="map-note">
                   <IconShield size={15} />
                   <div>
-                    <b>{sectorLabel} · 지도 실시간 확인</b><br />
+                    <b>{spot.localRealtime ? '이 동네 실시간' : sectorLabel + ' · 지도 실시간 확인'}</b><br />
                     이 장소는 GenRank AI 지수 대상이 아니며 카카오 로컬 실시간 정보만 표시해요.
                   </div>
                 </div>
@@ -229,9 +236,15 @@ export default function PlaceDrawer({ spot, onClose, regionSlug = null }: { spot
         <div className="d-actions">
           <button type="button" className="btn-ghost" onClick={onClose}>닫기</button>
           {spot.kakao?.url ? (
-            <a className="btn-primary" href={spot.kakao.url} target="_blank" rel="noopener noreferrer">
+            <a className={routeUrl ? 'btn-ghost d-link' : 'btn-primary'} href={spot.kakao.url} target="_blank" rel="noopener noreferrer">
               <IconPin size={15} />
               카카오맵에서 보기
+            </a>
+          ) : null}
+          {routeUrl ? (
+            <a className="btn-primary" href={routeUrl} target="_blank" rel="noopener noreferrer">
+              <IconPin size={15} />
+              카카오맵 길찾기
             </a>
           ) : null}
         </div>

@@ -11,7 +11,7 @@ import type { CourseResponse, HealthResponse, Spot, TrustResult } from '@/lib/ty
 import { MODELS_RESPONSE, REGIONS, REGIONS_RESPONSE, RUNS_RESPONSE, cafeQuestion, diningQuestion } from './fixtures/genrank';
 import { KAKAO_DOCS, jsonResponse, kakaoResponse } from './fixtures/kakao';
 
-const TAGLINE = 'AI 6곳 추천에서 허수를 걸러 걷기 좋은 동네 코스를 짜드려요';
+const TAGLINE = '나간 김에 다 끝내는 15분 도보 동네 코스';
 const SOURCE_URL = 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong';
 
 const trust: TrustResult = {
@@ -34,7 +34,7 @@ const spot: Spot = {
 
 const course: CourseResponse = {
   region: { slug: 'seoul-gangdong', name: '강동구', parentName: '서울특별시', hasLeaves: true },
-  subarea: null,
+  subarea: null, purpose: null, localNote: null,
   chips: { situation: [], food: [], hobby: [], mood: [] }, seed: 0,
   generatedAt: '2026-12-21T11:00:00.000Z', updatedAt: '2026-12-19T20:09:05.000+00:00', weekStart: '2026-12-20',
   attribution: '출처: GenRank.com',
@@ -183,12 +183,13 @@ describe('server page data loading', () => {
 
   it('generateMetadata returns region-specific title, description, Open Graph and Twitter tags', async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ region: 'seoul-gangdong' }) });
-    expect(meta.title).toBe('강동 동네 AI 코스 · 허수 판독기');
+    expect(meta.title).toBe('강동 나간김에 · 15분 도보 동네 코스');
     expect(String(meta.description)).toContain('서울특별시 강동구');
-    expect(String(meta.description)).toContain('GenRank.com AI 6곳');
+    expect(String(meta.description)).toContain('나간 김에 다 끝내는 15분 도보 동네 코스');
+    expect(String(meta.description)).toContain('GenRank.com');
     expect(meta.alternates?.canonical).toBe('/r/seoul-gangdong');
     const openGraph = meta.openGraph as { title?: string; description?: string; images?: { url: string }[] };
-    expect(openGraph.title).toBe('강동 동네 AI 코스 · 허수 판독기');
+    expect(openGraph.title).toBe('강동 나간김에 · 15분 도보 동네 코스');
     expect(openGraph.images?.[0]?.url).toBe('/api/og?region=seoul-gangdong');
     const twitter = meta.twitter as { card?: string; images?: string[] };
     expect(twitter.card).toBe('summary_large_image');
@@ -205,7 +206,7 @@ describe('server page data loading', () => {
     process.env.GENRANK_API_KEY = 'test-genrank-key';
     stubGenrankFetch();
     const meta = await generateMetadata({ params: Promise.resolve({ region: 'seoul-gangnam' }) });
-    expect(meta.title).toBe('강남 동네 AI 코스 · 허수 판독기');
+    expect(meta.title).toBe('강남 나간김에 · 15분 도보 동네 코스');
     expect(String(meta.description)).toContain('서울특별시 강남구');
   });
 

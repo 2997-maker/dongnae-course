@@ -14,6 +14,7 @@ export async function GET(request: Request): Promise<Response> {
     const course = await getCourse({
       region: params.get('region') ?? undefined,
       subarea: params.get('subarea') ?? undefined,
+      purpose: params.get('purpose') ?? undefined,
       situation: params.get('situation') ?? undefined,
       food: params.get('food') ?? undefined,
       hobby: params.get('hobby') ?? undefined,

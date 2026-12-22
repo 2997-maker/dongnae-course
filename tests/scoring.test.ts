@@ -75,15 +75,24 @@ describe('허수 판독 점수 (scoreTrust)', () => {
     expect(scoreTrust({ ...base, weeksMentioned: 3, inclusionRate4w: 0.5 }).reasons).toHaveLength(0);
   });
 
-  it('redistributes weight when inputs are missing (null)', () => {
+  it('redistributes weight for missing signals, but keeps the map weight for unverified (null) places', () => {
     const result = scoreTrust({
       surfaceCount: 2, panelSize: 6, distinctDomains: 1, topDomainShare: null, weeksMentioned: null, inclusionRate4w: null,
       rankSpread: null, kakaoMatched: null,
     });
-    // raw 35 over available weights 30+25=55 → 63.6 → 64
-    expect(result.riskScore).toBe(64);
-    expect(result.trustScore).toBe(36);
-    expect(result.verdict).toBe('hype');
+    // raw 35 over available weights 30+25+20(map, unverified) = 75 → 46.7 → 47
+    expect(result.riskScore).toBe(47);
+    expect(result.trustScore).toBe(53);
+    expect(result.verdict).toBe('neutral');
+    expect(result.mapStatus).toBe('unverified');
+    // Unverified must not score higher than a verified place with the same evidence (no bonus by omission).
+    const verified = scoreTrust({
+      surfaceCount: 2, panelSize: 6, distinctDomains: 1, topDomainShare: null, weeksMentioned: null, inclusionRate4w: null,
+      rankSpread: null, kakaoMatched: true,
+    });
+    expect(verified.trustScore).toBe(result.trustScore);
+    expect(verified.mapStatus).toBe('verified');
+    expect(scoreTrust({ ...base, kakaoMatched: false }).mapStatus).toBe('not_found');
   });
 
   it('returns trust 100 when every signal is missing', () => {

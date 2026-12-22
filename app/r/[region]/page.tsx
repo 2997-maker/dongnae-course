@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
   if (!meta) {
     return { title: `지역을 찾을 수 없어요 · ${SITE_NAME}`, robots: { index: false, follow: false } };
   }
-  const title = `${meta.shortName} 동네 AI 코스 · 허수 판독기`;
+  const title = `${meta.shortName} 나간김에 · 15분 도보 동네 코스`;
   const place = meta.parentName ? `${meta.parentName} ${meta.name}` : meta.name;
-  const description = `${place}의 GenRank.com AI 6곳 추천에서 허수를 걸러내고, 카카오 지도 실시간 정보로 걷기 좋은 동네 코스를 짜드려요.`;
+  const description = `${place}에서 나간 김에 다 끝내는 15분 도보 동네 코스 — GenRank.com AI 추천과 카카오 지도 실시간 정보로 밥·볼일·관리·취미를 한 번에.`;
   const ogImage = `/api/og?region=${encodeURIComponent(meta.slug)}`;
   return {
     title,

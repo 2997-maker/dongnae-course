@@ -60,9 +60,9 @@ export function spotMeta(spot: Spot): SpotMeta {
   if (spot.source === 'ai') {
     if (tier) parts.push(TIER_LABELS[tier]);
     if (spot.ai) parts.push(`AI ${spot.ai.surfaceCount}곳`);
-    parts.push(spot.kakao ? '지도 확인' : '지도 미확인');
+    parts.push(spot.kakao ? '지도 확인' : spot.trust?.mapStatus === 'unverified' ? '지도 미검증' : '지도 미확인');
   } else {
-    parts.push('지도 실시간 확인');
+    parts.push(spot.localRealtime ? '이 동네 실시간' : '지도 실시간 확인');
   }
   return { tone: tier === 'limited' ? 'warn' : 'ok', tier, text: parts.join(' · ') };
 }

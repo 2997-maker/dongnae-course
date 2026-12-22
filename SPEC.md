@@ -1,4 +1,6 @@
-# SPEC — 동네 AI 코스 & 허수 판독기 (`dongnae-course`)
+# SPEC — 나간김에 (`dongnae-course`)
+
+> **v3 개편 노트 (2026-12-22)**: 서비스명 → **「나간김에」**(부제: `나간 김에 다 끝내는 15분 도보 동네 코스`). 아래 본문의 `추천 근거 분류` 표현은 "추천 근거 분류"로, `근거 부족`는 `근거 부족`으로 읽는다. v3의 실제 구현 기준은 README의 "무엇을 하는가"이며, 핵심 변경은 (1) 정규화 앵커 리졸버(`lib/course/anchors.ts`), (2) 지역 범위 AI 검증 + 거리 가드, (3) 앵커 1곳 + 800m(소프트 1200m) 하이브리드 도보 엔진(AI 우선·카카오 보강, 좌표 없는 후보는 지도 코스 제외), (4) `이 동네 실시간` 보강과 1줄 안내, (5) 「오늘 뭐 하러 나가세요?」 목적 프리셋(`purpose=eat|culture|care|walk`)과 `services-beauty-hair`·`services-beauty-nails`·`services-fitness-gyms`·`services-fitness-yoga` 칩, (6) `카카오맵 길찾기` 링크, (7) 제주·세종·울산 선택기 노출, (8) 산책 칩 오매칭·미검증 공정성·429 안내 보강.
 
 > GenRank.com 개발 트랙 공모전 2027 출품작 · **제출용(프로덕션) 구현 명세**
 > 이 문서가 이 저장소의 단일 기준(single source of truth)이다.
@@ -10,7 +12,7 @@
 
 - **무엇**: 동네를 고르고 섹터별 취향 칩(상황·음식·취미·무드, 각 0~2개)을 고르면, **GenRank.com AI 6곳 지수**(지역별 질문 결과·인용 출처·4주 추세)와 **카카오 로컬/지도 실시간 데이터**를 결합해
   1. 지도 위에서 바로 걷는 **동네 코스(기본 3곳)** 를 자동 조합하고,
-  2. AI가 추천한 곳이 **진짜 여러 근거로 지지되는 곳인지, 아니면 소수 출처·단기 반짝 인용에 기댄 '허수'인지** 판독해 경고한다.
+  2. AI가 추천한 곳이 **진짜 여러 근거로 지지되는 곳인지, 아니면 소수 출처·단기 반짝 인용에 기댄 곳인지** 분류해 근거와 함께 보여준다.
 - **누구를 위해**: "AI한테 물어보면 나오는 동네 맛집·카페·취미 스팟이 정말 괜찮은지 모르겠다"는 사람. 데이트·혼밥·친구와·LP샵·빈티지샵·독립서점 같은 취향 단위로 오늘 갈 코스를 한 번에 얻는다.
 - **기본 지역**: 서울 강동구(`seoul-gangdong`) — **GenRank 84개 지역 전체 선택 가능**.
 - **원칙**: MVP·더미 데이터 금지. 화면의 모든 수치·이름·순위·출처는 **실제 GenRank v2 API / 카카오 로컬 API 응답에서만** 나온다. 확인할 수 없는 값(예: 카카오 로컬 API가 주지 않는 별점·리뷰 수)은 **만들어 표시하지 않는다.**
@@ -52,7 +54,7 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 .env.example  .gitignore  README.md  CLAUDE.md  AGENTS.md  SPEC.md
 ```
 
-- **확장성 요구**: 코스 조합(`lib/course/engine.ts`), 허수 판독(`lib/course/scoring.ts`), 지도(`lib/map/types.ts`의 `MapProvider`), 데이터 소스(`lib/genrank/*`, `lib/places/*`)를 서로 분리한다. 새 데이터 소스·새 칩·새 지도 제공자를 파일 추가만으로 붙일 수 있어야 한다.
+- **확장성 요구**: 코스 조합(`lib/course/engine.ts`), 추천 근거 분류(`lib/course/scoring.ts`), 지도(`lib/map/types.ts`의 `MapProvider`), 데이터 소스(`lib/genrank/*`, `lib/places/*`)를 서로 분리한다. 새 데이터 소스·새 칩·새 지도 제공자를 파일 추가만으로 붙일 수 있어야 한다.
 
 ---
 
@@ -100,7 +102,7 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 - 카카오 로컬 API(서버): `https://dapi.kakao.com/v2/local/search/keyword.json`, `category.json`, `coord2regioncode.json`, `address.json` 등. 헤더 `Authorization: KakaoAK $KAKAO_REST_API_KEY`. 응답 `documents[]`(id, place_name, category_name, category_group_code, phone, address_name, road_address_name, x(lng), y(lat), place_url, distance).
   - Grok/기타가 아니라 실제 응답 필드만 사용한다. 카카오 로컬 API는 **별점·리뷰 수를 제공하지 않는다 → UI에 별점·리뷰 수를 표시하지 않는다.** (프로토타입의 네이버/카카오 평점·블로그 수는 예시 목업이며 런타임으로 옮기지 않는다.)
 - 카카오맵 JS SDK(브라우저): `NEXT_PUBLIC_KAKAO_MAP_KEY`가 있으면 `https://dapi.kakao.com/v2/maps/sdk.js?appkey=...&autoload=false&libraries=services,clusterer`를 동적으로 로드해 `MapProvider`로 사용. SDK 로드 실패(도메인 미등록·네트워크·차단) 시 자동으로 OSM/SVG fallback으로 전환하고 지도를 쓸 수 있게 한다.
-- **카카오 디벨로퍼스 앱 현황(2026-12-21 기준, 키 값은 비밀)**: 앱 이름 `동네 AI 코스`(앱 ID `1704618`), 카카오맵 API 활성화(일간 무료 쿼터 포함), JavaScript SDK 허용 도메인에 `http://localhost:3000`, `http://127.0.0.1:3000` 등록됨. 키는 볼트에 `KAKAO_REST_API_KEY`(REST API 키)와 `KAKAO_JS_KEY`(JavaScript 키 → `NEXT_PUBLIC_KAKAO_MAP_KEY`로 주입)로 보관되어 있다. **값은 저장소·문서·로그 어디에도 쓰지 않는다.** 로컬 개발 시 `.env.local`에 주입해 검증하고, 배포 시에는 배포 도메인을 JavaScript SDK 허용 도메인에 추가해야 한다(README의 배포 체크리스트에 포함).
+- **카카오 디벨로퍼스 앱 현황(2026-12-21 기준, 키 값은 비밀)**: 앱 이름은 초기 등록명 그대로(앱 ID `1704618`), 카카오맵 API 활성화(일간 무료 쿼터 포함), JavaScript SDK 허용 도메인에 `http://localhost:3000`, `http://127.0.0.1:3000` 등록됨. 키는 볼트에 `KAKAO_REST_API_KEY`(REST API 키)와 `KAKAO_JS_KEY`(JavaScript 키 → `NEXT_PUBLIC_KAKAO_MAP_KEY`로 주입)로 보관되어 있다. **값은 저장소·문서·로그 어디에도 쓰지 않는다.** 로컬 개발 시 `.env.local`에 주입해 검증하고, 배포 시에는 배포 도메인을 JavaScript SDK 허용 도메인에 추가해야 한다(README의 배포 체크리스트에 포함).
 
 ### 2.4 제3자 데이터 표기·검증
 - 모든 표시 데이터는 실제 응답 기반. **하드코딩된 가짜 가게·가짜 순위·가짜 후기를 런타임 코드·컴포넌트에 넣지 않는다.** 테스트 픽스처는 `tests/fixtures/`에만 둔다.
@@ -146,11 +148,11 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
   - 주 CTA(코스 만들기 등): `--ink` 바탕 + 흰 글자, 호버 `--ink-hover`, 아이콘 포인트 `#93C5FD`.
   - 선택 칩: `--cobalt` 바탕 흰 글자(호버 `--cobalt-700`). 선택된 핀: 잉크 점 + 코발트 링. 경로선: 코발트.
   - AI 검증 뱃지·신뢰 바: `--emerald-50/100` 배경, `--emerald-border` 테두리, `--emerald-700/800` 글자, 아이콘 `--emerald`.
-  - 허수 주의: `--amber` 계열(핀 amber, 뱃지 `--amber-50`, 글자 `--amber-700`).
+  - 근거 부족: `--amber` 계열(핀 amber, 뱃지 `--amber-50`, 글자 `--amber-700`).
   - 포커스 링: `2px solid var(--cobalt)` + offset 2px. `:focus-visible` 필수.
 - **레이아웃**
   - **390px 모바일**: 전체 화면 지도 + 상단 플로팅 검색/지역 선택 + 가로 스크롤 칩 행 + **드래그 가능한 바텀시트**(핸들, 스냅: 접힘/중간/확대, `env(safe-area-inset-bottom)`). 터치 타깃 ≥ 44px.
-  - **1440px 데스크톱**: 전체 화면 지도 + **좌측 사이드 패널(약 400~420px)**(패널 헤더·지역 선택·요약·탭[코스/허수 주의]·스팟 리스트·푸터). 상세는 **우측 드로어**(또는 오버레이)로 열고 닫기·포커스 이동 지원.
+  - **1440px 데스크톱**: 전체 화면 지도 + **좌측 사이드 패널(약 400~420px)**(패널 헤더·지역 선택·요약·탭[코스/근거 부족]·스팟 리스트·푸터). 상세는 **우측 드로어**(또는 오버레이)로 열고 닫기·포커스 이동 지원.
   - 중간 폭(768~1024px)도 깨지지 않게.
 - **미감**: 전형적인 AI 대시보드 금지 — 보라색 그라데이션, 카드 그리드, 알약 버튼 남발, 설명 문단 나열 금지. 콘텐츠(지도·핀·코스)가 화면을 꽉 채우고 UI 크롬은 유리처럼 얇게. Pretendard Variable(폴백 시스템 한글 폰트). 숫자·라벨은 절제된 크기 위계, 여백은 촘촘하되 숨 쉬게.
 - **모션**: 짧고 절제(120~220ms). `prefers-reduced-motion` 존중.
@@ -187,17 +189,17 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
    - GenRank: 선택 지역의 관련 leaf(최대 2~3개 — 쿼터 보호)에 대해 `/questions/{leaf}--{regionSlug}/results?language=ko`를 서버에서 호출(캐시). 응답의 `entities`(순위 있는 브랜드/장소)와 `responses`의 모델별 언급·인용을 합쳐 `AiPlaceCandidate` 생성.
    - 카카오: 취미·무드·산책 후보 및 AI 후보의 **실존·좌표 확인**을 위해 서버에서 실시간 검색(`/api/places/search` 내부 호출 또는 `lib/places` 직접). AI 후보 이름 + 지역명으로 키워드 검색 → 이름 유사도(정규화 편집거리/부분일치)·카테고리 적합도로 최적 매칭(오매칭 방지). 매칭 실패 시 좌표 없이 "지도 미확인" 후보로 두되 코스 핀에는 표시하지 않거나 경고와 함께 별도 처리.
    - 카카오 호출은 **요청당 상한**(예: AI 후보 상위 10곳 검증 + 칩당 검색 1~2회)을 두고, 실패한 검색은 재시도 1회 후 건너뛴다(전체 실패로 만들지 않는다).
-2. **허수 판독 점수** (§4.4) 계산 → `trustScore`.
+2. **추천 근거 분류 점수** (§4.4) 계산 → `trustScore`.
 3. **선택 규칙**
    - 정거장 수: 기본 3곳(`상황` 칩에 따라 2~4곳: 혼자 → 2~3, 데이트/친구와 → 3~4).
    - 필수 슬롯: 선택한 음식 칩 1곳 이상(§4.2), 취미 칩 선택 시 해당 취미 1곳 이상, `산책하기 좋은` 선택 시 공원/산책로 1곳.
-   - 나머지 슬롯: `trustScore` 높은 순 + 카테고리 다양성(같은 카테고리 2곳 연속 금지) + 허수 주의(`trustScore < 50`)는 슬롯당 최대 1곳·후보가 부족할 때만.
+   - 나머지 슬롯: `trustScore` 높은 순 + 카테고리 다양성(같은 카테고리 2곳 연속 금지) + 근거 부족(`trustScore < 50`)는 슬롯당 최대 1곳·후보가 부족할 때만.
    - 동일 카카오 place id 중복 제거, 폐업/검색 불가 제외.
 4. **동선 정렬**: 출발 앵커(지역 대표 지하철역/중심 좌표 — 카카오 지역 검색으로 얻은 실시간 좌표 또는 첫 후보)에서 최근접 이웃 + 2-opt로 도보 이동 최소화. 이동 시간은 직선거리 × 1.25 우회계수 ÷ 75m/분(도보 약 4.5km/h)으로 **추정치**임을 표기. (카카오내비 길찾기 API는 사용하지 않는다.)
 5. **시드/재섞기**: 같은 입력·같은 시드는 같은 코스(결정론적). "다른 코스 보기"는 seed를 바꿔 재계산(가능하면 이미 본 조합 회피).
-6. **표시 요약**: `3곳 · 총 도보 14분(추정) · 평균 AI 신뢰도 88%` 형식. 각 스팟 카드에 반영된 규칙 뱃지("일식 선택 반영", "AI 4/6곳 추천 · 출처 5개 분산", "지도 실시간 검증", "허수 주의").
+6. **표시 요약**: `3곳 · 총 도보 14분(추정) · 평균 AI 신뢰도 88%` 형식. 각 스팟 카드에 반영된 규칙 뱃지("일식 선택 반영", "AI 4/6곳 추천 · 출처 5개 분산", "지도 실시간 검증", "근거 부족").
 
-### 4.4 허수 판독기 (`lib/course/scoring.ts`, 규칙 공개·결정론적)
+### 4.4 추천 근거 분류 (`lib/course/scoring.ts`, 규칙 공개·결정론적)
 목표: **리뷰/광고(또는 소수의 출처) 대비 실제 AI 인용·추세의 괴리**를 잡아내는 것. 모든 입력은 실제 API 응답에서 나온다.
 
 입력 신호(가능한 것만 사용, 없으면 `null`로 두고 가중치 재분배):
@@ -208,7 +210,7 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 - `kakaoMatch`: 카카오 실시간 검색 결과의 존재 여부·이름 유사도·카테고리 일치·거리.
 - `citationPages`: 같은 단일 페이지/단일 출처가 여러 후보에 반복 인용되는 정도(가능하면).
 
-점수(0~100, 높을수록 허수 의심) — 가중치는 `scoring.ts` 상수로 분리하고 테스트:
+점수(0~100, 높을수록 위험 점수) — 가중치는 `scoring.ts` 상수로 분리하고 테스트:
 
 | 신호 | 조건 | 가점 |
 | --- | --- | --- |
@@ -226,14 +228,14 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 `trustScore = 100 - min(100, riskScore)`.
 - `trustScore ≥ 75`: **검증** (emerald) — "AI N/M곳 추천 · 출처 K개 분산".
 - `50 ≤ trustScore < 75`: **보통** (neutral) — "AI N/M곳 추천 · 근거 보통".
-- `trustScore < 50`: **허수 주의** (amber) — "AI만 1곳 추천 · 단일 출처" 등 **이유 요약을 카드에 바로 표시**.
+- `trustScore < 50`: **근거 부족** (amber) — "AI만 1곳 추천 · 단일 출처" 등 **이유 요약을 카드에 바로 표시**.
 - **설명 가능성**: 드로어에서 각 감점 요인이 원자료와 함께 보여야 한다(예: "언급한 AI 표면: ChatGPT 1곳", "인용 도메인: blog.example.com 1개", "4주 중 1주만 언급", "카카오 지도에서 '○○○'로 확인됨/확인 안 됨").
-- 제품 표기: 허수 판독은 **휴리스틱**이며 사실 판정이 아님을 드로어 하단에 짧게 명시한다.
+- 제품 표기: 추천 근거 분류은 **휴리스틱**이며 사실 판정이 아님을 드로어 하단에 짧게 명시한다.
 
 ### 4.5 AI 6곳(표면) 비교 드로어
 - `responses[]`를 표면(모델)별로 매트릭스: 각 AI의 언급 여부·순위·인용 수 + 답변 발췌(`response_text` 일부, 안전하게 이스케이프) + 인용 출처 링크 목록(도메인/제목/URL).
 - 4주 셀(`cells_4w`) 시각화: 주별 언급·포함률(작은 spark/bar), 갱신 주(`from_week`~`to_week`).
-- 허수 경고 카드(위 점수)와 근거 목록, "이 장소가 AI에게 추천된 방식" 요약.
+- 근거 부족 카드(위 점수)와 근거 목록, "이 장소가 AI에게 추천된 방식" 요약.
 - 카카오 실시간 확인 결과: 지도 링크(`place_url`), 주소, 카테고리, 전화(있으면) — **실시간 응답**임을 표기. 별점·리뷰 수 같은 제공되지 않는 값은 표시 금지.
 - 취미 스팟(카카오만 있는 후보): "취미 섹터 · 지도 실시간 검증" 드로어로 GenRank 데이터가 없음을 명확히 표기(AI 매트릭스 대신 카카오 정보·거리·도보 동선).
 - 키보드 ESC/닫기, 모바일에서는 바텀시트형 드로어.
@@ -254,7 +256,7 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 - `GET /api/genrank/regions` → 84개 지역(+leaf 목록) 캐시 응답.
 - `GET /api/genrank/[...path]` → 화이트리스트 프록시(§2.2 경로만, `language=ko` 강제, GET만, slug 정규식 검증, 캐시·쿼터 가드). **임의 URL·경로를 열어주지 않는다.**
 - `GET /api/places/search?query=&region=&type=keyword|hobby...` → 카카오 로컬 실시간 호출 래퍼(`no-store`).
-- `GET /api/course?region=seoul-gangdong&situation=&food=&hobby=&mood=&seed=` → 코스 + 후보 + 허수 판독 + `attribution:"출처: GenRank.com"` + `updatedAt` + `warnings[]`(`no-store`).
+- `GET /api/course?region=seoul-gangdong&situation=&food=&hobby=&mood=&seed=` → 코스 + 후보 + 추천 근거 분류 + `attribution:"출처: GenRank.com"` + `updatedAt` + `warnings[]`(`no-store`).
 - 오류 형식: `{ error: { code: string, message: string, retryAfter?: number } }` + 적절한 HTTP 상태. 응답에 원비밀값·원요청 헤더 절대 포함 금지.
 
 ---
@@ -268,7 +270,7 @@ reference/  genrank_map_ui.html  genrank_tone_cobalt.html  README.md
 - [ ] `npx tsc --noEmit` 통과 (strict).
 - [ ] `npm test` 통과 — 최소 다음을 포함:
   - [ ] 코스 엔진: 칩 반영(음식 필수 포함·취미 필수·최대 2개 선택 규칙·2곳/3곳/4곳 상황 규칙), 중복 제거, 결정론적 seed, 도보 시간 추정.
-  - [ ] 허수 점수: 각 신호별 가점·경계값(≥75/50/>50)·입력 누락 시 재분배, 근거 설명 문자열.
+  - [ ] 위험 점수: 각 신호별 가점·경계값(≥75/50/>50)·입력 누락 시 재분배, 근거 설명 문자열.
   - [ ] GenRank 슬러그 빌더(`${leaf}--${region}`)·경로 화이트리스트(허용/거부 케이스)·쿼터/Retry-After 처리·304/ETag 캐시(모킹).
   - [ ] 카카오 로컬 래퍼: 응답 파싱, `no-store` 헤더, 이름 매칭 로직(오매칭 거부 케이스), 응답을 캐시에 남기지 않음.
   - [ ] API Route: 키 미설정 시 명확한 오류, 비밀값이 응답/로그에 나오지 않음(문자열 검사), 잘못된 쿼리 검증.

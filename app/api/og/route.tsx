@@ -42,7 +42,7 @@ export async function GET(request: Request): Promise<Response> {
   const region = raw && raw.length <= 40 && isValidRegionSlug(raw) ? snapshotRegion(raw) : undefined;
   const fonts = await loadFonts();
   const family = fonts.length ? 'Pretendard' : 'sans-serif';
-  const heading = region ? `${region.short} 동네 AI 코스` : '동네 AI 코스 · 허수 판독기';
+  const heading = region ? `${region.short} 나간김에` : '나간김에 · 15분 도보 동네 코스';
 
   return new ImageResponse(
     (
@@ -74,9 +74,9 @@ export async function GET(request: Request): Promise<Response> {
                 fontWeight: 700,
               }}
             >
-              동
+              나
             </div>
-            <div style={{ fontSize: 30, fontWeight: 700, color: INK, letterSpacing: -1 }}>동네 AI 코스 · 허수 판독기</div>
+            <div style={{ fontSize: 30, fontWeight: 700, color: INK, letterSpacing: -1 }}>나간김에 · 15분 도보 동네 코스</div>
           </div>
           <div style={{ fontSize: 22, fontWeight: 700, color: COBALT }}>GenRank.com AI 지수</div>
         </div>
@@ -84,8 +84,8 @@ export async function GET(request: Request): Promise<Response> {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ fontSize: 28, fontWeight: 700, color: COBALT }}>{heading}</div>
           <div style={{ display: 'flex', flexDirection: 'column', fontSize: 66, fontWeight: 700, color: INK, lineHeight: 1.18, letterSpacing: -2 }}>
-            <div>AI 6곳 추천에서 허수를 걸러</div>
-            <div>걷기 좋은 동네 코스를 짜드려요</div>
+            <div>나간 김에 다 끝내는</div>
+            <div>15분 도보 동네 코스</div>
           </div>
         </div>
 

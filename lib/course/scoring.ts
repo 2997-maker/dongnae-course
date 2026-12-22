@@ -97,6 +97,10 @@ export function scoreTrust(input: TrustInput): TrustResult {
     ].filter(Boolean);
     signal('map', points, kakaoMatched ? '지도 불일치' : '지도 미확인',
       kakaoMatched ? [matched, ...differences].join(' · ') : '카카오 지도에서 확인 안 됨', matched);
+  } else {
+    // Unverified (not attempted because of the request budget) is neither a bonus nor a penalty:
+    // the map weight stays in the denominator so an unverified place never scores higher by omission.
+    maxAvailable += SIGNAL_WEIGHTS.map;
   }
   if (rankSpread !== null) {
     signal('volatility', rankSpread >= 4 ? 10 : 0, '순위 변동 큼', '4주간 순위 편차 ' + rankSpread.toFixed(1));
@@ -116,8 +120,9 @@ export function scoreTrust(input: TrustInput): TrustResult {
     : verdict === 'hype' ? distinctDomains === 1 ? '단일 출처' : strongest?.label ?? '근거 부족'
       : verdict === 'verified' ? '근거 확인' : '근거 보통';
 
+  const mapStatus = kakaoMatched === null ? 'unverified' as const : kakaoMatched ? 'verified' as const : 'not_found' as const;
   return {
-    trustScore, riskScore, verdict, tier, tierLabel: TIER_LABELS[tier], reasons, positives, summary: evidence + summary,
-    disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
+    trustScore, riskScore, verdict, tier, tierLabel: TIER_LABELS[tier], mapStatus, reasons, positives, summary: evidence + summary,
+    disclaimer: '추천 근거 분류는 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
   };
 }

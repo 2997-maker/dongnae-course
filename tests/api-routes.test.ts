@@ -29,6 +29,9 @@ function stubCourseFetch() {
       if (url.includes('places-cafes--seoul-gangnam/results')) return jsonResponse(makeQuestionResult('places-cafes', 'seoul-gangnam', []));
       if (url.includes('services-beauty-spa--seoul-gangnam/results')) return jsonResponse(spaQuestion());
       if (url.includes('services-events-florists--seoul-gangnam/results')) return jsonResponse(floristQuestion());
+      if (url.includes('services-beauty-hair--seoul-gangdong/results')) return jsonResponse(makeQuestionResult('services-beauty-hair', 'seoul-gangdong', [
+        { id: 'e-hair', name: '헤어 하나', mentions: { 0: 1, 3: 1 }, citations: { 0: [{ url: 'https://map.example.com/h', domain: 'map.example.com', title: 'map.example.com', type: 'directory' }] } },
+      ], '강동 헤어 추천해 줘'));
       return jsonResponse({ error: 'not found' }, { status: 404 });
     }
     if (url.startsWith('https://dapi.kakao.com')) return jsonResponse(kakaoResponse(KAKAO_DOCS));
@@ -287,9 +290,20 @@ describe('API routes', () => {
         .map(([input]) => String(input))
         .filter((url) => url.startsWith('https://dapi.kakao.com'))
         .map((url) => new URL(url).searchParams.get('query') ?? '');
-      expect(kakaoQueries).toContain('강동구 천호');
+      // Normalized anchor resolution: parent-scoped office, then the neighborhood subway station.
+      expect(kakaoQueries).toContain('서울특별시 강동구청');
+      expect(kakaoQueries).toContain('서울특별시 강동구 천호역');
       expect(kakaoQueries).toContain('천호 일식');
-      expect(kakaoQueries).not.toContain('강동구청');
+      // AI verification is region-scoped (`{parent} {region}`), never the subarea string alone.
+      expect(kakaoQueries.some((query) => query.endsWith(' 서울특별시 강동구'))).toBe(true);
+      // Transparent local supplement note + honest `이 동네 실시간` badges.
+      expect(body.localNote).toContain('강동구 AI 추천은 상권에 집중돼 있어 천호 반경 내 지도 실시간 장소를 함께 묶었어요');
+      const local = body.candidates.filter((spot: { localRealtime?: boolean }) => spot.localRealtime);
+      expect(local.length).toBeGreaterThan(0);
+      expect(local[0].source).toBe('kakao');
+      expect(local[0].badges).toContain('이 동네 실시간');
+      // Kakao realtime data stays no-store only.
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
 
       const invalid = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong&subarea=' + encodeURIComponent('없는동')));
       expect(invalid.status).toBe(200);
@@ -346,7 +360,58 @@ describe('API routes', () => {
       expect(body.warnings.some((w: { code: string }) => w.code === 'KAKAO_NOT_CONFIGURED')).toBe(true);
       expect(body.stops.length).toBeGreaterThan(0);
       expect(body.stops.every((s: { kakao: unknown }) => s.kakao === null)).toBe(true);
-      expect(body.candidates.some((s: { badges: string[] }) => s.badges.includes('지도 미확인'))).toBe(true);
+      expect(body.candidates.some((s: { badges: string[] }) => s.badges.includes('지도 미검증'))).toBe(true);
+    });
+    it('supports the purpose preset flow (purpose=care) with GenRank services-* leaves and Kakao outing chips', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
+      const fetchMock = stubCourseFetch();
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong&purpose=care'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.purpose).toBe('care');
+      expect(body.appliedRules).toContain('오늘 뭐 하러 — 꾸미기·볼일');
+      expect(body.aiLeaves.map((leaf: { leaf: string }) => leaf.leaf)).toContain('services-beauty-hair');
+      const hair = body.candidates.find((s: { name: string }) => s.name === '헤어 하나');
+      expect(hair).toBeDefined();
+      expect(hair.chips).toContain('hair');
+      expect(hair.kakao.id).toBe('k-hair');
+      expect(body.stops.some((s: { name: string }) => s.name === '헤어 하나')).toBe(true);
+      const kakaoQueries = fetchMock.mock.calls
+        .map(([input]) => String(input))
+        .filter((url) => url.startsWith('https://dapi.kakao.com'))
+        .map((url) => new URL(url).searchParams.get('query') ?? '');
+      expect(kakaoQueries).toContain('강동구 헤어');
+
+      // hobby=hair directly (without the purpose preset) works too.
+      const direct = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong&hobby=hair'));
+      expect(direct.status).toBe(200);
+      const directBody = await direct.json();
+      expect(directBody.appliedRules).toContain('헤어 선택 반영');
+      expect(directBody.candidates.some((s: { name: string }) => s.name === '헤어 하나')).toBe(true);
+    });
+
+    it('shows a calm honest notice when GenRank is rate-limited (GENRANK_SKIPPED) instead of failing silently', async () => {
+      process.env.GENRANK_API_KEY = GENRANK_KEY;
+      process.env.KAKAO_REST_API_KEY = KAKAO_KEY;
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/regions')) return jsonResponse(REGIONS_RESPONSE);
+        if (url.includes('/runs')) return jsonResponse(RUNS_RESPONSE);
+        if (url.includes('genrank.com')) return jsonResponse({ code: 'RATE_LIMITED' }, { status: 429, headers: { 'Retry-After': '20' } });
+        if (url.startsWith('https://dapi.kakao.com')) return jsonResponse(kakaoResponse(KAKAO_DOCS));
+        throw new Error('unexpected fetch: ' + url);
+      }));
+      const response = await courseGET(new Request('http://localhost/api/course?region=seoul-gangdong'));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      const notice = body.warnings.find((w: { code: string }) => w.code === 'GENRANK_SKIPPED');
+      expect(notice).toBeDefined();
+      expect(notice.message).toContain('AI 지수를 잠시 불러오지 못했어요');
+      expect(notice.message).toContain('카카오 지도 실시간 장소')
+      expect(notice.message).toContain('20초 후');
+      // The course still fills with the local Kakao realtime supplement instead of collapsing to 5 cafeteria-only spots.
+      expect(body.stops.length).toBeGreaterThanOrEqual(2);
     });
   });
 });

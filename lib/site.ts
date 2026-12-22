@@ -1,7 +1,7 @@
-export const SITE_NAME = '동네 AI 코스 · 허수 판독기';
+export const SITE_NAME = '나간김에';
 export const SITE_DESCRIPTION =
-  'GenRank.com AI 6곳 지수와 카카오 지도 실시간 정보로 동네 코스를 짜고, AI 추천이 허수인지 판독합니다.';
-export const SITE_TAGLINE = 'AI 6곳 추천에서 허수를 걸러 걷기 좋은 동네 코스를 짜드려요';
+  '나간 김에 다 끝내는 15분 도보 동네 코스 — GenRank.com AI 추천과 카카오 지도 실시간 정보로 밥·볼일·관리·취미를 한 번에.';
+export const SITE_TAGLINE = '나간 김에 다 끝내는 15분 도보 동네 코스';
 
 /** Public origin for canonical URLs, Open Graph images, robots.txt and sitemap.xml. */
 export function getSiteUrl(): string {

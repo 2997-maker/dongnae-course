@@ -6,7 +6,8 @@ export type ChipDataSource = 'genrank' | 'kakao';
 export type ChipDef = {
   id: string; sector: SectorKey; label: string; kind: 'food' | 'hobby' | 'rule';
   dataSource?: ChipDataSource;
-  genrankLeaves?: string[]; matchCategories: string[]; kakaoQueries?: string[]; kakaoCategoryCode?: string;
+  genrankLeaves?: string[]; matchCategories: string[]; excludeCategories?: string[];
+  kakaoQueries?: string[]; kakaoCategoryCode?: string;
 };
 
 const rule = (sector: 'situation' | 'mood', id: string, label: string): ChipDef =>
@@ -62,12 +63,15 @@ export const SECTORS: { key: SectorKey; label: string; hint: string; chips: Chip
     ],
   },
   {
-    key: 'hobby', label: '취미', hint: '들르고 싶은 장소를 골라요',
+    key: 'hobby', label: '취미·볼일', hint: '들르고 싶은 장소를 골라요',
     chips: [
       hobby('study', '스터디카페', ['places-study-cafes'], ['스터디카페'], ['스터디카페', '스터디룸', '스터디']),
       hobby('photo', '사진관', ['services-events-photography'], ['사진관'], ['사진관', '셀프사진관', '사진 스튜디오', '스튜디오', '필름']),
       hobby('flower', '꽃집', ['services-events-florists'], ['꽃집'], ['꽃집', '플라워', '화원']),
       hobby('spa', '스파·마사지', ['services-beauty-spa'], ['마사지 스파'], ['마사지', '스파', '테라피', '스웨디시', '아로마', '안마']),
+      hobby('hair', '헤어', ['services-beauty-hair'], ['헤어', '미용실'], ['헤어', '미용실', '이발', '바버', '커트', '펌']),
+      hobby('nail', '네일', ['services-beauty-nails'], ['네일'], ['네일', '네일아트']),
+      hobby('fitness', '헬스·요가', ['services-fitness-gyms', 'services-fitness-yoga'], ['헬스', '요가'], ['헬스', '피트니스', '요가', '필라테스']),
       hobby('camping', '캠핑장', ['places-campsites'], ['캠핑장'], ['캠핑', '야영장', '글램핑', '카라반']),
       hobby('golf', '골프', ['places-golf-courses'], ['골프장'], ['골프', '스크린골프', '골프연습장']),
       hobby('lp', 'LP·음반샵', undefined, ['LP 음반샵', '바이닐'], ['음반', 'LP', '바이닐', '레코드']),
@@ -82,10 +86,55 @@ export const SECTORS: { key: SectorKey; label: string; hint: string; chips: Chip
     chips: [
       rule('mood', 'quiet', '조용한'), rule('mood', 'retro', '레트로'), rule('mood', 'hip', '힙한'),
       { ...rule('mood', 'walk', '산책하기 좋은'), kakaoQueries: ['{region} 공원 산책로'], kakaoCategoryCode: 'AT4',
-        matchCategories: ['공원', '산책', '수변', '둘레길', '광장', '유원지'] },
+        // '광장' must never match: a bbq restaurant called '…광장바베큐' is not a park. Food/drink categories are excluded.
+        matchCategories: ['공원', '산책로', '둘레길', '수변', '숲', '하천', '관광명소'],
+        excludeCategories: ['음식점', '카페', '술집', '바베큐', '식당'] },
     ],
   },
 ];
+
+/** Outing purpose presets — 「오늘 뭐 하러 나가세요?」 (1-tap, hybrid GenRank places-* + services-* + curated Kakao hobbies). */
+export type PurposeId = 'eat' | 'culture' | 'care' | 'walk';
+export type PurposeDef = {
+  id: PurposeId; label: string; hint: string;
+  /** Soft taste chips — candidates matching these rank first (and become the main anchor stop). */
+  chips: string[];
+  /** Composition rules the purpose insists on (e.g. 바람 쐬기 always includes a park). */
+  requiredChips: string[];
+  /** GenRank leaves fetched for this purpose (validated against the region's leaves, capped at 4 upstream fetches). */
+  leaves: string[];
+  /** Chips whose Kakao realtime queries are run around the anchor for this purpose. */
+  kakaoChipIds: string[];
+};
+
+export const PURPOSES: PurposeDef[] = [
+  {
+    id: 'eat', label: '먹고 쉬기', hint: '밥이랑 카페 한 번에',
+    chips: ['korean', 'chinese', 'japanese', 'pasta', 'brunch', 'cafe', 'bunsik', 'grill'],
+    requiredChips: [], leaves: ['places-dining', 'places-cafes'], kakaoChipIds: [],
+  },
+  {
+    id: 'culture', label: '취향·문화', hint: 'LP·서점·빈티지·전시·스터디',
+    chips: ['lp', 'bookstore', 'vintage', 'exhibition', 'study'],
+    requiredChips: [], leaves: ['places-study-cafes'], kakaoChipIds: ['bookstore', 'lp', 'exhibition'],
+  },
+  {
+    id: 'care', label: '꾸미기·볼일', hint: '헤어·네일·스파·꽃집·사진관·헬스·요가',
+    chips: ['hair', 'nail', 'spa', 'flower', 'photo', 'fitness'],
+    requiredChips: [],
+    leaves: ['services-beauty-hair', 'services-beauty-nails', 'services-beauty-spa', 'services-fitness-gyms',
+      'services-fitness-yoga', 'services-events-florists', 'services-events-photography'],
+    kakaoChipIds: ['hair', 'nail', 'spa'],
+  },
+  {
+    id: 'walk', label: '바람 쐬기', hint: '공원 산책 · 캠핑 · 사진 · 카페',
+    chips: ['walk', 'camping', 'photo', 'cafe'],
+    requiredChips: ['walk'], leaves: ['places-cafes', 'places-campsites'], kakaoChipIds: ['walk', 'camping'],
+  },
+];
+
+export const getPurpose = (id: string | null | undefined): PurposeDef | undefined =>
+  PURPOSES.find((purpose) => purpose.id === id);
 
 export const MOOD_PREFERENCES: Record<string, string[]> = {
   quiet: ['bookstore', 'study', 'cafe'], retro: ['vintage', 'lp', 'bookstore'], hip: ['vintage', 'lp', 'exhibition', 'photo'],
@@ -95,6 +144,13 @@ export const MAX_PER_SECTOR = 2;
 export const chipsForSector = (sector: SectorKey) => SECTORS.find(({ key }) => key === sector)?.chips ?? [];
 export const getChip = (id: string) => SECTORS.flatMap(({ chips }) => chips).find((chip) => chip.id === id);
 export const isExhibitionHobby = (id: string) => id === 'exhibition';
+
+/** True when `text` matches one of the chip's keywords and none of its exclusions (e.g. walk excludes restaurants). */
+export function chipMatchesText(chip: Pick<ChipDef, 'matchCategories' | 'excludeCategories'>, text: string): boolean {
+  const haystack = text.toLowerCase();
+  if (!chip.matchCategories.some((keyword) => haystack.includes(keyword.toLowerCase()))) return false;
+  return !(chip.excludeCategories ?? []).some((keyword) => haystack.includes(keyword.toLowerCase()));
+}
 
 export function parseChipParam(value: string | undefined, sector: SectorKey): string[] {
   const allowed = new Set(chipsForSector(sector).map(({ id }) => id));

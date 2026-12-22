@@ -50,6 +50,10 @@ export function buildRegionGroups(regions: Region[]): Group[] {
     else orphan.children.push(region);
   }
   for (const group of [...groups, orphan]) group.children.sort(compareRegionName);
+  // Sidos with no sigungu children (제주특별자치도, 세종특별자치시, 울산광역시) are selectable themselves.
+  for (const group of groups) {
+    if (group.sido.slug !== 'other' && group.children.length === 0) group.children.push(group.sido);
+  }
   if (orphan.children.length) groups.push(orphan);
   return groups.filter((group) => group.children.length > 0 || group.sido.slug !== 'other');
 }

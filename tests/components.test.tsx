@@ -9,6 +9,7 @@ import CoursePanel from '@/components/CoursePanel';
 import RegionPicker, { buildRegionGroups } from '@/components/RegionPicker';
 import SubareaChips from '@/components/SubareaChips';
 import SummaryTabs from '@/components/SummaryTabs';
+import PurposeBar from '@/components/PurposeBar';
 import { SetupNotice } from '@/components/States';
 import { buildCourseView, limitedSpots, type CourseTab } from '@/lib/course/view';
 import type { ChipsState, CourseResponse, Region, Spot, TrustResult } from '@/lib/types';
@@ -63,7 +64,7 @@ const courseLegs = [{ fromId: 'anchor', toId: 'e-alpha', meters: 300, minutes: 5
 
 const course: CourseResponse = {
   region: { slug: 'seoul-gangdong', name: '강동구', parentName: '서울특별시', hasLeaves: true },
-  subarea: null,
+  subarea: null, purpose: null, localNote: null,
   chips: { situation: [], food: [], hobby: [], mood: [] }, seed: 0,
   generatedAt: '2026-12-21T11:00:00.000Z', updatedAt: '2026-12-19T20:09:05.000+00:00', weekStart: '2026-12-20',
   attribution: '출처: GenRank.com',
@@ -122,7 +123,7 @@ describe('FilterChips', () => {
     for (const label of ['한식', '중식', '일식', '양식·파스타', '브런치', '카페·디저트', '분식', '고기·구이']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    for (const label of ['스터디카페', '사진관', '꽃집', '스파·마사지', '캠핑장', '골프', 'LP·음반샵', '독립서점', '빈티지·편집샵', '전시']) {
+    for (const label of ['스터디카페', '사진관', '꽃집', '스파·마사지', '헤어', '네일', '헬스·요가', '캠핑장', '골프', 'LP·음반샵', '독립서점', '빈티지·편집샵', '전시']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole('button', { name: '한식' })).toHaveAttribute('data-source', 'genrank');
@@ -248,7 +249,7 @@ function renderPanel(overrides: Partial<PanelProps> & { customIds?: string[] } =
   const { customIds = [], ...rest } = overrides;
   const base: PanelProps = {
     regions: [], region: 'seoul-gangdong', onRegion: () => {}, subareas: [], subarea: null, onSubarea: () => {},
-    chips: EMPTY, onToggleChip: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, view: null,
+    chips: EMPTY, onToggleChip: () => {}, purpose: null, onPurpose: () => {}, onReshuffle: () => {}, busy: false, health: null, course: null, view: null,
     status: 'loading', showSkeleton: false, error: null, onRetry: () => {}, tab: 'plans' as CourseTab, onTab: () => {},
     limited: [], selectedId: null, onSelectSpot: () => {}, onClearChips: () => {}, onPlanIndex: () => {},
     onToggleCustom: () => {}, onClearCustom: () => {}, onConsensus: () => {},
@@ -273,7 +274,8 @@ describe('CoursePanel states', () => {
 
   it('shows the one-line service tagline and a linked GenRank source with the measurement week', () => {
     renderPanel({ status: 'ready', course });
-    expect(screen.getByText('AI 6곳 추천에서 허수를 걸러 걷기 좋은 동네 코스를 짜드려요')).toBeInTheDocument();
+    expect(screen.getByText('나간 김에 다 끝내는 15분 도보 동네 코스')).toBeInTheDocument();
+    expect(screen.getByText('나간김에')).toBeInTheDocument();
     const sourceLink = screen.getByRole('link', { name: '출처: GenRank.com' });
     expect(sourceLink).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangdong');
     expect(sourceLink).toHaveAttribute('target', '_blank');
@@ -344,7 +346,7 @@ describe('CoursePanel states', () => {
     const onToggleChip = vi.fn();
     renderPanel({ status: 'ready', course, onToggleChip });
     expect(screen.queryByRole('button', { name: '일식' })).not.toBeInTheDocument();
-    const bar = screen.getByRole('button', { name: /취향/ });
+    const bar = screen.getByRole('button', { name: /^취향(?!·)/ });
     expect(bar).toHaveAttribute('aria-expanded', 'false');
     expect(bar.textContent).toContain('전체');
     await userEvent.click(bar);
@@ -355,7 +357,7 @@ describe('CoursePanel states', () => {
 
   it('lists selected chips in the collapsed summary bar', () => {
     renderPanel({ status: 'ready', course, chips: { ...EMPTY, food: ['japanese'] } });
-    const bar = screen.getByRole('button', { name: /취향/ });
+    const bar = screen.getByRole('button', { name: /^취향(?!·)/ });
     expect(bar.textContent).toContain('일식');
     expect(screen.queryByRole('button', { name: '카페·디저트' })).not.toBeInTheDocument();
   });
@@ -365,6 +367,19 @@ describe('CoursePanel states', () => {
     await userEvent.click(screen.getByRole('button', { name: '안내 보기' }));
     expect(screen.getByRole('note')).toHaveTextContent(/직선거리/);
     expect(screen.getByRole('note')).toHaveTextContent(/휴리스틱/);
+  });
+
+  it('renders the 카카오맵 길찾기 external link on located stops and the local realtime note', () => {
+    renderPanel({
+      status: 'ready',
+      course: { ...course, localNote: '광진구 AI 추천은 상권에 집중돼 있어 군자 반경 내 지도 실시간 장소를 함께 묶었어요' },
+    });
+    const links = screen.getAllByRole('link', { name: /카카오맵 길찾기/ });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links[0]).toHaveAttribute('href', 'https://map.kakao.com/link/to/%EC%B9%B4%ED%8E%98%20%EC%95%8C%ED%8C%8C,37.536,127.126');
+    expect(links[0]).toHaveAttribute('target', '_blank');
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText(/군자 반경 내 지도 실시간 장소를 함께 묶었어요/)).toBeInTheDocument();
   });
 
   it('renders a skeleton while loading (after the 300ms delay)', () => {
@@ -461,6 +476,45 @@ describe('RegionPicker ordering', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: '지역 검색' }), '성수');
     expect(container.querySelectorAll('.hood-item')).toHaveLength(1);
     expect(container.querySelector('.hood-item .hi-main b')?.textContent).toBe('성동구');
+  });
+});
+
+describe('RegionPicker childless sidos (G10)', () => {
+  it('exposes 제주특별자치도 · 세종특별자치시 · 울산광역시 as selectable regions in the picker and search', async () => {
+    const withSidos: Region[] = [
+      ...REGION_FIXTURE,
+      { id: 'jeju', slug: 'jeju', level: 'sido', parent_id: null, name_ko: '제주특별자치도', name_en: null, aliases: ['제주', '제주시'], leaves: [] },
+      { id: 'sejong', slug: 'sejong', level: 'sido', parent_id: null, name_ko: '세종특별자치시', name_en: null, aliases: ['세종'], leaves: [] },
+      { id: 'ulsan', slug: 'ulsan', level: 'sido', parent_id: null, name_ko: '울산광역시', name_en: null, aliases: ['울산'], leaves: [] },
+    ];
+    const groups = buildRegionGroups(withSidos);
+    expect(groups.find((group) => group.label === '제주특별자치도')?.children.map((region) => region.slug)).toEqual(['jeju']);
+    expect(groups.find((group) => group.label === '세종특별자치시')?.children.map((region) => region.slug)).toEqual(['sejong']);
+    expect(groups.find((group) => group.label === '울산광역시')?.children.map((region) => region.slug)).toEqual(['ulsan']);
+    const { container } = render(<RegionPicker regions={withSidos} value="seoul-seongdong" onChange={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: /지역 선택/ }));
+    const labels = [...container.querySelectorAll('.hood-item .hi-main b')].map((node) => node.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['제주특별자치도', '세종특별자치시', '울산광역시']));
+    await userEvent.type(screen.getByRole('searchbox', { name: '지역 검색' }), '제주');
+    expect(container.querySelectorAll('.hood-item')).toHaveLength(1);
+    expect(container.querySelector('.hood-item .hi-main b')?.textContent).toBe('제주특별자치도');
+  });
+});
+
+describe('PurposeBar (「오늘 뭐 하러 나가세요?」)', () => {
+  it('renders the four 1-tap presets and toggles the active purpose', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<PurposeBar value={null} onChange={onChange} />);
+    expect(screen.getByText('오늘 뭐 하러 나가세요?')).toBeInTheDocument();
+    for (const label of ['먹고 쉬기', '취향·문화', '꾸미기·볼일', '바람 쐬기']) {
+      expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false');
+    }
+    await userEvent.click(screen.getByRole('button', { name: '꾸미기·볼일' }));
+    expect(onChange).toHaveBeenCalledWith('care');
+    rerender(<PurposeBar value="care" onChange={onChange} />);
+    expect(screen.getByRole('button', { name: '꾸미기·볼일' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: '꾸미기·볼일' }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 });
 

@@ -34,6 +34,15 @@ describe('subareasOf (alias-derived sub-area chips)', () => {
       .toEqual(['마곡', '화곡', '발산', '등촌']);
   });
 
+  it('deduplicates redundant prefix aliases (건대 vs 건대입구, 가산 vs 가산디지털단지, 일산 vs 일산동구)', () => {
+    expect(subareasOf({ name_ko: '광진구', aliases: ['건대', '광진구', '건대입구', '구의', '자양', '군자'] }))
+      .toEqual(['건대', '구의', '자양', '군자']);
+    expect(subareasOf({ name_ko: '금천구', aliases: ['가산', '가산디지털단지', '독산', '시흥동'] }))
+      .toEqual(['가산', '독산', '시흥동']);
+    expect(subareasOf({ name_ko: '고양시', aliases: ['일산', '일산동구', '일산서구', '고양', '화정', '행신'] }))
+      .toEqual(['일산', '화정', '행신']);
+  });
+
   it('returns an empty list for sido entries with no real aliases', () => {
     expect(subareasOf({ name_ko: '서울특별시', aliases: ['서울'] })).toEqual([]);
     expect(subareasOf({ name_ko: '부산광역시', aliases: ['부산'] })).toEqual([]);

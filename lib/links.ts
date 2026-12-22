@@ -20,3 +20,9 @@ export function genrankLeafRegionUrl(
 export function genrankEntityUrl(entityId: string): string {
   return `${GENRANK_WEB_BASE}/ko-kr/e/${encodeURIComponent(entityId)}`;
 }
+
+/** Kakao Map walking/route link to a located stop: `https://map.kakao.com/link/to/{encodedName},{lat},{lng}`. */
+export function kakaoRouteUrl(name: string, lat: number | null | undefined, lng: number | null | undefined): string | null {
+  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`;
+}

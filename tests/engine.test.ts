@@ -3,14 +3,14 @@ import { buildCourse, buildCoursePlans, type Candidate } from '@/lib/course/engi
 import { bestRoute, haversineMeters, walkingMinutes } from '@/lib/course/geo';
 import { TIER_LABELS } from '@/lib/course/scoring';
 import { parseChipParam, SECTORS } from '@/lib/course/sectors';
-import type { ChipsState, TrustResult, TrustTier } from '@/lib/types';
+import type { ChipsState, MapStatus, TrustResult, TrustTier } from '@/lib/types';
 
-const trust = (score: number, summary = 'AI 4/6곳 추천 · 출처 3개 분산', tier?: TrustTier): TrustResult => {
+const trust = (score: number, summary = 'AI 4/6곳 추천 · 출처 3개 분산', tier?: TrustTier, mapStatus: MapStatus = 'verified'): TrustResult => {
   const resolved: TrustTier = tier ?? (score >= 75 ? 'common' : score >= 50 ? 'hidden' : 'limited');
   return {
     trustScore: score, riskScore: 100 - score, verdict: score >= 75 ? 'verified' : score >= 50 ? 'neutral' : 'hype',
-    tier: resolved, tierLabel: TIER_LABELS[resolved],
-    reasons: [], positives: [], summary, disclaimer: '허수 판독은 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
+    tier: resolved, tierLabel: TIER_LABELS[resolved], mapStatus,
+    reasons: [], positives: [], summary, disclaimer: '추천 근거 분류는 공개 규칙 기반 휴리스틱이며 사실 판정이 아닙니다.',
   };
 };
 
@@ -21,6 +21,8 @@ const candidate = (input: Partial<Candidate> & Pick<Candidate, 'id' | 'name' | '
 const noChips = (over: Partial<ChipsState> = {}): ChipsState => ({ situation: [], food: [], hobby: [], mood: [], ...over });
 const region = { slug: 'seoul-gangdong', name: '강동구' };
 const anchor = { name: '강동구청', lat: 37.53, lng: 127.1235 };
+/** ~1 degree latitude = 111,320 m — helper for exact walking-radius tests around the anchor. */
+const north = (meters: number) => ({ lat: anchor.lat + meters / 111_320, lng: anchor.lng });
 
 const POOL: Candidate[] = [
   candidate({ id: 'sushi', name: '스시 하나', category: '일식 > 초밥', chips: ['japanese'], trust: trust(92) }),
@@ -79,14 +81,18 @@ describe('buildCourse engine', () => {
     expect(parseChipParam('solo,date', 'situation')).toEqual(['solo', 'date']);
   });
 
-  it('exposes the expanded taste chips with GenRank leaves and Kakao-only data sources', () => {
+  it('exposes the expanded taste chips including 헤어·네일·헬스·요가 with their GenRank leaves', () => {
     const food = SECTORS.find((sector) => sector.key === 'food')!.chips;
     const hobby = SECTORS.find((sector) => sector.key === 'hobby')!.chips;
     expect(food.map((chip) => chip.id)).toEqual(['korean', 'chinese', 'japanese', 'pasta', 'brunch', 'cafe', 'bunsik', 'grill']);
-    expect(hobby.map((chip) => chip.id)).toEqual(['study', 'photo', 'flower', 'spa', 'camping', 'golf', 'lp', 'bookstore', 'vintage', 'exhibition']);
+    expect(hobby.map((chip) => chip.id)).toEqual([
+      'study', 'photo', 'flower', 'spa', 'hair', 'nail', 'fitness', 'camping', 'golf', 'lp', 'bookstore', 'vintage', 'exhibition',
+    ]);
     expect(food.find((chip) => chip.id === 'korean')).toMatchObject({ dataSource: 'genrank', genrankLeaves: ['places-dining-korean', 'places-dining'] });
     expect(food.find((chip) => chip.id === 'bunsik')).toMatchObject({ dataSource: 'kakao' });
-    expect(hobby.find((chip) => chip.id === 'spa')).toMatchObject({ dataSource: 'genrank', genrankLeaves: ['services-beauty-spa'] });
+    expect(hobby.find((chip) => chip.id === 'hair')).toMatchObject({ label: '헤어', dataSource: 'genrank', genrankLeaves: ['services-beauty-hair'] });
+    expect(hobby.find((chip) => chip.id === 'nail')).toMatchObject({ label: '네일', genrankLeaves: ['services-beauty-nails'] });
+    expect(hobby.find((chip) => chip.id === 'fitness')).toMatchObject({ label: '헬스·요가', genrankLeaves: ['services-fitness-gyms', 'services-fitness-yoga'] });
     expect(hobby.find((chip) => chip.id === 'lp')).toMatchObject({ dataSource: 'kakao' });
     expect(hobby.find((chip) => chip.id === 'lp')?.genrankLeaves).toBeUndefined();
   });
@@ -179,20 +185,98 @@ describe('buildCourse engine', () => {
     expect(empty.avgTrust).toBeNull();
     expect(empty.totalWalkingMin).toBe(0);
   });
+});
 
-  it('softly prefers candidates near the active sub-area proximity without dropping far ones', () => {
-    const far = { lat: 37.56, lng: 127.05 }; // ~1.8km from 성수-ish center
-    const near = { lat: 37.544, lng: 127.056 }; // 성수 center
+describe('v3 hybrid walking-radius engine', () => {
+  it('picks one main anchor stop near the area anchor and fills within 800m — AI spots first, Kakao only to fill', () => {
     const pool: Candidate[] = [
-      candidate({ id: 'far-a', name: '먼 카페 A', category: '카페', chips: ['cafe'], trust: trust(78, undefined, 'hidden'), lat: far.lat, lng: far.lng }),
-      candidate({ id: 'far-b', name: '먼 카페 B', category: '베이커리', chips: ['cafe'], trust: trust(78, undefined, 'hidden'), lat: 37.57, lng: 127.06 }),
-      candidate({ id: 'far-c', name: '먼 카페 C', category: '디저트', chips: ['cafe'], trust: trust(78, undefined, 'hidden'), lat: 37.58, lng: 127.07 }),
-      candidate({ id: 'near-d', name: '가까운 카페 D', category: '커피 전문', chips: ['cafe'], trust: trust(70, undefined, 'hidden'), lat: near.lat, lng: near.lng }),
+      candidate({ id: 'ai-main', name: 'AI 메인 한식', category: '한식 > 국밥', chips: ['korean'], trust: trust(90, undefined, 'common'), ...north(100) }),
+      candidate({ id: 'kakao-near', name: '가까운 카페', category: '음식점 > 카페', chips: ['cafe'], source: 'kakao', trust: null, ...north(130) }),
+      candidate({ id: 'ai-second', name: 'AI 둘째 카페', category: '카페', chips: ['cafe'], trust: trust(82, undefined, 'common'), ...north(500) }),
+      candidate({ id: 'ai-far', name: 'AI 먼 곳', category: '한식', chips: ['korean'], trust: trust(95, undefined, 'common'), ...north(1500) }),
     ];
-    const withProximity = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor: { name: '성수역', ...near }, proximity: near });
-    expect(withProximity.stops.some((s) => s.id === 'near-d')).toBe(true);
-    const without = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor, proximity: null });
-    expect(without.candidates).toHaveLength(4);
+    const result = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor });
+    // The highest-trust AI spot inside 800m becomes the main anchor stop, ahead of the closer Kakao spot.
+    expect(result.appliedRules).toContain('메인 앵커 — AI 메인 한식');
+    expect(result.stops.map((s) => s.id)).toEqual(expect.arrayContaining(['ai-main', 'ai-second']));
+    // Kakao realtime spot fills the remaining slot but never outranks the AI spots inside the radius.
+    expect(result.stops.map((s) => s.id)).toContain('kakao-near');
+    expect(result.stops.find((s) => s.id === 'ai-far')).toBeUndefined();
+    expect(result.appliedRules.some((rule) => rule.includes('도보 800m 반경 중심'))).toBe(true);
+    expect(result.totalWalkingMin).toBeLessThanOrEqual(25);
+
+    // When three AI spots fit inside the radius, Kakao realtime is not needed and stays out of the course.
+    const aiOnly = buildCourse({
+      region, chips: noChips(), seed: 0, anchor,
+      candidates: [
+        ...pool,
+        candidate({ id: 'ai-third', name: 'AI 셋째 카페', category: '브런치', chips: ['cafe'], trust: trust(84, undefined, 'common'), ...north(400) }),
+      ],
+    });
+    expect(aiOnly.stops.map((s) => s.id).sort()).toEqual(['ai-main', 'ai-second', 'ai-third']);
+  });
+
+  it('still honours an explicitly selected chip when its only located spot is just outside 800m', () => {
+    const result = buildCourse({
+      region, chips: noChips({ hobby: ['lp'] }), seed: 0, anchor,
+      candidates: [
+        candidate({ id: 'cafe', name: '동네 카페', category: '카페', chips: ['cafe'], trust: trust(90, undefined, 'common'), ...north(100) }),
+        candidate({ id: 'vinyl-far', name: '동네 음반점', category: '음반점', sector: 'hobby', source: 'kakao', chips: ['lp'], trust: null, ...north(1300) }),
+      ],
+    });
+    expect(result.stops.map((s) => s.id)).toContain('vinyl-far');
+    expect(result.appliedRules).toContain('LP·음반샵 선택 반영');
+  });
+
+  it('soft-expands to 1200m only when fewer than 3 located stops are inside 800m', () => {
+    const pool: Candidate[] = [
+      candidate({ id: 'ai-main', name: 'AI 메인', category: '한식', chips: ['korean'], trust: trust(90, undefined, 'common'), ...north(300) }),
+      candidate({ id: 'ai-wide', name: 'AI 1200 안', category: '카페', chips: ['cafe'], trust: trust(80, undefined, 'common'), ...north(1250) }),
+      candidate({ id: 'ai-beyond', name: 'AI 1200 밖', category: '일식', chips: ['japanese'], trust: trust(85, undefined, 'common'), ...north(2000) }),
+    ];
+    const result = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor });
+    expect(result.stops.map((s) => s.id)).toEqual(['ai-main', 'ai-wide']);
+    expect(result.appliedRules.some((rule) => rule.includes('1200m까지 넓힘'))).toBe(true);
+    expect(result.stops.some((s) => s.id === 'ai-beyond')).toBe(false);
+  });
+
+  it('never lets coord-less places outrank located stops in map-routed courses — they stay inspectable as 지도 미검증', () => {
+    const pool: Candidate[] = [
+      candidate({ id: 'located', name: '지도 있는 카페', category: '카페', chips: ['cafe'], trust: trust(72, undefined, 'hidden'), ...north(200) }),
+      candidate({ id: 'no-coord', name: '좌표 없는 식당', category: '한식', chips: ['korean'], trust: trust(100, undefined, 'common', 'unverified'), lat: null, lng: null }),
+    ];
+    const result = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor });
+    expect(result.stops.map((s) => s.id)).toEqual(['located']);
+    const ghost = result.candidates.find((s) => s.id === 'no-coord');
+    expect(ghost).toBeDefined();
+    expect(ghost?.badges).toContain('지도 미검증');
+    expect(ghost?.badges).not.toContain('지도 실시간 검증');
+  });
+
+  it('prefers a purpose-matching located spot as the main anchor stop and records the purpose rule', () => {
+    const pool: Candidate[] = [
+      candidate({ id: 'hair', name: '헤어 살롱', category: '미용실', sector: 'hobby', chips: ['hair'], trust: trust(70, undefined, 'hidden'), ...north(200) }),
+      candidate({ id: 'spa', name: '스파 하우스', category: '마사지', sector: 'hobby', chips: ['spa'], trust: trust(68, undefined, 'hidden'), ...north(300) }),
+      candidate({ id: 'cafe', name: '카페 인기', category: '카페', chips: ['cafe'], trust: trust(96, undefined, 'common'), ...north(650) }),
+    ];
+    const result = buildCourse({
+      region, chips: noChips(), seed: 0, candidates: pool, anchor,
+      purpose: { id: 'care', label: '꾸미기·볼일', chips: ['hair', 'nail', 'spa'] },
+    });
+    expect(result.stops[0]?.id).toBe('hair');
+    expect(result.stops.some((s) => s.id === 'spa')).toBe(true);
+    expect(result.appliedRules).toContain('오늘 뭐 하러 — 꾸미기·볼일');
+    expect(result.appliedRules).toContain('메인 앵커 — 헤어 살롱');
+  });
+
+  it('keeps coord-less courses working when no located candidate exists at all', () => {
+    const pool: Candidate[] = [
+      candidate({ id: 'a', name: 'AI 하나', category: '카페', chips: ['cafe'], trust: trust(80), lat: null, lng: null }),
+      candidate({ id: 'b', name: 'AI 둘', category: '한식', chips: ['korean'], trust: trust(70), lat: null, lng: null }),
+    ];
+    const result = buildCourse({ region, chips: noChips(), seed: 0, candidates: pool, anchor: null });
+    expect(result.stops.length).toBe(2);
+    expect(result.totalMeters).toBe(0);
   });
 });
 
@@ -245,14 +329,13 @@ describe('buildCoursePlans (multi-course)', () => {
     expect(common.stops.map((s) => s.id).sort().join('|')).not.toBe(balancedIds.sort().join('|'));
   });
 
-  it('builds a 취향·숨은 조합 plan that prefers hidden and hobby spots over the balanced stops', () => {
+  it('builds a 취향·숨은 조합 plan that prefers hidden AI spots the balanced plan skipped', () => {
     const built = buildCoursePlans({ region, chips: noChips({ situation: ['friends'] }), seed: 0, candidates: PLANS_POOL, anchor });
     const balanced = new Set(built.plans[0].stops.map((s) => s.id));
     const discovery = built.plans.find((plan) => plan.id === 'discovery')!;
     expect(discovery.title).toBe('취향·숨은 조합');
     expect(discovery.stops.some((s) => !balanced.has(s.id))).toBe(true);
-    expect(discovery.stops.some((s) => s.id === 'hidden-c')).toBe(true);
-    expect(discovery.stops.some((s) => s.sector === 'hobby')).toBe(true);
+    expect(discovery.stops.some((s) => s.id === 'hidden-a')).toBe(true);
     expect(discovery.stops.some((s) => s.id === 'limited-h')).toBe(false);
   });
 

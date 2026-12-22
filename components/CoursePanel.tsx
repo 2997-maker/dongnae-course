@@ -7,6 +7,7 @@ import type { CourseTab, CourseView } from '@/lib/course/view';
 import { SECTORS, type SectorKey } from '@/lib/course/sectors';
 import { SITE_TAGLINE } from '@/lib/site';
 import FilterChips from './FilterChips';
+import PurposeBar from './PurposeBar';
 import RegionPicker from './RegionPicker';
 import SubareaChips from './SubareaChips';
 import CourseList from './CourseList';
@@ -26,6 +27,8 @@ type Props = {
   onSubarea: (value: string | null) => void;
   chips: ChipsState;
   onToggleChip: (sector: SectorKey, chipId: string) => void;
+  purpose: string | null;
+  onPurpose: (id: string | null) => void;
   onReshuffle: () => void;
   busy: boolean;
   health: HealthResponse | null;
@@ -59,7 +62,7 @@ function pickedChipLabels(chips: ChipsState): string[] {
 
 export default function CoursePanel(props: Props) {
   const {
-    regions, region, onRegion, subareas, subarea, onSubarea, chips, onToggleChip, onReshuffle, busy, health,
+    regions, region, onRegion, subareas, subarea, onSubarea, chips, onToggleChip, purpose, onPurpose, onReshuffle, busy, health,
     course, view, status, showSkeleton, error, onRetry, tab, onTab, limited, selectedId, onSelectSpot,
     onClearChips, onPlanIndex, onToggleCustom, onClearCustom, onConsensus,
   } = props;
@@ -76,9 +79,9 @@ export default function CoursePanel(props: Props) {
       <div className="panel-head">
         <div className="brand">
           <span className="logo"><IconPinMark size={25} /></span>
-          <b>동네 AI 코스</b>
+          <b>나간김에</b>
         </div>
-        <span className="brand-sub">AI 지수 × 카카오 실시간</span>
+        <span className="brand-sub">15분 도보 동네 코스</span>
       </div>
       <p className="svc-line">{SITE_TAGLINE}</p>
 
@@ -93,6 +96,8 @@ export default function CoursePanel(props: Props) {
       </div>
 
       <SubareaChips options={subareas} value={subarea} onChange={onSubarea} />
+
+      <PurposeBar value={purpose} onChange={onPurpose} />
 
       <div className={`filter-box${filterOpen ? ' open' : ''}`}>
         <button
@@ -160,6 +165,7 @@ export default function CoursePanel(props: Props) {
             <b>AI 지수는 {course.region.name} 기준 · 동선은 {course.subarea} 중심</b>
           </p>
         ) : null}
+        {course?.localNote ? <p className="subnote local-note">{course.localNote}</p> : null}
 
         {status === 'error' ? (
           error?.code === 'NOT_CONFIGURED' && health ? <SetupNotice health={health} /> : <ErrorState error={error} onRetry={onRetry} />
