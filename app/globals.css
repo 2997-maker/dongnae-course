@@ -257,7 +257,16 @@ body.ab-lock {
   filter: grayscale(1) contrast(0.85) brightness(1.09) sepia(0.05);
 }
 
-.ab-map-base > div {
+.ab-map-base {
+  position: absolute;
+  inset: 0;
+  filter: grayscale(1) contrast(0.85) brightness(1.09) sepia(0.05);
+}
+
+/* 카카오맵 SDK 의 첫 번째 자식(지도 컨테이너)만 꽉 채운다.
+   모든 직계 div 에 100% 를 주면 SDK 의 빈 오버레이 레이어(z-index 2)가 지도 전체를 덮어
+   드래그를 가로챈다 (v5.1 수정: DOM 겹침으로 지도 자유 이동이 막히던 문제). */
+.ab-map-base > div:first-child {
   width: 100%;
   height: 100%;
 }
