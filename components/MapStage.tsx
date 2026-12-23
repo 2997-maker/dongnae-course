@@ -77,26 +77,33 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
           scrollwheel: false,
         });
         mapRef.current = map;
-        // 반경 800m 원이 화면 폭을 조금 넘도록: 레벨을 바꿔 가며 800m의 화면 픽셀 반지름을 재어 고른다.
+        // 반경 800m 원이 화면을 채우도록: 지도가 자리를 잡은 뒤 800m의 픽셀 반지름을 재어 레벨을 한 번 맞춘다.
         const dlat = RADIUS_M / METERS_PER_DEG_LAT;
         const w0 = baseRef.current.clientWidth || 390;
         const h0 = baseRef.current.clientHeight || 600;
         const target = Math.min(w0 * 0.52, h0 * 0.5);
-        try {
-          let chosen = 4;
-          for (let level = 2; level <= 8; level += 1) {
-            map.setLevel(level);
+        const adjustLevel = () => {
+          try {
             const projection = map.getProjection();
-            const center = projection.pointFromCoords(map.getCenter());
+            const center = projection.pointFromCoords(new sdk.LatLng(anchor.lat, anchor.lng));
             const north = projection.pointFromCoords(new sdk.LatLng(anchor.lat + dlat, anchor.lng));
             const radiusPx = Math.hypot(north.x - center.x, north.y - center.y);
-            if (radiusPx <= target) chosen = level;
-            else break;
+            if (!Number.isFinite(radiusPx) || radiusPx <= 0) return;
+            const current = map.getLevel();
+            const delta = Math.round(Math.log2(radiusPx / target));
+            const next = Math.min(8, Math.max(2, current + delta));
+            if (next !== current) map.setLevel(next);
+            if (rootRef.current) {
+              rootRef.current.dataset.level = String(next);
+              rootRef.current.dataset.radius = String(Math.round(radiusPx / Math.pow(2, next - current)));
+            }
+          } catch {
+            /* projection not ready */
           }
-          map.setLevel(chosen);
-        } catch {
-          map.setLevel(4);
-        }
+          scheduleRef.current();
+        };
+        window.setTimeout(adjustLevel, 450);
+        window.setTimeout(adjustLevel, 1100);
         for (const type of ['idle', 'center_changed', 'zoom_changed', 'bounds_changed']) {
           sdk.event.addListener(map, type, () => scheduleRef.current());
         }
