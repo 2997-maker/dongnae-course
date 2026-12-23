@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import AnboinScreen, { type SearchParams } from '@/components/AnboinScreen';
 import { AREA_IDS, getArea, isAreaId, isKind } from '@/lib/anboin/data';
 import { buildViewMetadata } from '@/lib/anboin/meta';
+import { buildSnapshot } from '@/lib/anboin/snapshot';
 import type { AreaId, Kind } from '@/lib/anboin/types';
 
 export const dynamicParams = false;
@@ -41,6 +42,7 @@ export default async function AreaPage({ params, searchParams }: Props) {
       initialLevel={null}
       initialKind={kind}
       seo={{ areaId: area as AreaId, kind }}
+      snapshot={buildSnapshot(area as AreaId)}
       searchParams={sp}
     />
   );

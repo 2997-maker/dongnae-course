@@ -15,6 +15,7 @@
   - 시군구 경계 상권(사당역=동작/서초/관악, 신촌=서대문/마포 등)은 strict 결과의
     중심점에서 1.5km 이내·같은 시도·이름 완전/포함 일치일 때만 경계 매칭으로 보충한다.
 """
+import argparse
 import collections
 import importlib.util
 import json
@@ -52,21 +53,32 @@ def short_category(category_name, kind):
     return '음식점'
 
 
-def main():
-    regions = json.load(open(REGIONS_PATH, encoding='utf-8'))
+def build(cache_dir=None, regions_path=None, out_path=None, week=None, week_start=None,
+          measured_at=None, generated_at=None, models=None, methodology=None, note=None):
+    """전국 캐시 JSON 을 만든다. 기본값은 2026-51주 원자료 경로·메타(기존 CLI 동작과 동일)."""
+    cache_dir = cache_dir or CACHE
+    regions_path = regions_path or REGIONS_PATH
+    out_path = out_path or OUT_PATH
+    week = week or '2026-51'
+    week_start = week_start or '2026-12-20'
+    regions = json.load(open(regions_path, encoding='utf-8'))
     by_slug = {r['slug']: r for r in regions}
-    coords = json.load(open(os.path.join(CACHE, 'coords.json'), encoding='utf-8'))
-    kw = json.load(open(os.path.join(CACHE, 'kw.json'), encoding='utf-8'))
+    coords_path = os.path.join(cache_dir, 'coords.json')
+    kw_path = os.path.join(cache_dir, 'kw.json')
+    coords = json.load(open(coords_path, encoding='utf-8')) if os.path.exists(coords_path) else {}
+    kw = json.load(open(kw_path, encoding='utf-8')) if os.path.exists(kw_path) else {}
 
     # 1) 질문 파일에서 이번 주 언급 엔티티 목록을 만든다
     region_data = {}
     entity_names = {}
-    for fn in sorted(os.listdir(CACHE)):
+    for fn in sorted(os.listdir(cache_dir)):
         if not fn.startswith('q-') or not fn.endswith('.json'):
             continue
         leaf, slug = fn[2:-5].split('--', 1)
         kind = 'cafe' if leaf == 'places-cafes' else 'dining'
-        d = json.load(open(os.path.join(CACHE, fn), encoding='utf-8'))
+        d = json.load(open(os.path.join(cache_dir, fn), encoding='utf-8'))
+        if d.get('week_start') != week_start:
+            raise SystemExit(f"{fn}: week_start={d.get('week_start')} (expected {week_start})")
         names = {e['id']: e.get('name') for e in d.get('entities', [])}
         mentions = {}
         for r in d.get('responses', []):
@@ -186,12 +198,12 @@ def main():
         })
 
     meta = {
-        'week': '2026-51',
-        'weekStart': '2026-12-20',
-        'measuredAt': '2026-12-19T19:42:44.3+00:00',
+        'week': week,
+        'weekStart': week_start,
+        'measuredAt': measured_at or '2026-12-19T19:42:44.3+00:00',
         'nModels': 6,
-        'models': ['Claude Haiku 5.5', 'Gemini 3.5 Flash-Lite', 'GPT-6 Luna', 'Google AI Overviews', 'Naver AI Tab', 'Naver AI Briefing'],
-        'methodology': '7.2',
+        'models': models or ['Claude Haiku 5.5', 'Gemini 3.5 Flash-Lite', 'GPT-6 Luna', 'Google AI Overviews', 'Naver AI Tab', 'Naver AI Briefing'],
+        'methodology': methodology or '7.2',
         'source': 'GenRank.com',
         'regionCount': len(out_regions),
         'sigunguCount': sum(1 for r in out_regions if r['level'] == 'sigungu'),
@@ -199,20 +211,39 @@ def main():
         'mentions': total_mentions,
         'matched': total_matched,
         'boundaryMatched': total_boundary,
-        'generatedAt': '2026-12-23',
-        'note': 'GenRank 2026-51주 지역 질문(카페·음식점) 답변에서 6개 모델이 이름을 부른 가게를 카카오 로컬 키워드 검색 좌표와 매칭한 전국 캐시. 지역별 strict 매칭 후 사당·신촌 같은 경계 상권만 1.5km 이내 완전/포함 일치로 보충.',
+        'generatedAt': generated_at or '2026-12-23',
+        'note': note or f'GenRank {week}주 지역 질문(카페·음식점) 답변에서 6개 모델이 이름을 부른 가게를 카카오 로컬 키워드 검색 좌표와 매칭한 전국 캐시. 지역별 strict 매칭 후 사당·신촌 같은 경계 상권만 1.5km 이내 완전/포함 일치로 보충.',
     }
     out = {'meta': meta, 'regions': out_regions}
-    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-    with open(OUT_PATH, 'w', encoding='utf-8') as f:
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print(f"wrote {OUT_PATH} ({os.path.getsize(OUT_PATH):,} bytes)")
-    print(f"regions={len(out_regions)} pairs={meta['regionKindPairs']} mentions={total_mentions} matched={total_matched} (boundary={total_boundary})")
+    print(f"wrote {out_path} ({os.path.getsize(out_path):,} bytes)")
+    print(f"week={week} week_start={week_start} regions={len(out_regions)} pairs={meta['regionKindPairs']} mentions={total_mentions} matched={total_matched} (boundary={total_boundary})")
     print(f"by kind: mentions={dict(kind_mentions)} matched={dict(kind_matched)}")
-    for slug in ('seoul-gangnam', 'busan-seomyeon', 'jeju', 'seoul-dongjak'):
-        r = next((x for x in out_regions if x['slug'] == slug), None)
-        if r:
-            print(slug, {k: f"{v['matched']}/{v['mentioned']}" for k, v in r['kinds'].items()})
+    return meta
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--cache-dir', default=None)
+    ap.add_argument('--regions', default=None)
+    ap.add_argument('--out', default=None)
+    ap.add_argument('--week', default=None)
+    ap.add_argument('--week-start', default=None)
+    ap.add_argument('--measured-at', default=None)
+    ap.add_argument('--generated-at', default=None)
+    ap.add_argument('--models-json', default=None, help='모델 이름 JSON 배열')
+    ap.add_argument('--methodology', default=None)
+    ap.add_argument('--note', default=None)
+    args = ap.parse_args()
+    build(
+        cache_dir=args.cache_dir, regions_path=args.regions, out_path=args.out,
+        week=args.week, week_start=args.week_start, measured_at=args.measured_at,
+        generated_at=args.generated_at,
+        models=json.loads(args.models_json) if args.models_json else None,
+        methodology=args.methodology, note=args.note,
+    )
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { LiveView, StageAiPin, StageFogPin } from '@/lib/anboin/types';
 import { FOG_PIN_COLORS } from '@/lib/anboin/model';
 import { autoLevelForWidth } from '@/lib/anboin/live';
@@ -33,6 +33,8 @@ type Props = {
   onViewIdle?: (view: LiveView) => void;
   /** 검색 결과·내 위치로 지도를 옮기고 바로 조회하게 함 */
   flyTo?: FlyTo | null;
+  /** 카카오 지도가 준비되기 전에 지도 자리에 먼저 그리는 실측 프리뷰(또는 빈 안내) — "불러오는 중" 빈 화면 방지 */
+  preview?: ReactNode;
 };
 
 type Pos = { id: string; x: number; y: number };
@@ -73,6 +75,7 @@ export default function MapStage({
   kakaoKey,
   onViewIdle,
   flyTo,
+  preview,
 }: Props) {
   const repositionRef = useRef<() => void>(() => {});
   const rootRef = useRef<HTMLDivElement>(null);
@@ -539,7 +542,7 @@ export default function MapStage({
       <svg ref={fogSvgRef} className="ab-pins ab-pins-fog" aria-label="안개 너머 가게 핀" />
       <svg ref={aiSvgRef} className="ab-pins ab-pins-ai" aria-label="AI가 본 가게 핀" />
       <svg ref={topSvgRef} className="ab-pins ab-pins-top" aria-hidden="true" />
-      {mode === 'loading' && <span className="ab-map-loading">지도를 불러오는 중…</span>}
+      {mode === 'loading' && preview}
       {mode === 'fallback' && <span className="ab-fallback-note">간이 지도 · 카카오 지도 미연결</span>}
     </div>
   );

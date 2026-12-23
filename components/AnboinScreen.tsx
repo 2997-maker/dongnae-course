@@ -1,6 +1,8 @@
 import AnboinApp from './AnboinApp';
 import { getDataset, getKindData, KINDS } from '@/lib/anboin/data';
 import { parseSplit } from '@/lib/anboin/model';
+import { buildHomeJsonLd, type FirstSnapshot } from '@/lib/anboin/snapshot';
+import { getSiteUrl } from '@/lib/site';
 import { nationwideStats } from '@/lib/places/nationwide';
 import type { AreaId, Kind, MethodRow } from '@/lib/anboin/types';
 
@@ -74,6 +76,7 @@ export default function AnboinScreen({
   initialLevel,
   initialKind,
   seo,
+  snapshot = null,
   searchParams,
 }: {
   initialCenter: { lat: number; lng: number };
@@ -81,11 +84,13 @@ export default function AnboinScreen({
   initialKind: Kind;
   /** 옛 동네 별칭 경로(/seongsu/cafe …)면 그 동네의 정적 SEO 메타·JSON-LD 를 남긴다 */
   seo?: { areaId: AreaId; kind: Kind };
+  /** 첫 화면(서버 렌더)에 바로 그리는 실측 스냅샷 — 없으면(공유 URL 좌표 등) 빈 안내만 그린다 */
+  snapshot?: FirstSnapshot | null;
   searchParams?: SearchParams;
 }) {
   const dataset = getDataset();
   const { split, placeValue } = extractParams(searchParams);
-  const jsonLd = seo ? buildJsonLd(seo.areaId, seo.kind) : null;
+  const jsonLd = seo ? buildJsonLd(seo.areaId, seo.kind) : snapshot ? buildHomeJsonLd(snapshot, getSiteUrl()) : null;
   const nation = nationwideStats();
 
   return (
@@ -99,6 +104,7 @@ export default function AnboinScreen({
       <AnboinApp
         kind={initialKind}
         meta={dataset.meta}
+        snapshot={snapshot}
         initialCenter={initialCenter}
         initialLevel={initialLevel}
         initialSplit={split.split}

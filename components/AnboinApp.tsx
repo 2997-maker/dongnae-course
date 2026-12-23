@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MapStage, { type FlyTo } from './MapStage';
 import MethodSheet from './MethodSheet';
+import KeepSheet from './KeepSheet';
+import StoreRow, { rowToKept, type RowStore } from './StoreRow';
+import SnapshotPreview from './SnapshotPreview';
 import {
   FOG_PIN_COLORS,
   SPLIT_DEFAULT,
@@ -24,7 +27,31 @@ import {
   searchApiUrl,
   type LiveStatus,
 } from '@/lib/anboin/live';
-import { genrankEntityUrl, kakaoPlaceUrl } from '@/lib/links';
+import {
+  KEEP_STORAGE_KEY,
+  absoluteShareUrl,
+  copyText,
+  emptyKeep,
+  isSaved,
+  isVisited,
+  keepCounts,
+  keepStatusLine,
+  parseKeep,
+  serializeKeep,
+  toggleSaved,
+  toggleVisited,
+  type KeepState,
+} from '@/lib/anboin/keep';
+import {
+  OPENING_COPY,
+  SNAPSHOT_ANCHOR_M,
+  TARGET_MOMENT,
+  distanceFromSnapshot,
+  snapshotAreaSummary,
+  type FirstSnapshot,
+  type SnapshotKind,
+} from '@/lib/anboin/copy';
+import { genrankEntityUrl, genrankLeafRegionUrl, kakaoPlaceUrl } from '@/lib/links';
 import type {
   DatasetMeta,
   Kind,
@@ -51,6 +78,8 @@ type Props = {
   /** 처음 업종 (URL `?kind=` 또는 옛 동네 별칭 경로) */
   kind: Kind;
   meta: DatasetMeta;
+  /** 첫 화면(서버 렌더)에 바로 보여 줄 실측 스냅샷 — 공유 URL 좌표로 열면 null */
+  snapshot: FirstSnapshot | null;
   initialCenter: { lat: number; lng: number };
   /** URL 에 z 가 명시됐을 때만 숫자 — 아니면 화면 폭에 맞는 기본 레벨 */
   initialLevel: number | null;
@@ -74,6 +103,8 @@ type SelectedInfo =
       name: string;
       cat: string;
       dist: number;
+      lat: number;
+      lng: number;
       nearest: { name: string; dist: number; inRadius?: boolean } | null;
     }
   | {
@@ -82,6 +113,8 @@ type SelectedInfo =
       name: string;
       cat: string;
       dist: number;
+      lat: number;
+      lng: number;
       models: number;
       rank: number | null;
       entityId: string;
@@ -89,9 +122,121 @@ type SelectedInfo =
 
 type SearchStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+type ListData = {
+  key: 'live' | 'snapshot';
+  eyebrow: string;
+  title: string;
+  ai: RowStore[];
+  fog: RowStore[];
+  aiCount: number;
+  invisible: number;
+  total: number;
+  regionUrl: string | null;
+};
+
+const LIST_ROW_LIMIT = 8;
+
+function snapshotToList(snap: FirstSnapshot, sk: SnapshotKind): ListData {
+  const area = `${snap.district} ${snap.areaName}`;
+  return {
+    key: 'snapshot',
+    eyebrow: `${snap.station} 반경 ${snap.radiusM}m · ${sk.label} ${sk.total}곳 · ${snap.week}주 실측`,
+    title: `${snap.areaName} ${sk.label} ${sk.total}곳 중 ${sk.invisible}곳(${formatPct(sk.pct)})이 안개 너머`,
+    ai: sk.aiStores.map((s) => ({
+      id: s.id,
+      name: s.name,
+      cat: s.cat,
+      type: 'ai' as const,
+      kind: sk.kind,
+      week: snap.week,
+      area,
+      models: s.models,
+      rank: s.rank,
+      entityId: s.entityId,
+      lat: s.lat,
+      lng: s.lng,
+      dist: s.dist,
+    })),
+    fog: sk.fogStores.map((s) => ({
+      id: s.id,
+      name: s.name,
+      cat: s.cat,
+      type: 'fog' as const,
+      kind: sk.kind,
+      week: snap.week,
+      area,
+      models: 0,
+      rank: null,
+      entityId: null,
+      lat: s.lat,
+      lng: s.lng,
+      dist: s.dist,
+      nearest: s.nearest,
+    })),
+    aiCount: sk.aiCount,
+    invisible: sk.invisible,
+    total: sk.total,
+    regionUrl: sk.regionUrl,
+  };
+}
+
+function liveToList(live: LivePlacesResponse, kind: Kind, kindLabel: string): ListData {
+  const area = live.region ? `${live.region.sido} ${live.region.name}` : null;
+  const ai: RowStore[] = [...live.aiPins]
+    .sort((a, b) => b.models - a.models || (a.rank ?? 99) - (b.rank ?? 99) || a.dist - b.dist)
+    .slice(0, LIST_ROW_LIMIT)
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      cat: a.cat,
+      type: 'ai' as const,
+      kind,
+      week: live.week,
+      area,
+      models: a.models,
+      rank: a.rank,
+      entityId: a.entityId,
+      lat: a.lat,
+      lng: a.lng,
+      dist: a.dist,
+    }));
+  const fog: RowStore[] = live.places
+    .filter((p) => !p.ai)
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, LIST_ROW_LIMIT)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      cat: p.cat,
+      type: 'fog' as const,
+      kind,
+      week: live.week,
+      area,
+      models: 0,
+      rank: null,
+      entityId: null,
+      lat: p.lat,
+      lng: p.lng,
+      dist: p.dist,
+      nearest: p.nearestAI ? { name: p.nearestAI.name, dist: p.nearestAI.dist } : null,
+    }));
+  return {
+    key: 'live',
+    eyebrow: `${area ?? '현재 화면'} · ${kindLabel} ${live.total}곳 · ${live.week}주`,
+    title: `이 화면 ${kindLabel} ${live.total}곳 중 ${live.invisible}곳(${formatPct(live.pct)})이 안개 너머`,
+    ai,
+    fog,
+    aiCount: live.aiCount,
+    invisible: live.invisible,
+    total: live.total,
+    regionUrl: live.region?.leaf ? genrankLeafRegionUrl(live.region.leaf, live.region.slug) : null,
+  };
+}
+
 export default function AnboinApp({
   kind,
   meta,
+  snapshot,
   initialCenter,
   initialLevel,
   initialSplit,
@@ -110,6 +255,8 @@ export default function AnboinApp({
   const [selectedId, setSelectedId] = useState<string | null>(initialPlace);
   const [methodOpen, setMethodOpen] = useState(false);
   const [hintOn, setHintOn] = useState(false);
+  /** 하단 실측 목록 시트 — 첫 화면부터 열어 둔다(접기 가능) */
+  const [listOpen, setListOpen] = useState(true);
 
   const [view, setView] = useState<LiveView | null>(null);
   const viewRef = useRef<LiveView | null>(null);
@@ -120,6 +267,44 @@ export default function AnboinApp({
   const [geoBusy, setGeoBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const reqSeqRef = useRef(0);
+
+  // ── 저장(찜)·가봤어요 — localStorage 영속화 ───────────────────────────────
+  const [keep, setKeep] = useState<KeepState>(() => emptyKeep());
+  const keepLoadedRef = useRef(false);
+  const [keepOpen, setKeepOpen] = useState(false);
+  const counts = keepCounts(keep);
+
+  useEffect(() => {
+    try {
+      setKeep(parseKeep(window.localStorage.getItem(KEEP_STORAGE_KEY)));
+    } catch {
+      /* storage unavailable */
+    }
+    keepLoadedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!keepLoadedRef.current) return;
+    try {
+      window.localStorage.setItem(KEEP_STORAGE_KEY, serializeKeep(keep));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [keep]);
+
+  const handleToggleSaved = (store: RowStore) => {
+    const wasSaved = isSaved(keep, store.id);
+    const next = toggleSaved(keep, rowToKept(store));
+    setKeep(next);
+    setToast(wasSaved ? `${store.name} 저장을 해제했어요` : `${store.name} 저장했어요`);
+  };
+
+  const handleToggleVisited = (store: RowStore) => {
+    const wasVisited = isVisited(keep, store.id);
+    const next = toggleVisited(keep, rowToKept(store));
+    setKeep(next);
+    setToast(wasVisited ? `${store.name} 가봤어요를 해제했어요` : `${store.name} 가봤어요 ✓`);
+  };
 
   // ── 검색창 ────────────────────────────────────────────────────────────────
   const [queryText, setQueryText] = useState('');
@@ -195,15 +380,6 @@ export default function AnboinApp({
     }, 140);
     return () => window.clearTimeout(timer);
   }, [view, activeKind, split, selectedId]);
-
-  // 제목 갱신 — 어디서든 "지역 카페 — 현재 화면 N곳 중 X% 안 보임"
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (live && !live.tooWide && live.total > 0 && liveStatus === 'ready') {
-      const where = live.region ? `${live.region.name} ` : '';
-      document.title = `${where}${activeKindLabel} — 현재 화면 ${live.total}곳 중 ${formatPct(live.pct)} 안 보임 · 안개 너머 가게`;
-    }
-  }, [live, liveStatus, activeKindLabel]);
 
   const requestLive = useCallback((k: Kind, v: LiveView) => {
     // 지도 관성이 남아 연속으로 idle 이 오면 앞선 응답은 버리고 마지막 요청만 반영한다
@@ -449,6 +625,8 @@ export default function AnboinApp({
         name: ai.name,
         cat: ai.cat,
         dist: ai.dist,
+        lat: ai.lat,
+        lng: ai.lng,
         models: ai.models,
         rank: ai.rank,
         entityId: ai.entityId,
@@ -462,14 +640,93 @@ export default function AnboinApp({
         name: p.name,
         cat: p.cat,
         dist: p.dist,
+        lat: p.lat,
+        lng: p.lng,
         nearest: p.nearestAI ? { name: p.nearestAI.name, dist: p.nearestAI.dist } : null,
       };
     }
     return null;
   }, [selectedId, live, activeKind]);
 
+  const selectedRow: RowStore | null = useMemo(() => {
+    if (!selected) return null;
+    const week = live && live.kind === activeKind ? live.week : meta.week;
+    const area = live && !live.tooWide ? live.region?.name ?? null : snapshot ? snapshot.areaName : null;
+    if (selected.type === 'ai') {
+      return {
+        id: selected.id,
+        name: selected.name,
+        cat: selected.cat,
+        type: 'ai',
+        kind: activeKind,
+        week,
+        area,
+        models: selected.models,
+        rank: selected.rank,
+        entityId: selected.entityId,
+        lat: selected.lat,
+        lng: selected.lng,
+        dist: selected.dist,
+      };
+    }
+    return {
+      id: selected.id,
+      name: selected.name,
+      cat: selected.cat,
+      type: 'fog',
+      kind: activeKind,
+      week,
+      area,
+      models: 0,
+      rank: null,
+      entityId: null,
+      lat: selected.lat,
+      lng: selected.lng,
+      dist: selected.dist,
+      nearest: selected.nearest,
+    };
+  }, [selected, live, meta.week, activeKind, snapshot]);
+
   const onSelect = useCallback((id: string) => setSelectedId(id), []);
   const onClear = useCallback(() => setSelectedId(null), []);
+
+  // ── 첫 화면 실측 스냅샷 (서버 렌더 · 실시간 응답 도착 전) ──────────────────
+  const snapshotKind = useMemo(() => {
+    if (!snapshot) return null;
+    if (view && distanceFromSnapshot(snapshot, view.center) > SNAPSHOT_ANCHOR_M) return null;
+    return snapshot.kinds[activeKind] ?? null;
+  }, [snapshot, view, activeKind]);
+
+  const liveReady = Boolean(live && !live.tooWide && live.kind === activeKind && liveStatus !== 'error');
+  const showSnapshot = !live && snapshotKind !== null;
+
+  const liveDesc = describeLive(live, liveStatus, activeKindLabel, meta.week, meta.nModels);
+  const snapshotStat =
+    showSnapshot && snapshotKind && snapshot
+      ? {
+          eyebrow: `${snapshot.areaName} 일대 · ${snapshotKind.label} ${snapshotKind.total}곳 · ${snapshot.week}주 실측`,
+          pctText: formatPct(snapshotKind.pct),
+          bigtext: `${snapshot.areaName} 일대 ${snapshotKind.label} ${snapshotKind.total}곳 중`,
+          pinsNote: `AI가 본 곳 ${snapshotKind.aiCount}곳 · 안개 너머 ${snapshotKind.invisible}곳${
+            snapshotKind.fourWeek ? ` · 4주 누적 ${formatPct(snapshotKind.fourWeek.pct)}` : ''
+          }`,
+          insight: `${snapshot.nModels}개 모델이 이번 주 이름을 부른 곳은 ${snapshotKind.aiCount}곳. 나머지 ${snapshotKind.invisible}곳은 안개 너머에 있습니다. 지도를 움직이면 지금 화면 기준으로 바로 다시 셉니다.`,
+        }
+      : null;
+  const stat = snapshotStat ?? liveDesc;
+
+  // 제목 갱신 — 어디서든 "지역 카페 — 현재 화면 N곳 중 X% 안 보임"
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (showSnapshot && snapshotKind && snapshot) {
+      document.title = `${snapshot.areaName} ${snapshotKind.label} — ${snapshotKind.total}곳 중 ${formatPct(snapshotKind.pct)} 안 보임 · 안개 너머 가게`;
+      return;
+    }
+    if (live && !live.tooWide && live.total > 0 && liveStatus === 'ready') {
+      const where = live.region ? `${live.region.name} ` : '';
+      document.title = `${where}${activeKindLabel} — 현재 화면 ${live.total}곳 중 ${formatPct(live.pct)} 안 보임 · 안개 너머 가게`;
+    }
+  }, [showSnapshot, snapshotKind, snapshot, live, liveStatus, activeKindLabel]);
 
   const fog = fogForSplit(split);
   const stageStyle = {
@@ -482,26 +739,68 @@ export default function AnboinApp({
   const fogTagLeft = `calc(${split}% + 10px)`;
 
   // ── 표시 수치 ─────────────────────────────────────────────────────────────
-  const liveDesc = describeLive(live, liveStatus, activeKindLabel, meta.week, meta.nModels);
-  const liveReady = Boolean(live && !live.tooWide && live.kind === activeKind && liveStatus !== 'error');
-  const aiCountShown: number | null = liveReady ? live!.aiCount : null;
-  const fogCountShown: number | null = liveReady ? live!.invisible : null;
+  const aiCountShown: number | null = showSnapshot && snapshotKind ? snapshotKind.aiCount : liveReady ? live!.aiCount : null;
+  const fogCountShown: number | null =
+    showSnapshot && snapshotKind ? snapshotKind.invisible : liveReady ? live!.invisible : null;
   const tagsOn = aiCountShown !== null && fogCountShown !== null;
 
-  const liveNote: { kind: 'loading' | 'guide' | 'error'; text: string } | null =
-    liveStatus === 'error'
+  const liveNote: { kind: 'loading' | 'guide' | 'error'; text: string } | null = showSnapshot
+    ? liveStatus === 'error'
+      ? { kind: 'error', text: '지금 화면을 불러오지 못했어요 — 실측 기준으로 보여 드립니다' }
+      : null
+    : liveStatus === 'error'
       ? { kind: 'error', text: '불러오지 못했어요 — 지도를 다시 움직여 주세요' }
       : live && live.tooWide
         ? { kind: 'guide', text: live.guide ?? FREE_GUIDE_MESSAGE }
         : liveStatus === 'loading' && !live
-          ? { kind: 'loading', text: '불러오는 중…' }
+          ? { kind: 'loading', text: '이 화면을 세는 중…' }
           : liveStatus === 'loading' && live
-            ? { kind: 'loading', text: '이 화면을 불러오는 중…' }
+            ? { kind: 'loading', text: '이 화면을 세는 중…' }
             : null;
+
+  // ── 하단 시트: 가게 시트(선택) 또는 실측 목록 시트 ───────────────────────
+  const listData: ListData | null = useMemo(() => {
+    if (liveReady && live) return liveToList(live, activeKind, activeKindLabel);
+    if (showSnapshot && snapshot && snapshotKind) return snapshotToList(snapshot, snapshotKind);
+    return null;
+  }, [liveReady, live, activeKind, activeKindLabel, showSnapshot, snapshot, snapshotKind]);
+
+  const sheetMode: 'store' | 'list' | null = selected ? 'store' : listOpen ? 'list' : null;
+
+  const shareFor = async (placeId?: string | null) => {
+    const center = viewRef.current?.center ?? view?.center ?? initialCenter;
+    const level =
+      viewRef.current?.level ?? initialLevel ?? autoLevelForWidth(stageRef.current?.clientWidth || 390);
+    const query = freeQuery(center, level, activeKindRef.current, splitRef.current, placeId ?? null);
+    const url = absoluteShareUrl(window.location.origin, query);
+    const ok = await copyText(url);
+    setToast(ok ? '공유 링크를 복사했어요' : '링크를 복사하지 못했어요 — 주소창의 주소를 복사해 주세요');
+  };
+
+  const handleShowOnMap = (store: RowStore) => {
+    setKeepOpen(false);
+    if (store.kind !== activeKindRef.current) switchKind(store.kind);
+    if (typeof store.lat === 'number' && typeof store.lng === 'number') {
+      setSelectedId(store.id);
+      flyToPlace(store.lat, store.lng);
+      setToast(`${store.name} 위치로 지도를 옮겼어요`);
+    }
+  };
 
   const placeMeta = `현재 화면 중심에서 ${formatMeters(selected?.dist ?? 0)}`;
   const searchListVisible = searchOpen && queryText.trim() !== '';
   const activeOptionId = searchListVisible && results.length ? `ab-sr-${activeIndex}` : undefined;
+  const savedSelected = selected ? isSaved(keep, selected.id) : false;
+  const visitedSelected = selected ? isVisited(keep, selected.id) : false;
+
+  const rowProps = (s: RowStore) => ({
+    store: s,
+    nModels: meta.nModels,
+    saved: isSaved(keep, s.id),
+    visited: isVisited(keep, s.id),
+    onToggleSaved: handleToggleSaved,
+    onToggleVisited: handleToggleVisited,
+  });
 
   return (
     <div className="ab-app" style={stageStyle}>
@@ -510,9 +809,19 @@ export default function AnboinApp({
           <Link href="/" className="ab-brand">
             {meta.service}
           </Link>
-          <button type="button" className="ab-method-btn" onClick={() => setMethodOpen(true)}>
-            방법
-          </button>
+          <div className="ab-brand-acts">
+            <button
+              type="button"
+              className="ab-keepbtn"
+              onClick={() => setKeepOpen(true)}
+              aria-label={`저장 ${counts.saved} · 방문 ${counts.visited} — 저장한 가게 보기`}
+            >
+              저장 {counts.saved} · 방문 {counts.visited}
+            </button>
+            <button type="button" className="ab-method-btn" onClick={() => setMethodOpen(true)}>
+              방법
+            </button>
+          </div>
         </div>
         <p className="ab-sub">{meta.subtitle}</p>
 
@@ -585,23 +894,23 @@ export default function AnboinApp({
           </div>
         </div>
 
-        <section className="ab-stat" aria-label="핵심 수치" data-live={liveStatus}>
-          <p className="ab-eyebrow">{liveDesc.eyebrow}</p>
-          {liveDesc.pctText ? (
+        <section className="ab-stat" aria-label="핵심 수치" data-live={liveStatus} data-source={snapshotStat ? 'snapshot' : 'live'}>
+          <p className="ab-eyebrow">{stat.eyebrow}</p>
+          {stat.pctText ? (
             <p className="ab-bigline">
-              <strong className="ab-pct">{liveDesc.pctText}</strong>
+              <strong className="ab-pct">{stat.pctText}</strong>
               <span className="ab-bigtext">
-                {liveDesc.bigtext}
+                {stat.bigtext}
                 <em> 안 보임</em>
               </span>
             </p>
           ) : (
             <p className="ab-bigline">
-              <span className="ab-bigtext ab-bigtext-lead">{liveDesc.bigtext}</span>
+              <span className="ab-bigtext ab-bigtext-lead">{stat.bigtext}</span>
             </p>
           )}
-          {liveDesc.pinsNote && <p className="ab-pinsnote">{liveDesc.pinsNote}</p>}
-          <p className="ab-insight">{liveDesc.insight}</p>
+          {stat.pinsNote && <p className="ab-pinsnote">{stat.pinsNote}</p>}
+          <p className="ab-insight">{stat.insight}</p>
         </section>
 
         <div className="ab-legend" aria-hidden="true">
@@ -630,6 +939,7 @@ export default function AnboinApp({
         ref={stageRef}
         data-split={Math.round(split)}
         data-mode="live"
+        data-sheet={sheetMode ?? 'closed'}
         aria-label={`현재 화면 ${activeKindLabel} 안개 지도`}
       >
         <MapStage
@@ -645,6 +955,15 @@ export default function AnboinApp({
           kakaoKey={kakaoKey}
           onViewIdle={handleViewIdle}
           flyTo={flyTo}
+          preview={
+            showSnapshot && snapshot && snapshotKind ? (
+              <SnapshotPreview snapshot={snapshot} kind={snapshotKind} />
+            ) : (
+              <div className="ab-preview ab-preview-quiet">
+                <p className="ab-preview-fog-only">지도를 펼치는 중…</p>
+              </div>
+            )
+          }
         />
 
         <div className="ab-fog" data-alpha={fog.alpha} data-blur={fog.blur} data-revealed={fog.reveal > 0.05} aria-hidden="true">
@@ -720,14 +1039,26 @@ export default function AnboinApp({
           출처: {meta.source} · {meta.week}주 측정
         </button>
 
+        {sheetMode === null && (
+          <button type="button" className="ab-list-open" onClick={() => setListOpen(true)}>
+            {listData ? `대표 목록 · AI가 본 곳 ${listData.aiCount}곳` : '실측 목록 보기'}
+          </button>
+        )}
+
         {toast && (
           <div className="ab-toast" role="status">
             {toast}
           </div>
         )}
 
-        <section className="ab-sheet" data-open={selected ? 'true' : 'false'} aria-live="polite" aria-hidden={!selected}>
-          {selected && (
+        <section
+          className="ab-sheet"
+          data-open={sheetMode ? 'true' : 'false'}
+          data-mode={sheetMode ?? 'closed'}
+          aria-live="polite"
+          aria-hidden={sheetMode === null}
+        >
+          {sheetMode === 'store' && selected && selectedRow && (
             <div className="ab-sheet-inner">
               <button type="button" className="ab-sheet-close" aria-label="닫기" onClick={() => setSelectedId(null)}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -748,14 +1079,11 @@ export default function AnboinApp({
                       {selected.nearest.inRadius === false ? ' (반경 밖)' : ''}
                     </p>
                   )}
-                  <a
-                    className="ab-sheet-link"
-                    href={kakaoPlaceUrl(selected.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    카카오맵에서 보기 <span aria-hidden="true">↗</span>
-                  </a>
+                  <div className="ab-sheet-links">
+                    <a className="ab-sheet-link" href={kakaoPlaceUrl(selected.id)} target="_blank" rel="noopener noreferrer">
+                      카카오맵에서 보기 <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
                 </>
               ) : (
                 <>
@@ -790,6 +1118,108 @@ export default function AnboinApp({
                   </div>
                 </>
               )}
+
+              <div className="ab-sheet-acts">
+                <button
+                  type="button"
+                  className="ab-act"
+                  aria-pressed={savedSelected}
+                  onClick={() => handleToggleSaved(selectedRow)}
+                >
+                  {savedSelected ? '저장됨' : '저장'}
+                </button>
+                <button
+                  type="button"
+                  className="ab-act"
+                  aria-pressed={visitedSelected}
+                  onClick={() => handleToggleVisited(selectedRow)}
+                >
+                  {visitedSelected ? '가봤어요 ✓' : '가봤어요'}
+                </button>
+                <button type="button" className="ab-act" onClick={() => shareFor(selectedRow.id)}>
+                  공유 링크 복사
+                </button>
+              </div>
+              {savedSelected && (
+                <p className="ab-sheet-status">{keepStatusLine(rowToKept(selectedRow))}</p>
+              )}
+            </div>
+          )}
+
+          {sheetMode === 'list' && (
+            <div className="ab-sheet-inner ab-list-inner">
+              <div className="ab-list-head">
+                <div className="ab-list-headtext">
+                  <p className="ab-list-eyebrow">
+                    {listData ? listData.eyebrow : `현재 화면 · ${activeKindLabel} · ${meta.week}주`}
+                  </p>
+                  <h2 className="ab-list-title">
+                    {listData ? listData.title : '지도를 조금 더 확대하면 이 화면의 가게를 목록으로 보여 드립니다'}
+                  </h2>
+                </div>
+                <button type="button" className="ab-list-collapse" onClick={() => setListOpen(false)}>
+                  접기
+                </button>
+              </div>
+
+              {listData ? (
+                <>
+                  <div className="ab-list-cols">
+                    <div className="ab-list-col">
+                      <h3 className="ab-list-h">
+                        AI가 본 곳 <b>{listData.aiCount}곳</b>
+                        <span> 개별 GenRank 원문</span>
+                      </h3>
+                      {listData.ai.length > 0 ? (
+                        <ul className="ab-rows ab-rows-ai">
+                          {listData.ai.map((s) => (
+                            <StoreRow key={`ai-${s.id}`} {...rowProps(s)} />
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="ab-list-empty">이 화면엔 AI가 이름을 부른 가게가 없습니다.</p>
+                      )}
+                    </div>
+                    <div className="ab-list-col">
+                      <h3 className="ab-list-h">
+                        안개 너머 <b>{listData.invisible}곳</b>
+                        <span> AI가 한 번도 부르지 않은 가게</span>
+                      </h3>
+                      {listData.fog.length > 0 ? (
+                        <ul className="ab-rows ab-rows-fog">
+                          {listData.fog.map((s) => (
+                            <StoreRow key={`fog-${s.id}`} {...rowProps(s)} />
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="ab-list-empty">이 화면의 안개 너머 가게를 세는 중입니다.</p>
+                      )}
+                    </div>
+                  </div>
+                  {listData.regionUrl && (
+                    <a
+                      className="ab-ul ab-ul-strong ab-list-regionlink"
+                      href={listData.regionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      GenRank 지역 질문 원문 열기 <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  <p className="ab-list-when">
+                    <b>이럴 때</b> {TARGET_MOMENT}.
+                  </p>
+                  <p className="ab-list-foot">
+                    {OPENING_COPY}
+                    {snapshot ? ` 대표 4개 동네 실측(${snapshot.week}주) · ${snapshotAreaSummary(snapshot)}.` : ''}
+                  </p>
+                </>
+              ) : (
+                <p className="ab-list-empty">
+                  지도를 조금 더 확대하거나 역·동네·주소를 검색하면 그 화면의 AI 언급 가게와 안개 너머 가게를 여기에
+                  나열합니다.
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -803,6 +1233,19 @@ export default function AnboinApp({
           table={table}
           nation={nation}
           onClose={() => setMethodOpen(false)}
+        />
+      )}
+
+      {keepOpen && (
+        <KeepSheet
+          state={keep}
+          week={meta.week}
+          nModels={meta.nModels}
+          onClose={() => setKeepOpen(false)}
+          onToggleSaved={handleToggleSaved}
+          onToggleVisited={handleToggleVisited}
+          onShowOnMap={handleShowOnMap}
+          onShare={(s) => shareFor(s.id)}
         />
       )}
     </div>

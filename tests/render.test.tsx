@@ -6,6 +6,8 @@ import AnboinApp from '@/components/AnboinApp';
 configure({ asyncUtilTimeout: 4000 });
 import { getDataset, getKindData } from '@/lib/anboin/data';
 import { DEFAULT_CENTER } from '@/lib/anboin/live';
+import { KEEP_STORAGE_KEY } from '@/lib/anboin/keep';
+import { buildSnapshot } from '@/lib/anboin/snapshot';
 import type { Kind, LiveAiPin, LivePlace, LivePlacesResponse, MethodRow } from '@/lib/anboin/types';
 
 const NATION = { week: '2026-51', weekStart: '2026-12-20', nModels: 6, regions: 70, sigungu: 67, mentions: 5796, matched: 4665 };
@@ -204,6 +206,7 @@ function renderView(
     split?: number;
     explicit?: boolean;
     place?: string | null;
+    snapshot?: boolean;
   } = {},
 ) {
   const dataset = getDataset();
@@ -211,6 +214,7 @@ function renderView(
     <AnboinApp
       kind={opts.kind ?? 'cafe'}
       meta={dataset.meta}
+      snapshot={opts.snapshot === false ? null : buildSnapshot('seongsu')}
       initialCenter={opts.center ?? { lat: DEFAULT_CENTER.lat, lng: DEFAULT_CENTER.lng }}
       initialLevel={opts.level ?? null}
       initialSplit={opts.split ?? 42}
@@ -225,6 +229,7 @@ function renderView(
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 
@@ -233,9 +238,22 @@ describe('순수 지도 첫 화면 — 고정 동네 칩 없음 · 검색창 · 
     const { fetchMock, placesCalls } = stubFetch();
     const { container } = renderView();
 
-    // 첫 렌더: 실시간 조회 전
-    expect(screen.getByText('카페를 불러오는 중…')).toBeInTheDocument();
-    expect(screen.getByText('현재 화면 · 2026-51주')).toBeInTheDocument();
+    // 첫 렌더(실시간 응답 전): 서버 스냅샷(성수 일대 2026-51주 실측)이 먼저 보인다 — "불러오는 중" 빈 화면이 아니다
+    expect(screen.getByText('92.7%')).toBeInTheDocument();
+    expect(screen.getByText('성수 일대 카페 317곳 중')).toBeInTheDocument();
+    expect(screen.getByText('성수 일대 · 카페 317곳 · 2026-51주 실측')).toBeInTheDocument();
+    expect(screen.queryByText(/불러오는 중/)).toBeNull();
+    expect(screen.queryByText('카페를 불러오는 중…')).toBeNull();
+
+    // 첫 화면 실측 목록 시트 — AI가 본 대표 가게의 개별 GenRank 원문 링크가 바로 보인다
+    const sheet = container.querySelector('.ab-sheet') as HTMLElement;
+    expect(sheet).toHaveAttribute('data-mode', 'list');
+    expect(within(sheet).getByText('어니언 성수')).toBeInTheDocument();
+    const firstGenrank = within(sheet).getAllByRole('link', { name: /GenRank 원문/ })[0];
+    expect(firstGenrank).toHaveAttribute(
+      'href',
+      'https://www.genrank.com/ko-kr/e/294ce034-8b14-44e8-a002-3ace4b88fbec',
+    );
 
     // 고정 동네 칩·'자유 이동' 문구가 없다
     expect(container.querySelectorAll('.ab-area').length).toBe(0);
@@ -325,7 +343,10 @@ describe('순수 지도 첫 화면 — 고정 동네 칩 없음 · 검색창 · 
     fireEvent.click(screen.getByRole('button', { name: '음식점' }));
     expect(screen.getByRole('button', { name: '음식점' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: '카페' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('음식점을 불러오는 중…')).toBeInTheDocument();
+    // 업종을 바꾸면 그 업종의 실측 스냅샷이 먼저 보인다 (성수 일대 음식점 902곳 중 97.1%)
+    expect(screen.getByText('성수 일대 음식점 902곳 중')).toBeInTheDocument();
+    expect(screen.getByText('97.1%')).toBeInTheDocument();
+    expect(screen.queryByText('음식점을 불러오는 중…')).toBeNull();
 
     await screen.findByText('98.0%');
     expect(screen.getByText('현재 화면 음식점 300곳 중')).toBeInTheDocument();
@@ -351,8 +372,14 @@ describe('핀 선택 → 하단 시트', () => {
     const link = within(sheet).getByRole('link', { name: /카카오맵에서 보기/ });
     expect(link).toHaveAttribute('href', 'https://place.map.kakao.com/999001');
 
+    // 닫으면 실측 목록 시트로 돌아가고, 접기로 시트를 완전히 닫는다
     fireEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
+    expect(sheet).toHaveAttribute('data-mode', 'list');
+    expect(within(sheet).getByText(/이 화면 카페 184곳 중 182곳\(98.9%\)이 안개 너머/)).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole('button', { name: '접기' }));
     expect(sheet).toHaveAttribute('data-open', 'false');
+    expect(sheet).toHaveAttribute('data-mode', 'closed');
+    expect(screen.getByRole('button', { name: /대표 목록 · AI가 본 곳 2곳/ })).toBeInTheDocument();
   });
 
   it('AI가 본 가게 시트: 모델 언급 수 · GenRank 원문 링크', async () => {
@@ -498,5 +525,94 @@ describe('정적 데이터 회귀 없음', () => {
     const seongsu = getKindData('seongsu', 'cafe')!;
     expect(seongsu.kind.total).toBe(317);
     expect(seongsu.kind.pct).toBe(92.7);
+  });
+});
+
+describe('발견 뒤 행동 — 저장 · 가봤어요 · 공유 링크 · 저장 목록', () => {
+  it('첫 화면 실측 목록에서 저장·가봤어요를 누르면 배지·상태 문구·localStorage 에 남는다', async () => {
+    stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
+    const sheet = container.querySelector('.ab-sheet') as HTMLElement;
+    expect(sheet).toHaveAttribute('data-mode', 'list');
+
+    const keepBtn = screen.getByRole('button', { name: '저장 0 · 방문 0 — 저장한 가게 보기' });
+    expect(keepBtn).toBeInTheDocument();
+
+    fireEvent.click(within(sheet).getByRole('button', { name: '안개 카페 A 저장' }));
+    expect(screen.getByText('안개 카페 A 저장했어요')).toBeInTheDocument();
+    expect(keepBtn).toHaveTextContent('저장 1 · 방문 0');
+    expect(within(sheet).getByRole('button', { name: '안개 카페 A 저장 해제' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(sheet).getByText('2026-51주 기준 저장됨 · 다음 주 AI 진입 비교 예정')).toBeInTheDocument();
+    const stored = JSON.parse(window.localStorage.getItem(KEEP_STORAGE_KEY) ?? '{}');
+    expect(stored.items['999001'].savedAt).toBeTruthy();
+    expect(stored.items['999001'].type).toBe('fog');
+    expect(stored.items['999001'].week).toBe('2026-51');
+
+    fireEvent.click(within(sheet).getByRole('button', { name: '안개 카페 A 가봤어요' }));
+    expect(keepBtn).toHaveTextContent('저장 1 · 방문 1');
+    expect(within(sheet).getByRole('button', { name: '안개 카페 A 가봤어요 해제' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 저장한 가게 모달 — 저장·가봤어요 목록과 측정 주 상태
+    fireEvent.click(keepBtn);
+    const dialog = screen.getByRole('dialog', { name: '저장한 가게' });
+    expect(within(dialog).getByText('저장 1 · 방문 1')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('안개 카페 A').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText('2026-51주 기준 저장됨 · 다음 주 AI 진입 비교 예정').length).toBeGreaterThan(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '저장한 가게' })).toBeNull();
+
+    // 저장 해제 → 배지·상태 문구 갱신
+    fireEvent.click(within(sheet).getByRole('button', { name: '안개 카페 A 저장 해제' }));
+    expect(keepBtn).toHaveTextContent('저장 0 · 방문 1');
+    expect(within(sheet).queryByText('2026-51주 기준 저장됨 · 다음 주 AI 진입 비교 예정')).toBeNull();
+  });
+
+  it('공유 링크를 복사하면 좌표·가게 쿼리가 담긴 URL 과 완료 토스트가 나온다', async () => {
+    stubFetch();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      renderView({ place: '999001' });
+      await screen.findByText('98.9%');
+      const sheet = document.querySelector('.ab-sheet') as HTMLElement;
+      await waitFor(() => expect(sheet).toHaveAttribute('data-mode', 'store'));
+      fireEvent.click(within(sheet).getByRole('button', { name: '공유 링크 복사' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const url = String(writeText.mock.calls[0][0]);
+      expect(url).toContain('http://localhost:3000/?');
+      expect(url).toContain('place=999001');
+      expect(url).toContain('lat=37.54450');
+      expect(url).toContain('kind=cafe');
+      expect(await screen.findByText('공유 링크를 복사했어요')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    }
+  });
+
+  it('저장한 가게는 다시 열어도 localStorage 에서 복원된다', async () => {
+    window.localStorage.setItem(
+      KEEP_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        items: {
+          '999002': {
+            id: '999002',
+            name: '안개 카페 B',
+            cat: '테마카페',
+            type: 'fog',
+            kind: 'cafe',
+            week: '2026-51',
+            savedAt: '2026-12-24T00:00:00.000Z',
+          },
+        },
+      }),
+    );
+    stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
+    expect(await screen.findByRole('button', { name: '저장 1 · 방문 0 — 저장한 가게 보기' })).toBeInTheDocument();
+    const sheet = container.querySelector('.ab-sheet') as HTMLElement;
+    expect(within(sheet).getByRole('button', { name: '안개 카페 B 저장 해제' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

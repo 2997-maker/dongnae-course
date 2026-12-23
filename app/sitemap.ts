@@ -7,7 +7,7 @@ export const dynamic = 'force-static';
 /** `/` + 4개 동네 별칭 + 8개 동네×업종 공유 URL */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
-  const lastModified = new Date('2026-12-23T00:00:00.000Z');
+  const lastModified = new Date('2026-12-24T00:00:00.000Z');
   const dataset = getDataset();
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified, changeFrequency: 'daily', priority: 1 },
