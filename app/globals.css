@@ -237,7 +237,6 @@ body.ab-lock {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  z-index: 0;
 }
 
 .ab-map-base {

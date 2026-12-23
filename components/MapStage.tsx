@@ -18,7 +18,8 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onClear: () => void;
-  /** 현재 커튼 위치(%) — 탭 지점이 어느 쪽 지도인지 판정 */
+  /** 현재 커튼 위치(%) — 탭 지점 판정과 라벨 방향 */
+  split: number;
   splitRef: RefObject<number>;
   /** 카카오맵 JavaScript 키 (없으면 간이 벡터 지도) */
   kakaoKey: string;
@@ -26,7 +27,7 @@ type Props = {
 
 type Pos = { id: string; x: number; y: number };
 type FogEl = { id: string; lat: number; lng: number; el: SVGCircleElement };
-type AiEl = { id: string; lat: number; lng: number; el: SVGGElement; ring: SVGCircleElement };
+type AiEl = { id: string; lat: number; lng: number; el: SVGGElement; ring: SVGCircleElement; label: SVGTextElement | null };
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}) {
   const element = document.createElementNS(NS, tag);
@@ -34,7 +35,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return element;
 }
 
-export default function MapStage({ anchor, kindData, selectedId, onSelect, onClear, splitRef, kakaoKey }: Props) {
+export default function MapStage({ anchor, kindData, selectedId, onSelect, onClear, split, splitRef, kakaoKey }: Props) {
   const repositionRef = useRef<() => void>(() => {});
   const rootRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
@@ -163,22 +164,23 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
       return { id, lat, lng, el: c };
     });
 
-    const aiEls: AiEl[] = kindData.ai.map((a) => {
+    const aiEls: AiEl[] = kindData.ai.map((a, index) => {
       const g = svg('g', { class: 'ab-pin ab-pin-ai', 'data-id': a.id });
       const halo = svg('circle', { class: 'ab-ai-halo', r: a.models >= 2 ? 13 : 11, fill: FOG_PIN_COLORS.paper });
       const dot = svg('circle', { class: 'ab-ai-dot', r: a.models >= 2 ? 7.5 : 6, fill: FOG_PIN_COLORS.ink });
       const ring = svg('circle', { class: 'ab-ai-ring', r: 17, fill: 'none', stroke: FOG_PIN_COLORS.ink, 'stroke-width': 2 });
       g.append(halo, dot, ring);
-      if (a.models >= 2 || kindData.aiCount <= 6) {
-        const text = svg('text', { class: 'ab-ai-label', x: 12, y: 4 });
-        text.textContent = a.name;
-        g.appendChild(text);
+      let label: SVGTextElement | null = null;
+      if (a.models >= 2 || kindData.aiCount <= 6 || index < 6) {
+        label = svg('text', { class: 'ab-ai-label', x: 12, y: 4 });
+        label.textContent = a.name;
+        g.appendChild(label);
       }
       const title = svg('title');
       title.textContent = `${a.name} — 6개 모델 중 ${a.models}곳 언급`;
       g.appendChild(title);
       aiGroup.appendChild(g);
-      return { id: a.id, lat: a.lat, lng: a.lng, el: g, ring };
+      return { id: a.id, lat: a.lat, lng: a.lng, el: g, ring, label };
     });
 
     fogElsRef.current = fogEls;
@@ -259,9 +261,17 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
       fogPos.push({ id: item.id, x: p.x, y: p.y });
     }
     const aiPos: Pos[] = [];
+    const splitPx = (w * splitRef.current) / 100;
+    const labelEdge = Math.min(w, splitPx);
     for (const item of aiElsRef.current) {
       const p = project(item.lat, item.lng);
       item.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+      if (item.label) {
+        // 커튼(또는 화면 오른쪽 끝)에 이름이 잘리지 않도록 공간이 좁으면 핀 왼쪽에 붙인다
+        const flip = labelEdge - p.x < 96 && p.x > 96;
+        item.label.setAttribute('x', flip ? '-12' : '12');
+        item.label.setAttribute('text-anchor', flip ? 'end' : 'start');
+      }
       aiPos.push({ id: item.id, x: p.x, y: p.y });
     }
     posRef.current = { fog: fogPos, ai: aiPos };
@@ -298,6 +308,11 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
   useEffect(() => {
     scheduleRef.current();
   }, [mode]);
+
+  // 커튼을 움직일 때 AI 핀 라벨 방향(왼쪽/오른쪽)을 다시 계산
+  useEffect(() => {
+    scheduleRef.current();
+  }, [split]);
 
   // 크기 변화 추적 (모바일 회전·리사이즈·시트 열림)
   useEffect(() => {

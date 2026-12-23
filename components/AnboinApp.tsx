@@ -260,6 +260,7 @@ export default function AnboinApp({
           selectedId={selected?.type === 'fog' || selected?.type === 'ai' ? selectedId : null}
           onSelect={onSelect}
           onClear={onClear}
+          split={split}
           splitRef={splitRef}
           kakaoKey={kakaoKey}
         />
