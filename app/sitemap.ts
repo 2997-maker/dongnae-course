@@ -1,32 +1,27 @@
 import type { MetadataRoute } from 'next';
-import { isGenrankConfigured } from '@/lib/config';
-import { getRegions } from '@/lib/genrank/service';
-import { REGION_SLUGS } from '@/lib/regionsSnapshot';
+import { getDataset } from '@/lib/anboin/data';
 import { getSiteUrl } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
 
-/** Home `/` plus the 84 dedicated region URLs `/r/{slug}`. Works without GENRANK_API_KEY via the slug snapshot. */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+/** `/` + 4개 동네 별칭 + 8개 동네×업종 공유 URL */
+export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
-  const lastModified = new Date();
-  let slugs: string[] = REGION_SLUGS;
-  if (isGenrankConfigured()) {
-    try {
-      const result = await getRegions();
-      const live = result.data.regions.map((region) => region.slug);
-      if (live.length) slugs = live;
-    } catch {
-      /* fall back to the 84-slug snapshot */
+  const lastModified = new Date('2026-12-23T00:00:00.000Z');
+  const dataset = getDataset();
+  const entries: MetadataRoute.Sitemap = [
+    { url: `${base}/`, lastModified, changeFrequency: 'daily', priority: 1 },
+  ];
+  for (const area of dataset.areas) {
+    entries.push({ url: `${base}/${area.id}`, lastModified, changeFrequency: 'daily', priority: 0.8 });
+    for (const kind of ['cafe', 'dining']) {
+      entries.push({
+        url: `${base}/${area.id}/${kind}`,
+        lastModified,
+        changeFrequency: 'daily',
+        priority: 0.7,
+      });
     }
   }
-  return [
-    { url: `${base}/`, lastModified, changeFrequency: 'daily', priority: 1 },
-    ...slugs.map((slug) => ({
-      url: `${base}/r/${slug}`,
-      lastModified,
-      changeFrequency: 'daily' as const,
-      priority: 0.7,
-    })),
-  ];
+  return entries;
 }

@@ -1,0 +1,768 @@
+{
+ "area": "mapo_hongdae",
+ "label": "마포구 홍대 (홍대입구역 반경 800m)",
+ "kind": "dining",
+ "leaf": "places-dining",
+ "question": "마포 맛집 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 1879,
+ "ai_mentions_unique": 48,
+ "matched_anywhere": 46,
+ "ai_mentioned_in_radius_raw": 7,
+ "ai_mentioned_in_radius_cat_ok": 6,
+ "matched_outside_radius": 39,
+ "no_kakao_hit": 2,
+ "entities": [
+  {
+   "id": "d68caeb1-f1ee-4071-9a66-267464582ad8",
+   "name": "진미식당",
+   "surfaces": 3,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "진미식당",
+    "category": "음식점 > 한식 > 해물,생선 > 게,대게",
+    "distance": 2907.2,
+    "address": "서울 마포구 공덕동 105-127",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1386489124",
+    "via": "anywhere_search:진미식당"
+   }
+  },
+  {
+   "id": "aee80b5f-d4c3-462a-8f27-d96c44330a6e",
+   "name": "모연 마포본점",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "모연",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2621.1,
+    "address": "서울 마포구 용강동 51-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "162078159",
+    "via": "anywhere_search:모연 마포본점"
+   }
+  },
+  {
+   "id": "e03a4d69-9663-4cfe-83cd-714419dd4d08",
+   "name": "우월소곱창 마포직영점",
+   "surfaces": 2,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "우월소곱창 마포직영점",
+    "category": "음식점 > 한식 > 육류,고기 > 곱창,막창",
+    "distance": 2747.5,
+    "address": "서울 마포구 도화동 556",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "826560438",
+    "via": "anywhere_search:우월소곱창 마포직영점"
+   }
+  },
+  {
+   "id": "548e1e3a-8528-4283-b288-e64331467ce3",
+   "name": "두껍삼 마포직영점",
+   "surfaces": 2,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "두껍삼 마포직영점",
+    "category": "음식점 > 한식 > 육류,고기 > 삼겹살",
+    "distance": 2743.9,
+    "address": "서울 마포구 도화동 553",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1315266972",
+    "via": "anywhere_search:두껍삼 마포직영점"
+   }
+  },
+  {
+   "id": "0bb8e362-5d0f-4fd0-a368-5298a3d2a1df",
+   "name": "굴다리식당",
+   "surfaces": 2,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "굴다리식당",
+    "category": "음식점 > 한식",
+    "distance": 2893.3,
+    "address": "서울 마포구 도화동 181-45",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "12079226",
+    "via": "anywhere_search:굴다리식당"
+   }
+  },
+  {
+   "id": "d722865b-d891-4446-84b2-59d0aec3dd9e",
+   "name": "원조 조박집",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "원조조박집",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2582.1,
+    "address": "서울 마포구 용강동 40-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "20526340",
+    "via": "anywhere_search:원조 조박집"
+   }
+  },
+  {
+   "id": "dcf21c1d-5885-4627-952c-4f5a51954b14",
+   "name": "옥동식",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "옥동식 서교점",
+    "category": "음식점 > 한식 > 곰탕",
+    "distance": 939.9,
+    "address": "서울 마포구 서교동 385-6",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1797997961",
+    "via": "anywhere_search:옥동식"
+   }
+  },
+  {
+   "id": "00404b93-7da6-4511-a92f-477b264432b1",
+   "name": "산장물갈비",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "산장물갈비",
+    "category": "음식점 > 한식",
+    "distance": 142.4,
+    "address": "서울 마포구 동교동 155-16",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "684924876",
+    "via": "in_radius_search:산장물갈비"
+   }
+  },
+  {
+   "id": "68272272-365e-42e7-a62a-45d26cc53965",
+   "name": "월화식당 마포본점",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "월화식당 마포본점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2856.4,
+    "address": "서울 마포구 도화동 179-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "854624020",
+    "via": "anywhere_search:월화식당 마포본점"
+   }
+  },
+  {
+   "id": "e66f460e-d45a-49a0-a393-37b4c2988c65",
+   "name": "마포진짜원조최대포 본점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "마포진짜원조최대포 본점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 1986.9,
+    "address": "서울 마포구 대흥동 183",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "14615423",
+    "via": "anywhere_search:마포진짜원조최대포 본점"
+   }
+  },
+  {
+   "id": "de88291a-c2b8-4e85-89ab-12cbe0ad0b8d",
+   "name": "진진",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "진진 본관",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 582.9,
+    "address": "서울 마포구 서교동 375-35",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1767349854",
+    "via": "in_radius_search:진진"
+   }
+  },
+  {
+   "id": "3e332f0d-04d4-491b-a7a6-dd76580d5e1b",
+   "name": "이태원사랑채 합정점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "이태원사랑채",
+    "category": "음식점 > 한식",
+    "distance": 6530.7,
+    "address": "서울 용산구 이태원동 119-30",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "2077551047",
+    "via": "anywhere_search:이태원사랑채"
+   }
+  },
+  {
+   "id": "84764e1f-2c92-4a97-87ea-15d07e31533e",
+   "name": "구자춘참치",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "구자춘참치 마포본점",
+    "category": "음식점 > 일식 > 초밥,롤",
+    "distance": 2410.5,
+    "address": "서울 마포구 토정동 6-97",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "20467469",
+    "via": "anywhere_search:구자춘참치"
+   }
+  },
+  {
+   "id": "e24e47a8-7918-4f8a-a2b7-447a613e461a",
+   "name": "마포원조최대포",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": null
+  },
+  {
+   "id": "a41d0184-acf8-4b1d-9500-e391a8961bd5",
+   "name": "소울한우 마포역본점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "소울한우 마포역본점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2853.6,
+    "address": "서울 마포구 도화동 250-4",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1188998627",
+    "via": "anywhere_search:소울한우 마포역본점"
+   }
+  },
+  {
+   "id": "706430bb-3f1f-4e6e-977c-56769e2df2f9",
+   "name": "일체마부시",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "일체마부시",
+    "category": "음식점 > 일식",
+    "distance": 436.6,
+    "address": "서울 마포구 연남동 381-15",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "290272913",
+    "via": "in_radius_search:일체마부시"
+   }
+  },
+  {
+   "id": "faf243bf-5cc9-4817-a72a-682b2256a78a",
+   "name": "진대감 마포점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "진대감 마포점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2935.8,
+    "address": "서울 마포구 공덕동 249-62",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "27307514",
+    "via": "anywhere_search:진대감 마포점"
+   }
+  },
+  {
+   "id": "6cde6e29-93b4-4307-a1e7-b350f1ff6588",
+   "name": "을밀대",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "을밀대 본점",
+    "category": "음식점 > 한식 > 냉면",
+    "distance": 2182.9,
+    "address": "서울 마포구 염리동 147-6",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "25048467",
+    "via": "anywhere_search:을밀대"
+   }
+  },
+  {
+   "id": "da6288a5-940d-401f-8819-99147834d2b3",
+   "name": "마포옥",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "마포옥",
+    "category": "음식점 > 한식 > 설렁탕",
+    "distance": 2557.7,
+    "address": "서울 마포구 용강동 50-13",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "10344284",
+    "via": "anywhere_search:마포옥"
+   }
+  },
+  {
+   "id": "13a72df2-679d-4644-bb87-4d245975333e",
+   "name": "연남서식당",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "연남서식당 천호점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 18107.1,
+    "address": "서울 강동구 천호동 410-20",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1318385386",
+    "via": "anywhere_search:연남서식당"
+   }
+  },
+  {
+   "id": "7bcf2ce0-7982-404e-9a25-16fc249b7e47",
+   "name": "숙성회 화도",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "숙성회 화도",
+    "category": "음식점 > 한식 > 해물,생선 > 회",
+    "distance": 1152.4,
+    "address": "서울 마포구 합정동 362-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "97889425",
+    "via": "anywhere_search:숙성회 화도"
+   }
+  },
+  {
+   "id": "ac0cb0eb-5b0e-44d3-a7f7-1919b5f4c83e",
+   "name": "산고을",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "산고을",
+    "category": "음식점 > 한식 > 육류,고기 > 닭요리",
+    "distance": 4964.3,
+    "address": "서울 영등포구 양평동2가 31-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "10453931",
+    "via": "anywhere_search:산고을"
+   }
+  },
+  {
+   "id": "e4670c54-392d-45dd-a5c8-fc7bc42e35b9",
+   "name": "오목집 마포점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "오목집 마포점",
+    "category": "음식점 > 한식 > 육류,고기 > 족발,보쌈",
+    "distance": 2940.6,
+    "address": "서울 마포구 도화동 194-22",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "783556435",
+    "via": "anywhere_search:오목집 마포점"
+   }
+  },
+  {
+   "id": "18dd6e1f-d88d-4f34-8332-f2ed21db8e8b",
+   "name": "을밀대 평양냉면",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "평양냉면",
+    "category": "음식점 > 한식 > 냉면",
+    "distance": 9847.9,
+    "address": "서울 구로구 오류동 13-55",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "25049372",
+    "via": "anywhere_search:평양냉면"
+   }
+  },
+  {
+   "id": "abceac66-81b8-490f-84b8-60fd7b1ed7bd",
+   "name": "멕시코다이너 멕시코식당2호점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "멕시코식당 멕시코다이너 2호점",
+    "category": "음식점 > 양식 > 멕시칸,브라질",
+    "distance": 1390.3,
+    "address": "서울 마포구 합정동 367-40",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1186086921",
+    "via": "anywhere_search:멕시코다이너 멕시코식당2호점"
+   }
+  },
+  {
+   "id": "6601b78d-6924-4039-9783-4190371b09b6",
+   "name": "김태완 스시 마포 본점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "김태완스시",
+    "category": "음식점 > 일식 > 초밥,롤",
+    "distance": 10402.5,
+    "address": "경기 광명시 철산동 415",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1422373857",
+    "via": "anywhere_search:김태완"
+   }
+  },
+  {
+   "id": "97075586-841a-4b38-bd11-c133dfe5e6a1",
+   "name": "전주향 마포점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "전주향",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 2595.8,
+    "address": "서울 마포구 용강동 40-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "911838761",
+    "via": "anywhere_search:전주향 마포점"
+   }
+  },
+  {
+   "id": "f05c5afb-c534-4012-b6b8-15ba877b781c",
+   "name": "오르노 마포본점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "오르노",
+    "category": "가정,생활 > 패션 > 패션잡화점 > 액세서리",
+    "distance": 590.7,
+    "address": "서울 마포구 연남동 561-16",
+    "category_ok": false,
+    "match_kind": "contained",
+    "id": "473641734",
+    "via": "in_radius_search:오르노"
+   }
+  },
+  {
+   "id": "10106eaf-a239-4e6c-a3c9-427d96d811c4",
+   "name": "베이스이즈나이스",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "베이스이즈나이스",
+    "category": "음식점 > 퓨전요리 > 퓨전한식",
+    "distance": 2942.9,
+    "address": "서울 마포구 도화동 7-6",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "896231368",
+    "via": "anywhere_search:베이스이즈나이스"
+   }
+  },
+  {
+   "id": "44709a64-e2a5-41db-93cf-1e86f3c82465",
+   "name": "서경도락",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": null
+  },
+  {
+   "id": "c765c933-c847-4baa-86f4-292fede1fee2",
+   "name": "양심장어 마포점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "양심장어 마포점",
+    "category": "음식점 > 한식 > 해물,생선 > 장어",
+    "distance": 2834.0,
+    "address": "서울 마포구 도화동 201-14",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1904899604",
+    "via": "anywhere_search:양심장어 마포점"
+   }
+  },
+  {
+   "id": "7525a969-3a89-4a58-b032-f6ea4653c4c1",
+   "name": "비보피자 공덕점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "비보피자 공덕점",
+    "category": "음식점 > 양식 > 피자",
+    "distance": 2434.8,
+    "address": "서울 마포구 공덕동 476",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "761219305",
+    "via": "anywhere_search:비보피자 공덕점"
+   }
+  },
+  {
+   "id": "b004b836-439a-4038-ad38-c40b26ccae69",
+   "name": "미미램양꼬치",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "미미램양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 679.8,
+    "address": "서울 마포구 연남동 227-20",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "780523213",
+    "via": "in_radius_search:미미램양꼬치"
+   }
+  },
+  {
+   "id": "48e45080-c102-4f78-a9cd-1746ced65b03",
+   "name": "랑게",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "랑게",
+    "category": "음식점 > 양식 > 이탈리안",
+    "distance": 1693.0,
+    "address": "서울 마포구 신수동 49-21",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "413567097",
+    "via": "anywhere_search:랑게"
+   }
+  },
+  {
+   "id": "4a486ef9-d93c-4cb7-b672-3dbeed779c90",
+   "name": "목포식당",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "목포식당",
+    "category": "음식점 > 한식",
+    "distance": 1058.1,
+    "address": "서울 마포구 서교동 485-14",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "21410604",
+    "via": "anywhere_search:목포식당"
+   }
+  },
+  {
+   "id": "bc40cf61-cf29-4f6c-8182-f3c60905fde1",
+   "name": "아민 연남",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "아민 연남",
+    "category": "음식점 > 양식",
+    "distance": 806.1,
+    "address": "서울 마포구 연남동 224-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "214684112",
+    "via": "anywhere_search:아민 연남"
+   }
+  },
+  {
+   "id": "2895b1d4-0d20-4365-a70f-1a94d682234d",
+   "name": "종로대성식당 연남본점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "종로대성식당 연남본점",
+    "category": "음식점 > 한식",
+    "distance": 540.4,
+    "address": "서울 마포구 연남동 390-41",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1947804145",
+    "via": "in_radius_search:종로대성식당 연남본점"
+   }
+  },
+  {
+   "id": "298da71b-667f-49f8-b671-22b173695648",
+   "name": "일등식당",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "일등식당",
+    "category": "음식점 > 한식 > 해장국",
+    "distance": 1761.6,
+    "address": "서울 마포구 망원동 476-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16050121",
+    "via": "anywhere_search:일등식당"
+   }
+  },
+  {
+   "id": "8adcb355-03c2-486f-88aa-be68a578f2dd",
+   "name": "아이오유 (IOU)",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "아이오유속눈썹",
+    "category": "가정,생활 > 미용 > 메이크업",
+    "distance": 1107.5,
+    "address": "서울 마포구 노고산동 106-5",
+    "category_ok": false,
+    "match_kind": "token",
+    "id": "17672067",
+    "via": "anywhere_search:아이오유 (IOU)"
+   }
+  },
+  {
+   "id": "be6a69d0-0662-41c1-b1b7-dc4f6e05050e",
+   "name": "서산꽃게",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "서산꽃게",
+    "category": "음식점 > 한식 > 해물,생선 > 게,대게",
+    "distance": 2845.6,
+    "address": "서울 마포구 도화동 201-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "25042161",
+    "via": "anywhere_search:서산꽃게"
+   }
+  },
+  {
+   "id": "6d30323a-70b3-4ca4-9dbe-f86977cdd3ff",
+   "name": "제주은희네해장국",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "제주은희네해장국 홍대점",
+    "category": "음식점 > 한식 > 해장국 > 제주은희네해장국",
+    "distance": 537.8,
+    "address": "서울 마포구 서교동 449-6",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "504832915",
+    "via": "in_radius_search:제주은희네해장국"
+   }
+  },
+  {
+   "id": "1c8e7e28-ba57-433f-a6fc-33005bf94919",
+   "name": "마포양지설렁탕",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "마포양지설렁탕 도화점",
+    "category": "음식점 > 한식 > 설렁탕",
+    "distance": 2876.8,
+    "address": "서울 마포구 도화동 181-39",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "26973107",
+    "via": "anywhere_search:마포양지설렁탕"
+   }
+  },
+  {
+   "id": "5e4d4609-d6ce-4e06-a2a9-2449620693a8",
+   "name": "명태공 성산본점",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "명태공 성산직영점",
+    "category": "음식점 > 한식 > 해물,생선",
+    "distance": 1663.9,
+    "address": "서울 마포구 성산동 266-16",
+    "category_ok": true,
+    "match_kind": "fuzzy_core",
+    "id": "24870416",
+    "via": "anywhere_search:명태공"
+   }
+  },
+  {
+   "id": "3e3d471f-70c4-426b-86bd-743c96146ef0",
+   "name": "당가원",
+   "surfaces": 1,
+   "bestRank": 13,
+   "hit": {
+    "place_name": "당가원",
+    "category": "음식점 > 중식",
+    "distance": 1730.2,
+    "address": "서울 마포구 성산동 200-38",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "27268813",
+    "via": "anywhere_search:당가원"
+   }
+  },
+  {
+   "id": "4646c9f0-d90c-46f7-9fb8-d1341a5cdaa7",
+   "name": "현래장",
+   "surfaces": 1,
+   "bestRank": 14,
+   "hit": {
+    "place_name": "현래장",
+    "category": "음식점 > 중식",
+    "distance": 2775.3,
+    "address": "서울 마포구 마포동 140",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "8540921",
+    "via": "anywhere_search:현래장"
+   }
+  },
+  {
+   "id": "db4dcbbe-2bad-4971-bd60-283e146def04",
+   "name": "우나기쇼쿠도 마포본점",
+   "surfaces": 1,
+   "bestRank": 16,
+   "hit": {
+    "place_name": "우나기쇼쿠도 마포본점",
+    "category": "음식점 > 일식",
+    "distance": 2551.7,
+    "address": "서울 마포구 용강동 19-8",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1686136898",
+    "via": "anywhere_search:우나기쇼쿠도 마포본점"
+   }
+  },
+  {
+   "id": "76b778b5-026a-4de6-9ed9-324dceb9257e",
+   "name": "서강팔경",
+   "surfaces": 1,
+   "bestRank": 17,
+   "hit": {
+    "place_name": "서강팔경",
+    "category": "음식점 > 양식",
+    "distance": 1333.2,
+    "address": "서울 마포구 상수동 356-6",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "8368414",
+    "via": "anywhere_search:서강팔경"
+   }
+  },
+  {
+   "id": "141215c6-e426-48a6-887b-9f121ae997b7",
+   "name": "빈브라더스 커피하우스 서울",
+   "surfaces": 1,
+   "bestRank": 18,
+   "hit": {
+    "place_name": "빈브라더스 커피하우스 서울",
+    "category": "음식점 > 카페",
+    "distance": 1300.5,
+    "address": "서울 마포구 상수동 354-12",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "739935283",
+    "via": "anywhere_search:빈브라더스 커피하우스 서울"
+   }
+  }
+ ]
+}

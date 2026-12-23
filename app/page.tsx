@@ -1,23 +1,12 @@
-import AppShell from '@/components/AppShell';
-import { loadInitialPageState, type PageSearchParams } from '@/lib/server/initialPageState';
+import AnboinScreen, { type SearchParams } from '@/components/AnboinScreen';
+import { buildViewMetadata } from '@/lib/anboin/meta';
 
-export const dynamic = 'force-dynamic';
+export const metadata = buildViewMetadata('seongsu', 'cafe');
 
-type Props = { searchParams?: Promise<PageSearchParams> };
+type Props = { searchParams?: Promise<SearchParams> };
 
-/**
- * Server-renders the first HTML with real GenRank + Kakao course data so search engines and
- * link previews see the course, place names, GenRank attribution and measurement week without JS.
- */
-export default async function Page({ searchParams }: Props) {
+/** 첫 화면 — 성동구 성수 · 카페 (기본 동네) */
+export default async function HomePage({ searchParams }: Props) {
   const params = (await searchParams) ?? {};
-  const initial = await loadInitialPageState(params);
-  return (
-    <AppShell
-      initialRegion={initial.region}
-      initialRegions={initial.regions}
-      initialCourse={initial.course}
-      initialHealth={initial.health}
-    />
-  );
+  return <AnboinScreen areaId="seongsu" kind="cafe" searchParams={params} />;
 }

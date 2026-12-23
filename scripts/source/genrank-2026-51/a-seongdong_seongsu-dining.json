@@ -1,0 +1,789 @@
+{
+ "area": "seongdong_seongsu",
+ "label": "성동구 성수 (성수역 반경 800m)",
+ "kind": "dining",
+ "leaf": "places-dining",
+ "question": "성수 맛집 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 902,
+ "ai_mentions_unique": 51,
+ "matched_anywhere": 46,
+ "ai_mentioned_in_radius_raw": 29,
+ "ai_mentioned_in_radius_cat_ok": 27,
+ "matched_outside_radius": 17,
+ "no_kakao_hit": 5,
+ "entities": [
+  {
+   "id": "ed08e11a-3d5d-484f-b9ec-9144af665c28",
+   "name": "고우성수",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "고우성수",
+    "category": "음식점 > 한식",
+    "distance": 475.8,
+    "address": "서울 성동구 성수동2가 301-52",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1213628865",
+    "via": "in_radius_search:고우성수"
+   }
+  },
+  {
+   "id": "294e4f23-3a02-4100-bb96-5e958ae4d9ec",
+   "name": "능동미나리 성수점",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "능동미나리 성수점",
+    "category": "음식점 > 한식 > 곰탕",
+    "distance": 275.8,
+    "address": "서울 성동구 성수동2가 310-14",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "134670855",
+    "via": "in_radius_search:능동미나리 성수점"
+   }
+  },
+  {
+   "id": "e4b5aff7-89ad-4f78-979b-1aaeb16e3d76",
+   "name": "소문난성수감자탕",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "소문난성수감자탕",
+    "category": "음식점 > 한식 > 감자탕",
+    "distance": 244.3,
+    "address": "서울 성동구 성수동2가 315-100",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "13289056",
+    "via": "in_radius_search:소문난성수감자탕"
+   }
+  },
+  {
+   "id": "3e3e6b4d-7704-4bd6-a602-2558501e618c",
+   "name": "브리비트 성수",
+   "surfaces": 2,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "브리비트 성수",
+    "category": "음식점 > 양식",
+    "distance": 782.5,
+    "address": "서울 성동구 성수동1가 13-191",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "49642900",
+    "via": "in_radius_search:브리비트 성수"
+   }
+  },
+  {
+   "id": "faa2c60c-a840-412f-9bb9-9a91af58bb40",
+   "name": "멘츠루 성수점",
+   "surfaces": 2,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "멘츠루 성수점",
+    "category": "음식점 > 일식 > 일본식라면",
+    "distance": 205.7,
+    "address": "서울 성동구 성수동2가 273-24",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "666342751",
+    "via": "in_radius_search:멘츠루 성수점"
+   }
+  },
+  {
+   "id": "e60bc361-b96e-4c8b-a94d-445ef27fa3f4",
+   "name": "꾸아 성수본점",
+   "surfaces": 2,
+   "bestRank": 7,
+   "hit": null
+  },
+  {
+   "id": "17df1632-5551-4b6b-8a43-8c5fb7967233",
+   "name": "이태리국시 성수",
+   "surfaces": 2,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "이태리국시 성수",
+    "category": "음식점 > 양식",
+    "distance": 839.8,
+    "address": "서울 성동구 성수동1가 656-1085",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "780776735",
+    "via": "anywhere_search:이태리국시 성수"
+   }
+  },
+  {
+   "id": "d9284e30-f77f-45db-9749-b4feb616da9a",
+   "name": "자연도소금빵 in 성수",
+   "surfaces": 2,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "자연도소금빵 in성수",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 259.9,
+    "address": "서울 성동구 성수동2가 321-74",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "134679676",
+    "via": "in_radius_search:자연도소금빵 in 성수"
+   }
+  },
+  {
+   "id": "b274f590-edd6-4d7e-a096-bb583fe28f81",
+   "name": "고집132 성수본점",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "고집132 성수본점",
+    "category": "음식점 > 한식 > 육류,고기 > 삼겹살",
+    "distance": 987.1,
+    "address": "서울 성동구 성수동1가 656-385",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "122135443",
+    "via": "anywhere_search:고집132 성수본점"
+   }
+  },
+  {
+   "id": "b394a654-1e8c-4722-8264-37ff036bd233",
+   "name": "성수 담린",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "성수 담린",
+    "category": "음식점 > 한식",
+    "distance": 880.7,
+    "address": "서울 성동구 성수동1가 656-378",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "721980414",
+    "via": "anywhere_search:성수 담린"
+   }
+  },
+  {
+   "id": "81b0e514-e4c6-4031-89fc-915a1f45a7a6",
+   "name": "정선부뚜막",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "정선부뚜막",
+    "category": "음식점 > 한식",
+    "distance": 1194.6,
+    "address": "서울 성동구 성수동1가 668-13",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1854321980",
+    "via": "anywhere_search:정선부뚜막"
+   }
+  },
+  {
+   "id": "bab51ea0-31db-40b4-90f6-fe05c660f75c",
+   "name": "일미락",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "성수일미락",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 660.2,
+    "address": "서울 성동구 성수동1가 13-160",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1994349622",
+    "via": "in_radius_search:일미락"
+   }
+  },
+  {
+   "id": "6067e077-e36d-408c-a89c-a6c50caf8690",
+   "name": "오르노 성수점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "오르노 성수점",
+    "category": "음식점 > 양식",
+    "distance": 483.1,
+    "address": "서울 성동구 성수동2가 269-62",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "610012827",
+    "via": "in_radius_search:오르노 성수점"
+   }
+  },
+  {
+   "id": "81cb5f85-0c98-4f3c-a47d-9b9128c3c2e7",
+   "name": "남영돈 성수점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "남영돈 성수점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 600.9,
+    "address": "서울 성동구 성수동2가 269-202",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "171653405",
+    "via": "in_radius_search:남영돈 성수점"
+   }
+  },
+  {
+   "id": "127eb8c8-205a-4f2a-b89b-d5b6cd98cce5",
+   "name": "일심정 성수본점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "일심정",
+    "category": "음식점 > 한식 > 해물,생선",
+    "distance": 222.1,
+    "address": "서울 성동구 성수동2가 289-8",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1447217679",
+    "via": "in_radius_search:일심정"
+   }
+  },
+  {
+   "id": "b9c565bc-0113-4772-9b9a-deb988b2b264",
+   "name": "난포",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "난포",
+    "category": "음식점 > 한식",
+    "distance": 1210.3,
+    "address": "서울 성동구 성수동1가 668-79",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2025402668",
+    "via": "anywhere_search:난포"
+   }
+  },
+  {
+   "id": "c2528520-dde2-4b76-a258-0a1ef5a9d403",
+   "name": "미쁘동 서울숲점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "미쁘동 서울숲",
+    "category": "음식점 > 일식 > 일식집",
+    "distance": 1444.2,
+    "address": "서울 성동구 성수동1가 685-337",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1906472133",
+    "via": "anywhere_search:미쁘동 서울숲점"
+   }
+  },
+  {
+   "id": "a13a5fe5-bb28-461e-a6e7-ad83a87a76f0",
+   "name": "아웃오브오더",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "아웃오브오더",
+    "category": "음식점 > 한식",
+    "distance": 425.8,
+    "address": "서울 성동구 성수동2가 277-138",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "341830706",
+    "via": "in_radius_search:아웃오브오더"
+   }
+  },
+  {
+   "id": "4d42ce42-7813-4479-92b2-de7ab59ddc46",
+   "name": "기러기둥지 성수",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "기러기둥지 성수",
+    "category": "음식점 > 술집 > 와인바",
+    "distance": 298.8,
+    "address": "서울 성동구 성수동2가 310-64",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1364992547",
+    "via": "in_radius_search:기러기둥지 성수"
+   }
+  },
+  {
+   "id": "322bddf2-e0d5-4163-af74-2fd992c40bcf",
+   "name": "세디치",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "세디치",
+    "category": "음식점 > 양식 > 이탈리안",
+    "distance": 468.7,
+    "address": "서울 성동구 성수동2가 277-43",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "710526851",
+    "via": "in_radius_search:세디치"
+   }
+  },
+  {
+   "id": "8e09f5b2-9082-4a3e-a653-6ad21f6a073c",
+   "name": "성수다락",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "성수다락",
+    "category": "음식점 > 양식",
+    "distance": 519.6,
+    "address": "서울 성동구 성수동2가 328-15",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2092039626",
+    "via": "in_radius_search:성수다락"
+   }
+  },
+  {
+   "id": "65caa895-9e4a-497e-a4fd-0bac606eca7c",
+   "name": "제스티살룬 (성수)",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "제스티살룬 성수",
+    "category": "음식점 > 양식 > 햄버거",
+    "distance": 1245.5,
+    "address": "서울 성동구 성수동1가 668-30",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1965582130",
+    "via": "anywhere_search:제스티살룬 (성수)"
+   }
+  },
+  {
+   "id": "1f9710ab-d5c4-4707-8d20-091485fff062",
+   "name": "심퍼티쿠시 성수점",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "심퍼티쿠시 성수점",
+    "category": "음식점 > 양식",
+    "distance": 1024.7,
+    "address": "서울 성동구 성수동1가 656-1731",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "623393395",
+    "via": "anywhere_search:심퍼티쿠시 성수점"
+   }
+  },
+  {
+   "id": "fe8ccc66-a413-4275-a4ca-1fdc7291b8f6",
+   "name": "요호",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "요호",
+    "category": "음식점 > 양식",
+    "distance": 733.9,
+    "address": "서울 성동구 성수동1가 656-69",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1797651729",
+    "via": "in_radius_search:요호"
+   }
+  },
+  {
+   "id": "85615d3c-8ff7-4e67-a7f1-06da4e91411d",
+   "name": "소와나 성수점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "소와나 성수",
+    "category": "음식점 > 한식",
+    "distance": 1483.3,
+    "address": "서울 성동구 성수동1가 685-486",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "182077389",
+    "via": "anywhere_search:소와나 성수점"
+   }
+  },
+  {
+   "id": "240d3000-d292-40a3-9804-aeb8c592f59a",
+   "name": "성수명당",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": null
+  },
+  {
+   "id": "ace47de2-fd47-4581-bbec-b374c5fc1207",
+   "name": "사위식당 성수",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "사위식당 성수점",
+    "category": "음식점 > 한식 > 사위식당",
+    "distance": 303.1,
+    "address": "서울 성동구 성수동2가 302-8",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1607216511",
+    "via": "in_radius_search:사위식당 성수"
+   }
+  },
+  {
+   "id": "a22af4b3-37a4-4005-9abd-15e4c48cb809",
+   "name": "페레힐",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "페레힐",
+    "category": "음식점 > 양식",
+    "distance": 235.3,
+    "address": "서울 성동구 성수동2가 316-48",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1098763530",
+    "via": "in_radius_search:페레힐"
+   }
+  },
+  {
+   "id": "c42c3da6-b770-4325-8388-ea09deca78e0",
+   "name": "텐동 하마다",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": null
+  },
+  {
+   "id": "ff274908-4dd2-4695-80c7-7a9751934f66",
+   "name": "오마카세 오사이초밥 성수점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "오사이초밥 성수직영점",
+    "category": "음식점 > 일식 > 초밥,롤 > 오사이초밥",
+    "distance": 398.1,
+    "address": "서울 성동구 성수동2가 301-12",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1427881249",
+    "via": "in_radius_search:오마카세 오사이초밥 성수점"
+   }
+  },
+  {
+   "id": "44c875b7-94ec-452f-99f8-b084a46fa18e",
+   "name": "스시도쿠 더성수",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "스시도쿠 더성수",
+    "category": "음식점 > 일식 > 초밥,롤",
+    "distance": 1198.1,
+    "address": "서울 성동구 성수동1가 668-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2058815179",
+    "via": "anywhere_search:스시도쿠 더성수"
+   }
+  },
+  {
+   "id": "902f9dae-4008-4673-82c9-1e6804f0de77",
+   "name": "원기옥 (성수낙낙점)",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "원기옥 성수낙낙점",
+    "category": "음식점 > 한식",
+    "distance": 888.9,
+    "address": "서울 성동구 성수동2가 280",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2125620083",
+    "via": "anywhere_search:원기옥 (성수낙낙점)"
+   }
+  },
+  {
+   "id": "fa40329b-d3c7-4af5-ad8c-0ee70b04697e",
+   "name": "시즈니",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "시즈니",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 1194.0,
+    "address": "서울 성동구 성수동1가 668-13",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "1387324500",
+    "via": "anywhere_search:시즈니"
+   }
+  },
+  {
+   "id": "e415952a-d7ab-4ac5-85a0-96047713b3e6",
+   "name": "다반 성수",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "다반",
+    "category": "음식점 > 한식",
+    "distance": 1207.8,
+    "address": "서울 성동구 성수동1가 668-82",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1687557200",
+    "via": "anywhere_search:다반 성수"
+   }
+  },
+  {
+   "id": "367cec04-f142-4567-999b-4a59af4c08c6",
+   "name": "다이닝 목로 성수점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "다이닝목로 성수점",
+    "category": "음식점 > 술집 > 호프,요리주점",
+    "distance": 188.6,
+    "address": "서울 성동구 성수동2가 315-33",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1263750578",
+    "via": "in_radius_search:다이닝 목로 성수점"
+   }
+  },
+  {
+   "id": "22f281b6-d271-49c6-8e26-ca9032f4cffc",
+   "name": "브루크 성수",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "브루크 성수",
+    "category": "음식점 > 카페",
+    "distance": 785.0,
+    "address": "서울 성동구 성수동2가 256-4",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "1821653071",
+    "via": "in_radius_search:브루크 성수"
+   }
+  },
+  {
+   "id": "93441837-d480-47de-baf2-6204af37d567",
+   "name": "달맞이광장바베큐 성수점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "달맞이광장바베큐 성수점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 255.3,
+    "address": "서울 성동구 성수동2가 302-34",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "612293810",
+    "via": "in_radius_search:달맞이광장바베큐 성수점"
+   }
+  },
+  {
+   "id": "22a4d1b2-a67f-4a03-9bb7-d2ef48960b15",
+   "name": "뚝떡",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": null
+  },
+  {
+   "id": "3a13829d-3815-47af-bd87-c098aa3c302a",
+   "name": "에르제 성수",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "에르제 성수",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 264.1,
+    "address": "서울 성동구 성수동2가 277-56",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "898485439",
+    "via": "in_radius_search:에르제 성수"
+   }
+  },
+  {
+   "id": "7bfec52c-ffff-48ba-a0d6-86782f261b40",
+   "name": "샤론 성수",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "샤론 성수",
+    "category": "음식점 > 한식",
+    "distance": 868.0,
+    "address": "서울 성동구 성수동1가 8-21",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1216319128",
+    "via": "anywhere_search:샤론 성수"
+   }
+  },
+  {
+   "id": "4ed01a79-c475-4c4c-a868-3b373f2d5635",
+   "name": "르프리크",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "르프리크",
+    "category": "음식점 > 양식 > 햄버거",
+    "distance": 301.0,
+    "address": "서울 성동구 성수동2가 302-8",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "936069123",
+    "via": "in_radius_search:르프리크"
+   }
+  },
+  {
+   "id": "541eea67-ef6e-4633-adcf-f9ce68489f73",
+   "name": "보어드앤헝그리 성수",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "보어드앤헝그리 성수",
+    "category": "음식점 > 양식 > 햄버거",
+    "distance": 507.1,
+    "address": "서울 성동구 성수동2가 272-34",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2024265389",
+    "via": "in_radius_search:보어드앤헝그리 성수"
+   }
+  },
+  {
+   "id": "bc04b09f-156f-4e1e-bab0-3001696acf4a",
+   "name": "캐치테이블",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": null
+  },
+  {
+   "id": "4b2a3f29-c265-4d23-8a40-aedd2bff7225",
+   "name": "온량",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "온량",
+    "category": "음식점 > 양식 > 이탈리안",
+    "distance": 1142.7,
+    "address": "서울 성동구 성수동1가 668-54",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1493852185",
+    "via": "anywhere_search:온량"
+   }
+  },
+  {
+   "id": "1bc13a39-ea96-4352-b1fb-9a705987df8a",
+   "name": "테이블링",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "테이블링",
+    "category": "서비스,산업 > 인터넷,IT > 소프트웨어",
+    "distance": 5374.8,
+    "address": "서울 강남구 역삼동 736-16",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "1470671963",
+    "via": "anywhere_search:테이블링"
+   }
+  },
+  {
+   "id": "ad6f3f2e-597a-4eac-9e15-9d6f9a507c32",
+   "name": "타코튜즈데이 성수 본점",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "타코튜즈데이 성수점",
+    "category": "음식점 > 양식 > 멕시칸,브라질",
+    "distance": 953.6,
+    "address": "서울 성동구 성수동1가 656-482",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1248595613",
+    "via": "anywhere_search:타코튜즈데이"
+   }
+  },
+  {
+   "id": "28998d61-6cc0-4b31-9166-4fe6efb44af3",
+   "name": "성수장",
+   "surfaces": 1,
+   "bestRank": 14,
+   "hit": {
+    "place_name": "성수장",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 283.8,
+    "address": "서울 성동구 성수동2가 277-50",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "10478181",
+    "via": "in_radius_search:성수장"
+   }
+  },
+  {
+   "id": "11261bc2-7835-475d-ae86-6228cc7ec636",
+   "name": "바오젠",
+   "surfaces": 1,
+   "bestRank": 15,
+   "hit": {
+    "place_name": "바오젠",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 98.3,
+    "address": "서울 성동구 성수동2가 289-12",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "62048360",
+    "via": "in_radius_search:바오젠"
+   }
+  },
+  {
+   "id": "7f8163eb-42c4-40ce-a881-bed8b23d015b",
+   "name": "베통 성수 플래그십",
+   "surfaces": 1,
+   "bestRank": 18,
+   "hit": {
+    "place_name": "베통 성수",
+    "category": "음식점 > 카페",
+    "distance": 197.3,
+    "address": "서울 성동구 성수동2가 315-47",
+    "category_ok": false,
+    "match_kind": "contained",
+    "id": "1091304591",
+    "via": "in_radius_search:베통"
+   }
+  },
+  {
+   "id": "4b732d55-d5b9-41e8-8ff4-e5f2b99c7fd4",
+   "name": "코끼리베이글",
+   "surfaces": 1,
+   "bestRank": 19,
+   "hit": {
+    "place_name": "코끼리베이글 성수점",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 345.7,
+    "address": "서울 성동구 성수동2가 278-53",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1035129288",
+    "via": "in_radius_search:코끼리베이글"
+   }
+  },
+  {
+   "id": "129d0953-2b96-4486-a205-6587bebe5b74",
+   "name": "꿉당 성수점",
+   "surfaces": 1,
+   "bestRank": 20,
+   "hit": {
+    "place_name": "꿉당 성수점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 203.5,
+    "address": "서울 성동구 성수동2가 273-24",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "239928138",
+    "via": "in_radius_search:꿉당 성수점"
+   }
+  }
+ ]
+}

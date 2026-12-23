@@ -1,20 +1,17 @@
 import { ImageResponse } from 'next/og';
-import { isValidRegionSlug } from '@/lib/genrank/slug';
-import { snapshotRegion } from '@/lib/regionsSnapshot';
+import { getKindData, isAreaId, isKind } from '@/lib/anboin/data';
+import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const INK = '#18181B';
-const COBALT = '#2563EB';
-const MIST = '#F4F5F7';
-const WHITE = '#FFFFFF';
-const SLATE = '#4B5563';
+const PAPER = '#F1EEE7';
+const INK = '#161616';
+const EMBER = '#DE3F1A';
 
 type LoadedFont = { name: string; data: ArrayBuffer; weight: 400 | 700; style: 'normal' };
 let fontsPromise: Promise<LoadedFont[]> | null = null;
 
-/** Bundled Pretendard subsets (Hangul for the 84 region names + fixed copy) — no network at request time. */
 async function loadFonts(): Promise<LoadedFont[]> {
   if (!fontsPromise) {
     fontsPromise = (async () => {
@@ -26,7 +23,10 @@ async function loadFonts(): Promise<LoadedFont[]> {
           return null;
         }
       };
-      const [bold, regular] = await Promise.all([load('./fonts/Pretendard-Bold.otf'), load('./fonts/Pretendard-Regular.otf')]);
+      const [bold, regular] = await Promise.all([
+        load('./fonts/Pretendard-Bold.otf'),
+        load('./fonts/Pretendard-Regular.otf'),
+      ]);
       const fonts: LoadedFont[] = [];
       if (bold) fonts.push({ name: 'Pretendard', data: bold, weight: 700, style: 'normal' });
       if (regular) fonts.push({ name: 'Pretendard', data: regular, weight: 400, style: 'normal' });
@@ -36,13 +36,31 @@ async function loadFonts(): Promise<LoadedFont[]> {
   return fontsPromise;
 }
 
-/** 1200×630 Open Graph image in the Ink & Cobalt palette. `?region=seoul-gangdong` personalizes the heading. */
+/** 1200×630 공유 카드 — 종이·먹·주홍, 커튼 대비. `?area=seongsu&kind=cafe` 로 동네별 맞춤. */
 export async function GET(request: Request): Promise<Response> {
-  const raw = new URL(request.url).searchParams.get('region') ?? '';
-  const region = raw && raw.length <= 40 && isValidRegionSlug(raw) ? snapshotRegion(raw) : undefined;
+  const url = new URL(request.url);
+  const areaParam = url.searchParams.get('area') ?? 'seongsu';
+  const kindParam = url.searchParams.get('kind') ?? 'cafe';
+  const areaId = isAreaId(areaParam) ? areaParam : 'seongsu';
+  const kind = isKind(kindParam) ? kindParam : 'cafe';
+  const found = getKindData(areaId, kind);
   const fonts = await loadFonts();
-  const family = fonts.length ? 'Pretendard' : 'sans-serif';
-  const heading = region ? `${region.short} 나간김에` : '나간김에 · 15분 도보 동네 코스';
+  const family = fonts.length ? 'Pretendard, sans-serif' : 'sans-serif';
+
+  const area = found?.area;
+  const k = found?.kind;
+  const pct = k ? k.pct.toFixed(1) : '92.7';
+  const line = area && k ? `${area.station} 800m ${k.label} ${k.total}곳 중` : '동네 가게 대부분은';
+
+  // 장식용 핀 (실제 핀 좌표가 아닌 카드 배경 패턴)
+  const inkDots = [
+    [640, 150], [760, 230], [890, 130], [980, 360], [700, 430],
+  ];
+  const emberDots = Array.from({ length: 46 }, (_, i) => {
+    const x = 700 + ((i * 97) % 430);
+    const y = 90 + ((i * 151) % 440);
+    return [x, y];
+  });
 
   return new ImageResponse(
     (
@@ -51,57 +69,103 @@ export async function GET(request: Request): Promise<Response> {
           width: '100%',
           height: '100%',
           display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          backgroundColor: MIST,
-          padding: '64px 72px',
+          backgroundColor: PAPER,
+          color: INK,
           fontFamily: family,
+          position: 'relative',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 14,
-                backgroundColor: INK,
-                color: WHITE,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 28,
-                fontWeight: 700,
-              }}
-            >
-              나
+        {/* 왼쪽: 글 */}
+        <div style={{ display: 'flex', flexDirection: 'column', width: 720, padding: '56px 24px 52px 64px', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', fontSize: 64, fontWeight: 700, letterSpacing: '-0.02em' }}>{SITE_NAME}</div>
+            <div style={{ display: 'flex', fontSize: 26, marginTop: 14, color: 'rgba(22,22,22,0.72)' }}>{SITE_TAGLINE}</div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <span style={{ fontSize: 168, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}>{pct}</span>
+              <span style={{ fontSize: 44, fontWeight: 700, marginLeft: 10, marginBottom: 16 }}>%</span>
             </div>
-            <div style={{ fontSize: 30, fontWeight: 700, color: INK, letterSpacing: -1 }}>나간김에 · 15분 도보 동네 코스</div>
+            <div style={{ display: 'flex', fontSize: 38, fontWeight: 700, marginTop: 8 }}>안 보임</div>
+            <div style={{ display: 'flex', fontSize: 26, marginTop: 12, color: 'rgba(22,22,22,0.72)' }}>{line}</div>
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: COBALT }}>GenRank.com AI 지수</div>
-        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: COBALT }}>{heading}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 66, fontWeight: 700, color: INK, lineHeight: 1.18, letterSpacing: -2 }}>
-            <div>나간 김에 다 끝내는</div>
-            <div>15분 도보 동네 코스</div>
+          <div style={{ display: 'flex', fontSize: 22, color: 'rgba(22,22,22,0.6)' }}>
+            {k && area
+              ? `AI가 본 곳 ${k.aiCount}곳 · 안개 너머 ${k.invisible}곳 · 출처: GenRank.com 2026-51주`
+              : '출처: GenRank.com 2026-51주'}
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 24, color: SLATE }}>
-          <div style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: COBALT }} />
-          <div style={{ fontWeight: 700, color: INK }}>출처: GenRank.com</div>
-          <div>×</div>
-          <div>카카오 지도 실시간</div>
+        {/* 오른쪽: 커튼 대비 (왼쪽=AI가 본 곳, 오른쪽=안개 너머) */}
+        <div style={{ position: 'relative', display: 'flex', flex: 1, overflow: 'hidden', backgroundColor: '#E7E3D8' }}>
+          {emberDots.map(([x, y], i) => (
+            <div
+              key={`e${i}`}
+              style={{
+                position: 'absolute',
+                left: x - 620,
+                top: y,
+                width: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: EMBER,
+                opacity: 0.5,
+              }}
+            />
+          ))}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 190,
+              display: 'flex',
+              backgroundColor: PAPER,
+              borderRight: `4px solid ${INK}`,
+            }}
+          />
+          {inkDots.map(([x, y], i) => (
+            <div
+              key={`i${i}`}
+              style={{
+                position: 'absolute',
+                left: x - 650,
+                top: y,
+                width: 30,
+                height: 30,
+                borderRadius: 15,
+                backgroundColor: INK,
+              }}
+            />
+          ))}
+          <div
+            style={{
+              position: 'absolute',
+              left: 78,
+              top: 290,
+              width: 64,
+              height: 64,
+              borderRadius: 32,
+              backgroundColor: PAPER,
+              border: `4px solid ${INK}`,
+            }}
+          />
+          <div style={{ position: 'absolute', right: 28, top: 28, display: 'flex', fontSize: 22, fontWeight: 700, color: INK }}>
+            안개 너머 {k ? k.invisible : 294}곳
+          </div>
+          <div style={{ position: 'absolute', left: 24, top: 28, display: 'flex', fontSize: 22, fontWeight: 700, color: INK }}>
+            AI가 본 {k ? k.aiCount : 23}곳
+          </div>
         </div>
       </div>
     ),
     {
       width: 1200,
       height: 630,
-      fonts: fonts.length ? fonts : undefined,
-      headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' },
+      fonts,
     },
   );
 }

@@ -1,0 +1,448 @@
+{
+ "area": "gwangjin_gunja",
+ "label": "광진구 군자 (군자역 반경 800m)",
+ "kind": "cafe",
+ "leaf": "places-cafes",
+ "question": "건대 카페 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 143,
+ "ai_mentions_unique": 28,
+ "matched_anywhere": 26,
+ "ai_mentioned_in_radius_raw": 0,
+ "ai_mentioned_in_radius_cat_ok": 0,
+ "matched_outside_radius": 26,
+ "no_kakao_hit": 2,
+ "entities": [
+  {
+   "id": "ca020b48-4607-4d22-8e0c-934c6035f925",
+   "name": "카페 아르무아",
+   "surfaces": 4,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "아르무아",
+    "category": "음식점 > 카페",
+    "distance": 1870.7,
+    "address": "서울 광진구 화양동 5-32",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1888999223",
+    "via": "anywhere_search:카페 아르무아"
+   }
+  },
+  {
+   "id": "ce7a9ac3-2b17-4063-b2ff-ac34cc0bb3a7",
+   "name": "도우터 건대점",
+   "surfaces": 4,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "도우터",
+    "category": "음식점 > 카페",
+    "distance": 1806.3,
+    "address": "서울 광진구 화양동 11-17",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1926044933",
+    "via": "anywhere_search:도우터 건대점"
+   }
+  },
+  {
+   "id": "f6f54cb5-bb63-4968-9e57-4c8a7273ec68",
+   "name": "에스프레소바 투또톤토",
+   "surfaces": 3,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "투또톤토",
+    "category": "서비스,산업 > 식품 > 음료,주류제조 > 차,커피",
+    "distance": 1812.8,
+    "address": "서울 광진구 화양동 5-3",
+    "category_ok": false,
+    "match_kind": "token",
+    "id": "946999578",
+    "via": "anywhere_search:에스프레소바 투또톤토"
+   }
+  },
+  {
+   "id": "987b549a-d97e-485a-a70a-db397fd1b62c",
+   "name": "모츠커피",
+   "surfaces": 3,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "모츠커피",
+    "category": "음식점 > 카페",
+    "distance": 1602.8,
+    "address": "서울 광진구 화양동 15-20",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1328447466",
+    "via": "anywhere_search:모츠커피"
+   }
+  },
+  {
+   "id": "320705c7-14e0-4ba8-86dd-80177fa8e7ee",
+   "name": "킨보이서울",
+   "surfaces": 2,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "킨보이서울 건대입구역점",
+    "category": "음식점 > 카페",
+    "distance": 2061.8,
+    "address": "서울 광진구 자양동 225-90",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "51026396",
+    "via": "anywhere_search:킨보이서울"
+   }
+  },
+  {
+   "id": "4b651235-f48c-44c0-8189-9bb9d8c0d8fe",
+   "name": "오캄",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "오캄",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 1889.4,
+    "address": "서울 광진구 화양동 5-35",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "894698513",
+    "via": "anywhere_search:오캄"
+   }
+  },
+  {
+   "id": "ed9c932f-e72e-485f-9977-2812b709cfda",
+   "name": "레스또 커피",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "레스또커피",
+    "category": "음식점 > 카페",
+    "distance": 1438.0,
+    "address": "서울 광진구 화양동 77",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "30944546",
+    "via": "anywhere_search:레스또 커피"
+   }
+  },
+  {
+   "id": "0f291835-8827-4606-a0c2-4c24b9bb80e9",
+   "name": "카페 드라이",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "카페드라이",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 2129.9,
+    "address": "서울 광진구 자양동 8-27",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "815422758",
+    "via": "anywhere_search:카페 드라이"
+   }
+  },
+  {
+   "id": "bd309dbc-3b7e-4b3a-937e-5861f85cc537",
+   "name": "포르르 건대점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "포르르",
+    "category": "음식점 > 카페",
+    "distance": 1690.1,
+    "address": "서울 광진구 화양동 3-26",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1901496827",
+    "via": "anywhere_search:포르르 건대점"
+   }
+  },
+  {
+   "id": "2fcd1511-9419-432b-a182-f27c0219e7cc",
+   "name": "카페 라이츠",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "카페라이츠",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 2146.2,
+    "address": "서울 광진구 자양동 2-14",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1252944970",
+    "via": "anywhere_search:카페 라이츠"
+   }
+  },
+  {
+   "id": "586c7c6f-72bd-4607-bd15-7ea72046f2e8",
+   "name": "최가커피",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "최가커피 자양점",
+    "category": "음식점 > 카페",
+    "distance": 2476.0,
+    "address": "서울 광진구 자양동 625-15",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "27244819",
+    "via": "anywhere_search:최가커피"
+   }
+  },
+  {
+   "id": "cb50f317-7e14-46a2-be6b-35be6785d92e",
+   "name": "플레이어 에스프레소바",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "커피플레이어",
+    "category": "음식점 > 카페",
+    "distance": 9944.2,
+    "address": "경기 남양주시 다산동 6117-15",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1392539380",
+    "via": "anywhere_search:플레이어"
+   }
+  },
+  {
+   "id": "caefecd3-9e77-4258-af45-6a30ac2ce949",
+   "name": "스택베이커리",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "스택베이커리",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 2585.5,
+    "address": "서울 광진구 자양동 552-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "78696240",
+    "via": "anywhere_search:스택베이커리"
+   }
+  },
+  {
+   "id": "e958ae52-6088-41eb-b5be-9479968753af",
+   "name": "칼레오커피로스터스",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "칼레오 커피로스터스",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 2079.2,
+    "address": "서울 광진구 자양동 226-42",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "19925444",
+    "via": "anywhere_search:칼레오커피로스터스"
+   }
+  },
+  {
+   "id": "e74b01bc-29a6-4502-870b-8a61cc7f178f",
+   "name": "더이퀼리브리엄커피",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": null
+  },
+  {
+   "id": "593e2596-38e9-4cbe-801e-df31148ddebd",
+   "name": "무드림 베이커리카페 건대점",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "무드림",
+    "category": "음식점 > 카페",
+    "distance": 1896.9,
+    "address": "서울 광진구 화양동 8-43",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "133198311",
+    "via": "anywhere_search:무드림"
+   }
+  },
+  {
+   "id": "211b9b85-8685-4366-98e6-e0f7fa303f4f",
+   "name": "카페 엠케이",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "카페 바 엠케이",
+    "category": "음식점 > 카페",
+    "distance": 1404.9,
+    "address": "서울 광진구 화양동 17-17",
+    "category_ok": true,
+    "match_kind": "fuzzy",
+    "id": "1914475353",
+    "via": "anywhere_search:카페 엠케이"
+   }
+  },
+  {
+   "id": "99c79420-34fc-48f6-94f6-5b205174d52b",
+   "name": "랑데자뷰",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "랑데자뷰 롯데월드몰점",
+    "category": "음식점 > 카페",
+    "distance": 5335.3,
+    "address": "서울 송파구 신천동 29",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "178331519",
+    "via": "anywhere_search:랑데자뷰"
+   }
+  },
+  {
+   "id": "e71edab6-d433-4a08-b1f1-e088992139cd",
+   "name": "몬스터도넛 건대직영점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": null
+  },
+  {
+   "id": "9969a40c-1bf8-410c-a0c3-e4fa1f45015d",
+   "name": "커피나무 건대입구역점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "커피나무 어린이대공원역점",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 1031.3,
+    "address": "서울 광진구 군자동 368-1",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1797275850",
+    "via": "anywhere_search:커피나무 건대입구역점"
+   }
+  },
+  {
+   "id": "48d65215-8f73-4169-b124-5f1094d6344a",
+   "name": "흐릇",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "흐릇",
+    "category": "음식점 > 카페",
+    "distance": 1544.2,
+    "address": "서울 광진구 화양동 15-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "560527159",
+    "via": "anywhere_search:흐릇"
+   }
+  },
+  {
+   "id": "39f47317-3e6f-444f-9657-89762c56ccfc",
+   "name": "비애드",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "비애드",
+    "category": "음식점 > 카페",
+    "distance": 1920.4,
+    "address": "서울 광진구 화양동 5-99",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "767689636",
+    "via": "anywhere_search:비애드"
+   }
+  },
+  {
+   "id": "910a05f9-c6f2-4e10-a6e8-d11edec470be",
+   "name": "건대커피랩",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "건대커피랩 건대본점",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 2011.2,
+    "address": "서울 광진구 화양동 7-11",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "23294111",
+    "via": "anywhere_search:건대커피랩"
+   }
+  },
+  {
+   "id": "c9065443-6ad0-408a-93b6-3688ae53f497",
+   "name": "팬더스윗 건대점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "팬더스윗",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 32148.1,
+    "address": "인천 부평구 부평동 211-136",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "533374096",
+    "via": "anywhere_search:팬더스윗"
+   }
+  },
+  {
+   "id": "75e8fb4e-5ef7-415a-ac8f-eea8edaa3fc2",
+   "name": "그라츠커피랩 건대점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "그라츠커피랩 건대점",
+    "category": "음식점 > 카페",
+    "distance": 1765.7,
+    "address": "서울 광진구 화양동 3-39",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2136355125",
+    "via": "anywhere_search:그라츠커피랩 건대점"
+   }
+  },
+  {
+   "id": "a3d7f460-0ca5-499c-8b38-aeb0abdcc48a",
+   "name": "벨렘351 건대점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "벨렘351 건대점",
+    "category": "음식점 > 카페",
+    "distance": 1861.7,
+    "address": "서울 광진구 화양동 5-43",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1491320228",
+    "via": "anywhere_search:벨렘351 건대점"
+   }
+  },
+  {
+   "id": "47ea795a-e5c8-4a2d-a274-0389074d379b",
+   "name": "카페 레스티오",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "레스티오",
+    "category": "음식점 > 카페",
+    "distance": 1696.1,
+    "address": "서울 광진구 화양동 1",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1126350904",
+    "via": "anywhere_search:카페 레스티오"
+   }
+  },
+  {
+   "id": "54fee490-f59e-494d-9cec-3657e2856c45",
+   "name": "커먼그라운드",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "커먼그라운드",
+    "category": "가정,생활 > 상가,아케이드",
+    "distance": 2166.2,
+    "address": "서울 광진구 자양동 17-1",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "26611217",
+    "via": "anywhere_search:커먼그라운드"
+   }
+  }
+ ]
+}

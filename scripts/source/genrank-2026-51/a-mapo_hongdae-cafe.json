@@ -1,0 +1,597 @@
+{
+ "area": "mapo_hongdae",
+ "label": "마포구 홍대 (홍대입구역 반경 800m)",
+ "kind": "cafe",
+ "leaf": "places-cafes",
+ "question": "마포 카페 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 756,
+ "ai_mentions_unique": 39,
+ "matched_anywhere": 34,
+ "ai_mentioned_in_radius_raw": 8,
+ "ai_mentioned_in_radius_cat_ok": 8,
+ "matched_outside_radius": 26,
+ "no_kakao_hit": 5,
+ "entities": [
+  {
+   "id": "92c92e56-e86f-42a9-9783-d9554d84a5a2",
+   "name": "프릳츠 도화점",
+   "surfaces": 4,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "프릳츠 도화점",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 2842.2,
+    "address": "서울 마포구 도화동 179-9",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "24529429",
+    "via": "anywhere_search:프릳츠 도화점"
+   }
+  },
+  {
+   "id": "77d70f5b-7008-4a87-8d5d-ac9fccfe5939",
+   "name": "채그로",
+   "surfaces": 2,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "카페채그로",
+    "category": "음식점 > 카페 > 테마카페 > 북카페",
+    "distance": 2971.6,
+    "address": "서울 마포구 마포동 388-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "510787092",
+    "via": "anywhere_search:채그로"
+   }
+  },
+  {
+   "id": "85a96e89-e50e-49bc-99de-d5327f507d9f",
+   "name": "잼잼",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "잼잼",
+    "category": "음식점 > 카페",
+    "distance": 919.0,
+    "address": "서울 마포구 연남동 241-31",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "96028225",
+    "via": "anywhere_search:잼잼"
+   }
+  },
+  {
+   "id": "9c614355-510f-4321-8eae-7e79ff5c6adb",
+   "name": "커피냅로스터스 연남점",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "커피냅로스터스 연남동",
+    "category": "음식점 > 카페",
+    "distance": 1106.6,
+    "address": "서울 마포구 연남동 453-32",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "712401118",
+    "via": "anywhere_search:커피냅로스터스 연남점"
+   }
+  },
+  {
+   "id": "ec0a086f-b45a-40b4-b96a-513db9bc3c36",
+   "name": "로위하우스",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "로위하우스",
+    "category": "음식점 > 카페",
+    "distance": 973.8,
+    "address": "서울 마포구 상수동 310-23",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1722263695",
+    "via": "anywhere_search:로위하우스"
+   }
+  },
+  {
+   "id": "2004745a-f8c5-47f4-a21d-5c80a2361406",
+   "name": "탁트커피로스터스",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "탁트커피로스터스",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 2940.4,
+    "address": "서울 마포구 도화동 203-8",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "778383981",
+    "via": "anywhere_search:탁트커피로스터스"
+   }
+  },
+  {
+   "id": "38400c0f-b23e-4a96-9d30-f14b4564db06",
+   "name": "매일 카페",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "매일카페",
+    "category": "음식점 > 카페",
+    "distance": 4489.4,
+    "address": "서울 은평구 신사동 28-11",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "794454594",
+    "via": "anywhere_search:매일 카페"
+   }
+  },
+  {
+   "id": "f6d79593-486f-4135-b5d0-563384a6c15a",
+   "name": "듁스커피 쇼룸",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "듁스커피 트레이닝센터",
+    "category": "서비스,산업 > 식품 > 음료,주류제조 > 차,커피",
+    "distance": 3513.2,
+    "address": "서울 영등포구 양평동6가 6",
+    "category_ok": false,
+    "match_kind": "token",
+    "id": "99399365",
+    "via": "anywhere_search:듁스커피"
+   }
+  },
+  {
+   "id": "087cf16a-5f63-471c-8774-25d90115a62b",
+   "name": "퍼셉션 합정",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "퍼셉션",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 1226.9,
+    "address": "서울 마포구 합정동 355-2",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "592727195",
+    "via": "anywhere_search:퍼셉션 합정"
+   }
+  },
+  {
+   "id": "bc05367e-6650-4133-83c4-60951db6264e",
+   "name": "버터앤쉘터 연남점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "버터앤쉘터 연남점",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 812.0,
+    "address": "서울 마포구 연남동 239-39",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2133249478",
+    "via": "anywhere_search:버터앤쉘터 연남점"
+   }
+  },
+  {
+   "id": "da87d19e-5d05-4987-898a-e4ea2b85a02c",
+   "name": "두더지짜이집",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": null
+  },
+  {
+   "id": "df7938f6-3b7c-4de4-88bc-ff71dae3c7b2",
+   "name": "영앤도터스",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "영앤도터스",
+    "category": "음식점 > 카페",
+    "distance": 2872.8,
+    "address": "서울 마포구 공덕동 475",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1419437580",
+    "via": "anywhere_search:영앤도터스"
+   }
+  },
+  {
+   "id": "28b6f322-40c2-4e86-a78e-b4ecf142999b",
+   "name": "공명 망원책빵",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "카페공명 망원책빵",
+    "category": "음식점 > 카페",
+    "distance": 1333.4,
+    "address": "서울 마포구 망원동 376-18",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1059570861",
+    "via": "anywhere_search:공명 망원책빵"
+   }
+  },
+  {
+   "id": "50c525be-ecfa-419c-a918-f83214d75e70",
+   "name": "카페꼼마 합정점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "카페꼼마 홍대점",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 281.4,
+    "address": "서울 마포구 동교동 153-32",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1686818123",
+    "via": "in_radius_search:카페꼼마 합정점"
+   }
+  },
+  {
+   "id": "40761724-749f-4d01-b1e7-849ba8095748",
+   "name": "콘피 합정점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "콘피 합정점",
+    "category": "음식점 > 카페",
+    "distance": 972.8,
+    "address": "서울 마포구 서교동 395-45",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1605802830",
+    "via": "anywhere_search:콘피 합정점"
+   }
+  },
+  {
+   "id": "04b697a4-a8f6-4f6f-ba7d-942e908f3168",
+   "name": "샌드스톤 커피랩",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "샌드스톤커피랩",
+    "category": "음식점 > 카페",
+    "distance": 1061.3,
+    "address": "서울 마포구 연남동 244-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1883958168",
+    "via": "anywhere_search:샌드스톤 커피랩"
+   }
+  },
+  {
+   "id": "27e29730-708a-45d4-8ece-88f83ff1d10e",
+   "name": "일렉트릭쉽",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": null
+  },
+  {
+   "id": "b1cc5ac1-70de-4f43-9306-50a1e4050afd",
+   "name": "위트윈스 망원",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "위트윈스",
+    "category": "음식점 > 카페",
+    "distance": 1551.2,
+    "address": "서울 마포구 망원동 57-179",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "2085885339",
+    "via": "anywhere_search:위트윈스 망원"
+   }
+  },
+  {
+   "id": "4a18b137-58a5-4a0f-b9d6-18ce28e96165",
+   "name": "도화아파트먼트 마포",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "도화아파트먼트 마포",
+    "category": "음식점 > 카페",
+    "distance": 2975.2,
+    "address": "서울 마포구 도화동 346-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1302220326",
+    "via": "anywhere_search:도화아파트먼트 마포"
+   }
+  },
+  {
+   "id": "496043e0-a7bf-4a88-a9af-881ac0855736",
+   "name": "오에세 ose",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "오에세",
+    "category": "음식점 > 카페",
+    "distance": 686.3,
+    "address": "서울 마포구 연남동 487-375",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "658888684",
+    "via": "in_radius_search:오에세"
+   }
+  },
+  {
+   "id": "11719c93-bd9d-4a80-8aa3-f1d089695418",
+   "name": "문화비축기지 TANK6",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "문화비축기지",
+    "category": "여행 > 공원",
+    "distance": 3045.5,
+    "address": "서울 마포구 성산동 661",
+    "category_ok": false,
+    "match_kind": "contained",
+    "id": "27459153",
+    "via": "anywhere_search:문화비축기지"
+   }
+  },
+  {
+   "id": "acf86d57-8556-4320-a0a1-9e979f87cb02",
+   "name": "문식빵",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "문식빵",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 628.4,
+    "address": "서울 마포구 연남동 255-17",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1614982616",
+    "via": "in_radius_search:문식빵"
+   }
+  },
+  {
+   "id": "355a3eb1-dd72-4a02-a985-f7eb9d676c36",
+   "name": "퀜치 커피",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "퀜치커피",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 1014.8,
+    "address": "서울 마포구 서교동 480-12",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "349406544",
+    "via": "anywhere_search:퀜치 커피"
+   }
+  },
+  {
+   "id": "25cb242e-be33-432f-b738-1592497f183e",
+   "name": "홍대카페 소각커피",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "소각",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 352.3,
+    "address": "서울 마포구 동교동 205-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "731237436",
+    "via": "in_radius_search:소각커피"
+   }
+  },
+  {
+   "id": "cbbfe451-211d-49e8-87f2-21679a644417",
+   "name": "환대커피워크",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "환대커피워크",
+    "category": "음식점 > 카페",
+    "distance": 1829.6,
+    "address": "서울 마포구 신수동 41-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2056531869",
+    "via": "anywhere_search:환대커피워크"
+   }
+  },
+  {
+   "id": "4ae9331d-8afb-470c-bd4c-457b11f15b0a",
+   "name": "피아노 카페",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": null
+  },
+  {
+   "id": "0a76b2cd-3edf-4167-8df3-5ab2dd2b8f35",
+   "name": "루즈도어",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "루즈도어로스팅파트 화곡강서구청점",
+    "category": "음식점 > 카페 > 커피전문점",
+    "distance": 6587.5,
+    "address": "서울 강서구 화곡동 976-2",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1388111177",
+    "via": "anywhere_search:루즈도어"
+   }
+  },
+  {
+   "id": "99ced5ca-bff8-491a-8c94-4e21176c0c73",
+   "name": "카페 드 래빗",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "카페 드 래빗",
+    "category": "음식점 > 카페",
+    "distance": 471.2,
+    "address": "서울 마포구 연남동 259",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "987265580",
+    "via": "in_radius_search:카페 드 래빗"
+   }
+  },
+  {
+   "id": "e940df99-5f57-4d1e-9ba9-7128523d6375",
+   "name": "숲길 holzwege",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "숲길 holzwege",
+    "category": "음식점 > 카페",
+    "distance": 942.8,
+    "address": "서울 마포구 서교동 477-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "957420888",
+    "via": "anywhere_search:숲길 holzwege"
+   }
+  },
+  {
+   "id": "2b4ddb3f-5d15-4adb-bea9-5082fb6cfecb",
+   "name": "러프러프 베이크샵",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "러프러프",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 865.7,
+    "address": "서울 마포구 연남동 246-31",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1943189650",
+    "via": "anywhere_search:러프러프 베이크샵"
+   }
+  },
+  {
+   "id": "c4bac003-b9d9-488b-abea-a1d6531b1945",
+   "name": "베이커리 나무 (Bakery Namu)",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "베이커리나무",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 1582.5,
+    "address": "서울 마포구 합정동 437-1",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "2058672186",
+    "via": "anywhere_search:베이커리 나무 (Bakery Namu)"
+   }
+  },
+  {
+   "id": "e16c4ae1-41da-498f-b419-a50f5953b513",
+   "name": "뜨랑블랑",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": null
+  },
+  {
+   "id": "07d11f5c-885b-457b-b875-88db3a732d14",
+   "name": "차곡파티세리 연남점",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "차곡 파티세리 연남점",
+    "category": "음식점 > 카페",
+    "distance": 475.7,
+    "address": "서울 마포구 동교동 113-82",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2046558132",
+    "via": "in_radius_search:차곡파티세리 연남점"
+   }
+  },
+  {
+   "id": "3b74975f-c900-4e49-9cb7-2bafbad72a4c",
+   "name": "만월다방 한강점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "만월다방 시네마",
+    "category": "음식점 > 카페",
+    "distance": 638.8,
+    "address": "서울 마포구 서교동 361-17",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1274531244",
+    "via": "in_radius_search:만월다방 한강점"
+   }
+  },
+  {
+   "id": "0bccca97-14c6-49ae-9697-76f45cdfdadc",
+   "name": "더 베이커스트 망원",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "더베이커스트",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페",
+    "distance": 1578.8,
+    "address": "서울 마포구 망원동 411-8",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "920494082",
+    "via": "anywhere_search:더 베이커스트 망원"
+   }
+  },
+  {
+   "id": "b756a033-607f-4efc-b196-11393d55606c",
+   "name": "올디스",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "올디스",
+    "category": "음식점 > 카페",
+    "distance": 18504.7,
+    "address": "경기 안양시 동안구 관양동 1608-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16274962",
+    "via": "anywhere_search:올디스"
+   }
+  },
+  {
+   "id": "188afe30-f1ba-4fc1-9a01-d6b9b4be54f9",
+   "name": "더블유오앤",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "더블유오앤",
+    "category": "음식점 > 카페",
+    "distance": 616.2,
+    "address": "서울 마포구 서교동 366-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "434444406",
+    "via": "in_radius_search:더블유오앤"
+   }
+  },
+  {
+   "id": "56b76dad-3399-4a56-9c0c-5972fd997269",
+   "name": "5TONE",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": null
+  },
+  {
+   "id": "15da0c5b-8f68-4666-a2e3-164fbb58846c",
+   "name": "히포 브런치하우스",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "히포 브런치하우스",
+    "category": "음식점 > 카페",
+    "distance": 1093.4,
+    "address": "서울 마포구 연남동 487-34",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1158577773",
+    "via": "anywhere_search:히포 브런치하우스"
+   }
+  }
+ ]
+}

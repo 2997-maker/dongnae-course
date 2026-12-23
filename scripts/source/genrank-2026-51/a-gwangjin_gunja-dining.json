@@ -1,0 +1,720 @@
+{
+ "area": "gwangjin_gunja",
+ "label": "광진구 군자 (군자역 반경 800m)",
+ "kind": "dining",
+ "leaf": "places-dining",
+ "question": "건대 맛집 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 749,
+ "ai_mentions_unique": 45,
+ "matched_anywhere": 43,
+ "ai_mentioned_in_radius_raw": 0,
+ "ai_mentioned_in_radius_cat_ok": 0,
+ "matched_outside_radius": 43,
+ "no_kakao_hit": 2,
+ "entities": [
+  {
+   "id": "eaa6e635-ae2f-409b-90b8-7e4cca269ed1",
+   "name": "성수완당",
+   "surfaces": 4,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "성수완당 본점",
+    "category": "음식점 > 한식 > 국수",
+    "distance": 2177.8,
+    "address": "서울 광진구 자양동 10-1",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "258005486",
+    "via": "anywhere_search:성수완당"
+   }
+  },
+  {
+   "id": "b256adad-de16-494a-8521-e85932dceaaf",
+   "name": "건대아찌떡볶이",
+   "surfaces": 3,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "아찌떡볶이",
+    "category": "음식점 > 분식",
+    "distance": 1797.5,
+    "address": "서울 광진구 화양동 34-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "19238595",
+    "via": "anywhere_search:건대아찌떡볶이"
+   }
+  },
+  {
+   "id": "b0e151c7-a491-41d7-803e-43603ddc82d2",
+   "name": "탄토탄토",
+   "surfaces": 3,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "탄토탄토",
+    "category": "음식점 > 양식",
+    "distance": 1802.3,
+    "address": "서울 광진구 화양동 11-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "192485759",
+    "via": "anywhere_search:탄토탄토"
+   }
+  },
+  {
+   "id": "a7bc33f9-9578-4807-93b6-09a4e2d82aad",
+   "name": "해란양꼬치 건대본점",
+   "surfaces": 3,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "해란양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 2311.3,
+    "address": "서울 광진구 자양동 9-12",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "18488965",
+    "via": "anywhere_search:해란양꼬치"
+   }
+  },
+  {
+   "id": "d5c2f8d7-747d-4859-acaf-32d44f743d62",
+   "name": "매화반점",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "매화반점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 20150.7,
+    "address": "서울 양천구 신정동 1049-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "176832048",
+    "via": "anywhere_search:매화반점"
+   }
+  },
+  {
+   "id": "43091b08-cca7-407b-b059-f0189eca1dd9",
+   "name": "건대 고기굽는놈 본점",
+   "surfaces": 2,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "고기굽는놈 건대본점",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 1971.3,
+    "address": "서울 광진구 화양동 8-29",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "24206169",
+    "via": "anywhere_search:건대 고기굽는놈 본점"
+   }
+  },
+  {
+   "id": "75c6e3f7-8da7-467a-928d-0c41cf69e148",
+   "name": "송림식당",
+   "surfaces": 2,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "송림식당",
+    "category": "음식점 > 기사식당",
+    "distance": 2291.8,
+    "address": "서울 광진구 자양동 227-138",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "7963415",
+    "via": "anywhere_search:송림식당"
+   }
+  },
+  {
+   "id": "fabd67ee-fe4c-4d33-af9b-00a99221bd6c",
+   "name": "중경식객 건대점",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "중경식객",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 2124.2,
+    "address": "서울 광진구 자양동 7-2",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1419567762",
+    "via": "anywhere_search:중경식객 건대점"
+   }
+  },
+  {
+   "id": "b2ddf196-d20f-45d5-9008-3a2afb4394b3",
+   "name": "송화산시도삭면 본점",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "송화산시도삭면 본점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 2428.6,
+    "address": "서울 광진구 자양동 851-20",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1467670437",
+    "via": "anywhere_search:송화산시도삭면 본점"
+   }
+  },
+  {
+   "id": "9e3d7ae8-7483-4ef2-82dd-dbc038847ff3",
+   "name": "스시오 건대점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "스시오 건대점",
+    "category": "음식점 > 일식 > 초밥,롤",
+    "distance": 1665.5,
+    "address": "서울 광진구 화양동 3-22",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "18542711",
+    "via": "anywhere_search:스시오 건대점"
+   }
+  },
+  {
+   "id": "2562d905-74c9-47b9-a423-27932edd0705",
+   "name": "명봉양꼬치",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "명봉양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 84493.1,
+    "address": "충남 아산시 탕정면 명암리 932-9",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1781479693",
+    "via": "anywhere_search:명봉양꼬치"
+   }
+  },
+  {
+   "id": "b29e730f-a06d-4948-a325-b3ca232260cb",
+   "name": "코시 건대점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "코시 건대점",
+    "category": "음식점 > 일식 > 돈까스,우동",
+    "distance": 2098.4,
+    "address": "서울 광진구 화양동 49-18",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "516341711",
+    "via": "anywhere_search:코시 건대점"
+   }
+  },
+  {
+   "id": "cdf64bce-1ad2-4952-b4a1-e34161337947",
+   "name": "뽕사부 건대점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "뽕사부 건대점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 2073.6,
+    "address": "서울 광진구 화양동 49-12",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "564820030",
+    "via": "anywhere_search:뽕사부 건대점"
+   }
+  },
+  {
+   "id": "b1d2563c-68d6-4c47-811e-01bc4aafad39",
+   "name": "메이빌",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "메이빌 본점",
+    "category": "음식점 > 양식 > 이탈리안",
+    "distance": 2031.1,
+    "address": "서울 광진구 화양동 48-25",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "15397973",
+    "via": "anywhere_search:메이빌"
+   }
+  },
+  {
+   "id": "d9c56e03-3402-4200-ba09-e41eba9bd9c9",
+   "name": "명봉샤브샤브",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": null
+  },
+  {
+   "id": "f9c9174f-e18f-4597-b5d1-510be4c319c7",
+   "name": "겐로쿠우동",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "겐로쿠우동 홍대본점",
+    "category": "음식점 > 일식 > 돈까스,우동 > 겐로쿠우동",
+    "distance": 14066.0,
+    "address": "서울 마포구 서교동 402-18",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "12437276",
+    "via": "anywhere_search:겐로쿠우동"
+   }
+  },
+  {
+   "id": "5c65ff9e-be89-4944-93ef-4080c444261d",
+   "name": "미도인 건대",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "미도인 건대",
+    "category": "음식점 > 양식",
+    "distance": 1785.1,
+    "address": "서울 광진구 화양동 11-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2065691651",
+    "via": "anywhere_search:미도인 건대"
+   }
+  },
+  {
+   "id": "ae851111-bbec-4a9b-bddf-9029931bee1e",
+   "name": "텐텐양꼬치",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "건대양꼬치 맛집 텐텐양꼬치",
+    "category": "음식점 > 중식",
+    "distance": 2328.1,
+    "address": "서울 광진구 자양동 4-20",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1936728008",
+    "via": "anywhere_search:텐텐양꼬치"
+   }
+  },
+  {
+   "id": "2edface0-df98-47be-8216-316080ada01e",
+   "name": "송화산시도삭면",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "송화산시도삭면 2호점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 2309.2,
+    "address": "서울 광진구 자양동 6-20",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "610799971",
+    "via": "anywhere_search:송화산시도삭면"
+   }
+  },
+  {
+   "id": "f2e3ed8d-3b95-4504-9177-3de1d2c6b8aa",
+   "name": "시옌",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "시옌 건대점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 1676.4,
+    "address": "서울 광진구 화양동 3-14",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "7971958",
+    "via": "anywhere_search:시옌"
+   }
+  },
+  {
+   "id": "765f19e0-32a6-44e2-9006-5d70834799e3",
+   "name": "핵밥 건대본점",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": null
+  },
+  {
+   "id": "080ef1b6-d28b-4c7c-a038-50f90a2888d9",
+   "name": "유월의 보리",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "유월의 보리 본점",
+    "category": "음식점 > 한식",
+    "distance": 2412.6,
+    "address": "서울 광진구 자양동 510-5",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1476862487",
+    "via": "anywhere_search:유월의 보리"
+   }
+  },
+  {
+   "id": "19044375-15ba-446c-9005-72d2d07bea54",
+   "name": "환이네갈비살 본점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "환이네갈비살 본점",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 1945.5,
+    "address": "서울 광진구 화양동 9-36",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "461883111",
+    "via": "anywhere_search:환이네갈비살 본점"
+   }
+  },
+  {
+   "id": "3b36bc8e-5952-460f-b7da-1a1bce8eceea",
+   "name": "송화양꼬치",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "송화양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 2340.3,
+    "address": "서울 광진구 자양동 11-2",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "14822911",
+    "via": "anywhere_search:송화양꼬치"
+   }
+  },
+  {
+   "id": "0a0c4b63-f1f5-4d0c-a58a-4db56b803513",
+   "name": "훈춘양꼬치",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "훈춘양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 37260.2,
+    "address": "경기 안산시 단원구 신길동 1397",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1936096121",
+    "via": "anywhere_search:훈춘양꼬치"
+   }
+  },
+  {
+   "id": "83cfce3c-81bb-4b20-95bc-7ade02bbc439",
+   "name": "오근내7닭갈비",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "오근내7닭갈비 성수낙낙점",
+    "category": "음식점 > 한식 > 육류,고기 > 닭요리",
+    "distance": 1743.2,
+    "address": "서울 성동구 성수동2가 280",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "159005629",
+    "via": "anywhere_search:오근내7닭갈비"
+   }
+  },
+  {
+   "id": "b1fdc294-a0ff-4cda-a163-bdd352a901db",
+   "name": "경성양육관",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "대자연경성양육관 부산본점",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 317447.6,
+    "address": "부산 동래구 수안동 556-3",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1241082629",
+    "via": "anywhere_search:경성양육관"
+   }
+  },
+  {
+   "id": "63cfc769-fe05-4300-88cd-871d5e16f824",
+   "name": "스시도쿠 카미동 왕십리본점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "스시도쿠 더성수",
+    "category": "음식점 > 일식 > 초밥,롤",
+    "distance": 3381.0,
+    "address": "서울 성동구 성수동1가 668-5",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "2058815179",
+    "via": "anywhere_search:스시도쿠"
+   }
+  },
+  {
+   "id": "44dc1674-e561-430a-86b7-edc51f6d3a24",
+   "name": "꼬메노",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "꼬메노",
+    "category": "음식점 > 카페",
+    "distance": 1579.7,
+    "address": "서울 광진구 화양동 16-24",
+    "category_ok": false,
+    "match_kind": "exact",
+    "id": "15954181",
+    "via": "anywhere_search:꼬메노"
+   }
+  },
+  {
+   "id": "e8cea7c9-81f6-459b-8bdf-0d88c250e0fa",
+   "name": "드로잉레시피",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "드로잉레시피",
+    "category": "음식점 > 양식",
+    "distance": 2388.0,
+    "address": "서울 광진구 자양동 533-4",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "747243423",
+    "via": "anywhere_search:드로잉레시피"
+   }
+  },
+  {
+   "id": "0e8adb22-a038-4ab8-a32e-bb29551ed735",
+   "name": "송화양꼬치 본점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "송화양꼬치",
+    "category": "음식점 > 중식 > 양꼬치",
+    "distance": 2340.3,
+    "address": "서울 광진구 자양동 11-2",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "14822911",
+    "via": "anywhere_search:송화양꼬치"
+   }
+  },
+  {
+   "id": "75dd267e-2f2f-41d1-a243-86dcf0a6841e",
+   "name": "육다정수제갈비 왕십리행당본점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "육다정수제갈비 왕십리 행당본점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 4109.2,
+    "address": "서울 성동구 행당동 292-26",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1324630633",
+    "via": "anywhere_search:육다정수제갈비 왕십리행당본점"
+   }
+  },
+  {
+   "id": "332c2ede-96c3-4288-800f-d684c632cd87",
+   "name": "해남닭집",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "해남닭집",
+    "category": "음식점 > 치킨",
+    "distance": 1687.4,
+    "address": "서울 광진구 화양동 12-40",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "11499383",
+    "via": "anywhere_search:해남닭집"
+   }
+  },
+  {
+   "id": "005c83b1-efb2-40f9-9975-6cafa5b6f9fd",
+   "name": "오사이초밥 건대본점",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "오사이초밥 건대본점",
+    "category": "음식점 > 일식 > 초밥,롤 > 오사이초밥",
+    "distance": 1556.4,
+    "address": "서울 광진구 화양동 1-16",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1451273565",
+    "via": "anywhere_search:오사이초밥 건대본점"
+   }
+  },
+  {
+   "id": "3e0e1185-74d8-4dc3-9734-dbca54cfb64d",
+   "name": "마초쉐프 건대점",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "마초쉐프 강남본점",
+    "category": "음식점 > 양식 > 이탈리안",
+    "distance": 7506.6,
+    "address": "서울 강남구 역삼동 616-14",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "301531935",
+    "via": "anywhere_search:마초쉐프"
+   }
+  },
+  {
+   "id": "13d01ade-70a4-4f85-b8f8-47f1f3fd60db",
+   "name": "페이신 이스트폴점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "페이신 이스트폴점",
+    "category": "음식점 > 중식",
+    "distance": 2399.5,
+    "address": "서울 광진구 자양동 870",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2086759803",
+    "via": "anywhere_search:페이신 이스트폴점"
+   }
+  },
+  {
+   "id": "68e95f52-0c89-4f5c-b347-e467f02b16fa",
+   "name": "도단집",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "도단집",
+    "category": "음식점 > 한식 > 육류,고기 > 삼겹살",
+    "distance": 1672.7,
+    "address": "서울 광진구 화양동 15-54",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "641459574",
+    "via": "anywhere_search:도단집"
+   }
+  },
+  {
+   "id": "b18c7316-7e4b-4347-8693-3fc1cbf11ae1",
+   "name": "쿠우쿠우 블루레일 건대직영점",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "쿠우쿠우 블루레일 건대직영점",
+    "category": "음식점 > 뷔페 > 해산물뷔페 > 쿠우쿠우",
+    "distance": 2053.1,
+    "address": "서울 광진구 화양동 7-44",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "915548339",
+    "via": "anywhere_search:쿠우쿠우 블루레일 건대직영점"
+   }
+  },
+  {
+   "id": "fa639ebb-c135-4f59-9db8-2548b022df69",
+   "name": "오일내 건대점",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "오일내 건대점",
+    "category": "음식점 > 한식",
+    "distance": 1858.9,
+    "address": "서울 광진구 화양동 9-6",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "502201552",
+    "via": "anywhere_search:오일내 건대점"
+   }
+  },
+  {
+   "id": "fb428062-c388-4fc3-86c6-c5dcf00d80b0",
+   "name": "미분당",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "미분당 신촌본점",
+    "category": "음식점 > 아시아음식 > 동남아음식 > 베트남음식 > 미분당",
+    "distance": 12717.4,
+    "address": "서울 서대문구 창천동 62-9",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1985785355",
+    "via": "anywhere_search:미분당"
+   }
+  },
+  {
+   "id": "fd35cc91-f332-4af8-b0fa-08170086a0c5",
+   "name": "신선술집도원",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "신선술집도원",
+    "category": "음식점 > 술집 > 호프,요리주점",
+    "distance": 1891.6,
+    "address": "서울 광진구 화양동 8-19",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1970735652",
+    "via": "anywhere_search:신선술집도원"
+   }
+  },
+  {
+   "id": "0d75b24d-41b7-4fe9-8c49-c8cf622c1c5b",
+   "name": "용가회전훠궈 건대점",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "용가회전훠궈 건대점",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 1977.0,
+    "address": "서울 광진구 화양동 8-27",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "404796788",
+    "via": "anywhere_search:용가회전훠궈 건대점"
+   }
+  },
+  {
+   "id": "6a35e12e-0e03-44bd-b3eb-9f8ed466a17b",
+   "name": "만경상회 건대본점",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "만경상회",
+    "category": "서비스,산업 > 제조업",
+    "distance": 7216.1,
+    "address": "서울 종로구 예지동 257-12",
+    "category_ok": false,
+    "match_kind": "contained",
+    "id": "19745614",
+    "via": "anywhere_search:만경상회"
+   }
+  },
+  {
+   "id": "59c9a78a-dc67-48d9-8854-8e6088f928bf",
+   "name": "어구어구 건대본점",
+   "surfaces": 1,
+   "bestRank": 13,
+   "hit": {
+    "place_name": "어구어구 건대본점",
+    "category": "음식점 > 한식 > 해물,생선 > 회",
+    "distance": 1667.0,
+    "address": "서울 광진구 화양동 33-43",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1264211911",
+    "via": "anywhere_search:어구어구 건대본점"
+   }
+  },
+  {
+   "id": "4b3a8cb5-4b6b-44d0-adeb-58d0989d0d18",
+   "name": "도쿄빙수 건대점",
+   "surfaces": 1,
+   "bestRank": 14,
+   "hit": {
+    "place_name": "도쿄빙수 건대직영점",
+    "category": "음식점 > 카페 > 테마카페 > 디저트카페 > 도쿄빙수",
+    "distance": 1774.5,
+    "address": "서울 광진구 화양동 10-2",
+    "category_ok": false,
+    "match_kind": "token",
+    "id": "1017964919",
+    "via": "anywhere_search:도쿄빙수 건대점"
+   }
+  }
+ ]
+}

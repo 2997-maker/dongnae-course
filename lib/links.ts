@@ -1,19 +1,11 @@
 /**
- * Public GenRank.com page URLs shown in attribution links.
- *
- * Only URL patterns that exist on genrank.com are built here — never guess paths:
- * - region hub:            https://www.genrank.com/ko-kr/r
- * - leaf × region index:   https://www.genrank.com/ko-kr/c/{leafKey}/r/{regionSlug}
- * - entity page:           https://www.genrank.com/ko-kr/e/{entityId}
+ * GenRank.com 공개 페이지 URL — 실재하는 경로 패턴만 만든다.
+ * - 지역×카테고리: https://www.genrank.com/ko-kr/c/{leaf}/r/{regionSlug}
+ * - 가게 엔티티:   https://www.genrank.com/ko-kr/e/{entityId}
  */
 export const GENRANK_WEB_BASE = 'https://www.genrank.com';
-export const GENRANK_REGIONS_URL = `${GENRANK_WEB_BASE}/ko-kr/r`;
 
-export function genrankLeafRegionUrl(
-  leaf: string | null | undefined,
-  regionSlug: string | null | undefined,
-): string {
-  if (!leaf || !regionSlug) return GENRANK_REGIONS_URL;
+export function genrankLeafRegionUrl(leaf: string, regionSlug: string): string {
   return `${GENRANK_WEB_BASE}/ko-kr/c/${encodeURIComponent(leaf)}/r/${encodeURIComponent(regionSlug)}`;
 }
 
@@ -21,8 +13,7 @@ export function genrankEntityUrl(entityId: string): string {
   return `${GENRANK_WEB_BASE}/ko-kr/e/${encodeURIComponent(entityId)}`;
 }
 
-/** Kakao Map walking/route link to a located stop: `https://map.kakao.com/link/to/{encodedName},{lat},{lng}`. */
-export function kakaoRouteUrl(name: string, lat: number | null | undefined, lng: number | null | undefined): string | null {
-  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`;
+/** 카카오맵 장소 페이지 (카카오 로컬 응답의 place_url 과 같은 형식) */
+export function kakaoPlaceUrl(placeId: string): string {
+  return `https://place.map.kakao.com/${encodeURIComponent(placeId)}`;
 }

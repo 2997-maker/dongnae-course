@@ -1,10 +1,9 @@
 import { readHealth } from '@/lib/health';
-import { jsonOk } from '@/lib/api/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Reports configuration state as booleans only — never key values. */
+/** 설정 상태를 불리언으로만 알려 준다 (비밀값 없음). */
 export async function GET(): Promise<Response> {
-  return jsonOk(readHealth(), { 'Cache-Control': 'no-store' });
+  return Response.json(readHealth(), { headers: { 'Cache-Control': 'no-store' } });
 }

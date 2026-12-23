@@ -1,0 +1,922 @@
+{
+ "area": "gangdong_cheonho",
+ "label": "강동구 천호 (천호역 반경 800m)",
+ "kind": "dining",
+ "leaf": "places-dining",
+ "question": "강동 맛집 추천해 줘",
+ "week_start": "2026-12-20",
+ "n_models": 6,
+ "kakao_total_800m": 781,
+ "ai_mentions_unique": 61,
+ "matched_anywhere": 53,
+ "ai_mentioned_in_radius_raw": 20,
+ "ai_mentioned_in_radius_cat_ok": 20,
+ "matched_outside_radius": 33,
+ "no_kakao_hit": 8,
+ "entities": [
+  {
+   "id": "929ec293-9029-4b12-b603-33f82e7cb80a",
+   "name": "풍년상회",
+   "surfaces": 2,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "풍년상회쪽갈비",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 356.5,
+    "address": "서울 강동구 성내동 12-39",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "19567420",
+    "via": "in_radius_search:풍년상회"
+   }
+  },
+  {
+   "id": "c68cd8bf-0ca3-45dc-abea-e0577c883d0f",
+   "name": "생어거스틴 성내점",
+   "surfaces": 2,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "생어거스틴 성내점",
+    "category": "음식점 > 아시아음식 > 동남아음식 > 생어거스틴",
+    "distance": 1215.3,
+    "address": "서울 강동구 성내동 451-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "24245259",
+    "via": "anywhere_search:생어거스틴 성내점"
+   }
+  },
+  {
+   "id": "5ab5ce4c-ab5f-435c-bb86-d28e42649f09",
+   "name": "코끼리식당",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "코끼리식당",
+    "category": "음식점 > 한식",
+    "distance": 1402.4,
+    "address": "서울 송파구 풍납동 399-16",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "20749488",
+    "via": "anywhere_search:코끼리식당"
+   }
+  },
+  {
+   "id": "8b9a8a59-3c1b-4525-a22e-dfed80941e7e",
+   "name": "황푸차이나",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "황푸차이나",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 2006.3,
+    "address": "서울 강동구 명일동 345-6",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1563681806",
+    "via": "anywhere_search:황푸차이나"
+   }
+  },
+  {
+   "id": "230b6707-c0a4-45e9-81b1-fb0c97a8d01c",
+   "name": "이한진 숙성회 천호동",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "이한진숙성회",
+    "category": "음식점 > 한식 > 해물,생선 > 회",
+    "distance": 778.2,
+    "address": "서울 강동구 천호동 393-14",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1010304045",
+    "via": "in_radius_search:이한진 숙성회 천호동"
+   }
+  },
+  {
+   "id": "f98e150d-9b6d-425a-ae3b-e91421845b8f",
+   "name": "온도계",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "온도계",
+    "category": "음식점 > 한식 > 육류,고기 > 닭요리",
+    "distance": 299.0,
+    "address": "서울 강동구 성내동 11-15",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "477273940",
+    "via": "in_radius_search:온도계"
+   }
+  },
+  {
+   "id": "200bfdb3-f49e-48ec-9168-2019efb36560",
+   "name": "보성갈비",
+   "surfaces": 1,
+   "bestRank": 1,
+   "hit": {
+    "place_name": "보성갈비",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 101502.4,
+    "address": "충북 청주시 청원구 주중동 874",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "29559819",
+    "via": "anywhere_search:보성갈비"
+   }
+  },
+  {
+   "id": "ca7c9c99-9e49-4f3c-afa8-c24b7706dee2",
+   "name": "스시하모니",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "스시하모니",
+    "category": "음식점 > 일식",
+    "distance": 322.0,
+    "address": "서울 강동구 성내동 38-20",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1526552510",
+    "via": "in_radius_search:스시하모니"
+   }
+  },
+  {
+   "id": "6c8000a8-16aa-4766-a64f-d7a09f41700b",
+   "name": "단골숯불갈비",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "단골숯불갈비",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 1470.6,
+    "address": "서울 강동구 길동 390-5",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16470654",
+    "via": "anywhere_search:단골숯불갈비"
+   }
+  },
+  {
+   "id": "f852d784-f968-4c6a-9949-b6a70422cc18",
+   "name": "스키마야",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "스키마야",
+    "category": "음식점 > 술집 > 일본식주점",
+    "distance": 234.7,
+    "address": "서울 강동구 천호동 454-48",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "18776568",
+    "via": "in_radius_search:스키마야"
+   }
+  },
+  {
+   "id": "e39a3235-5cfe-407f-87bb-c9bce49fb0e7",
+   "name": "강동갈빗살",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "강동갈빗살",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 426.9,
+    "address": "서울 강동구 성내동 29-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2020379613",
+    "via": "in_radius_search:강동갈빗살"
+   }
+  },
+  {
+   "id": "829062cd-ff74-4546-8e22-0bbbc55a5b26",
+   "name": "들밥차반 천호역점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "들밥차반 천호역점",
+    "category": "음식점 > 한식 > 한정식",
+    "distance": 192.9,
+    "address": "서울 강동구 천호동 427-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1412332480",
+    "via": "in_radius_search:들밥차반 천호역점"
+   }
+  },
+  {
+   "id": "eeb6cfd9-7ad3-4e08-8303-cbf057d45ca6",
+   "name": "강강술래 강동역점",
+   "surfaces": 1,
+   "bestRank": 2,
+   "hit": {
+    "place_name": "강강술래 강동역점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 1100.3,
+    "address": "서울 강동구 길동 453-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1661639068",
+    "via": "anywhere_search:강강술래 강동역점"
+   }
+  },
+  {
+   "id": "3a1297b4-928d-40ce-967e-add62f0f439d",
+   "name": "신주옥미 길동직영점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "신주옥미 길동직영점",
+    "category": "음식점 > 한식",
+    "distance": 1361.1,
+    "address": "서울 강동구 길동 412-11",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1885294710",
+    "via": "anywhere_search:신주옥미 길동직영점"
+   }
+  },
+  {
+   "id": "51aaaab6-dcc2-4746-bdfb-c5f86bd49820",
+   "name": "유천냉면 본점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "유천냉면 본점",
+    "category": "음식점 > 한식 > 냉면 > 유천냉면",
+    "distance": 1332.5,
+    "address": "서울 송파구 풍납동 397-18",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "8034264",
+    "via": "anywhere_search:유천냉면 본점"
+   }
+  },
+  {
+   "id": "eb14463c-aa7b-4719-8e51-3077172fb20e",
+   "name": "내맘대로순대국",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "내맘대로순대국",
+    "category": "음식점 > 한식 > 순대",
+    "distance": 393.7,
+    "address": "서울 강동구 성내동 12-36",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2140854313",
+    "via": "in_radius_search:내맘대로순대국"
+   }
+  },
+  {
+   "id": "ae453f0a-3319-41bb-a4d3-52ed7a12547c",
+   "name": "쭈꾸쭈꾸쭈꾸미 2호점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "쭈꾸쭈꾸쭈꾸미 2호점",
+    "category": "음식점 > 한식 > 해물,생선",
+    "distance": 266.1,
+    "address": "서울 강동구 성내동 50-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16906015",
+    "via": "in_radius_search:쭈꾸쭈꾸쭈꾸미 2호점"
+   }
+  },
+  {
+   "id": "fa5b585b-857b-49ff-b993-aa00ad1581b9",
+   "name": "동국성",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "동국성",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 200.6,
+    "address": "서울 강동구 천호동 459-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "2106371315",
+    "via": "in_radius_search:동국성"
+   }
+  },
+  {
+   "id": "9de32042-5672-415e-842b-44320de5e9b5",
+   "name": "우래정생고기전문점",
+   "surfaces": 1,
+   "bestRank": 3,
+   "hit": {
+    "place_name": "우래정생고기전문점",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 900.4,
+    "address": "서울 송파구 풍납동 503-7",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "334215682",
+    "via": "anywhere_search:우래정생고기전문점"
+   }
+  },
+  {
+   "id": "aba7bfaa-a4f5-49be-9a9a-a6e8674d86dc",
+   "name": "이도곰탕",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "이도곰탕 본점",
+    "category": "음식점 > 한식 > 곰탕",
+    "distance": 8490.0,
+    "address": "서울 강남구 역삼동 671-17",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "14569639",
+    "via": "anywhere_search:이도곰탕"
+   }
+  },
+  {
+   "id": "b94ad123-91ad-4ee3-91c9-5ec5b793a432",
+   "name": "국보성",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "국보성",
+    "category": "음식점 > 중식 > 중국요리",
+    "distance": 1850.4,
+    "address": "서울 강동구 둔촌동 59-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1398306384",
+    "via": "anywhere_search:국보성"
+   }
+  },
+  {
+   "id": "1aae0490-c3a7-4a4a-b290-1c03b2301f17",
+   "name": "진도아리랑",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "진도아리랑",
+    "category": "음식점 > 한식 > 해물,생선",
+    "distance": 1442.4,
+    "address": "서울 강동구 길동 411-19",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "24997495",
+    "via": "anywhere_search:진도아리랑"
+   }
+  },
+  {
+   "id": "f44cb2bf-7f3a-45e5-9bf1-81911adb641d",
+   "name": "동래복국가마솥추어탕 천호점",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "동래가마솥추어탕 천호점",
+    "category": "음식점 > 한식 > 해물,생선 > 복어",
+    "distance": 1345.0,
+    "address": "서울 강동구 천호동 234-6",
+    "category_ok": true,
+    "match_kind": "fuzzy",
+    "id": "933367180",
+    "via": "anywhere_search:동래복국가마솥추어탕 천호점"
+   }
+  },
+  {
+   "id": "a82d620e-0faf-4cc8-bc65-74908cc20089",
+   "name": "강동해물찜해천탕",
+   "surfaces": 1,
+   "bestRank": 4,
+   "hit": {
+    "place_name": "강동해물찜해천탕",
+    "category": "음식점 > 한식 > 해물,생선 > 매운탕,해물탕",
+    "distance": 1468.4,
+    "address": "서울 강동구 둔촌동 439",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "728189450",
+    "via": "anywhere_search:강동해물찜해천탕"
+   }
+  },
+  {
+   "id": "747dcaef-a56c-4009-b8ba-e8c3ee3ab1f0",
+   "name": "중림장설렁탕",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": null
+  },
+  {
+   "id": "f11a1864-54ae-4a79-80b9-06b6d7002716",
+   "name": "셀프하우스",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "셀프하우스",
+    "category": "음식점 > 분식",
+    "distance": 707.6,
+    "address": "서울 강동구 성내동 595",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "11807034",
+    "via": "in_radius_search:셀프하우스"
+   }
+  },
+  {
+   "id": "66bf8e4e-9e77-45b3-bc06-27e58db21750",
+   "name": "천호쭈꾸미골목",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": null
+  },
+  {
+   "id": "e0788179-6be2-4c09-8fca-173a08733dcd",
+   "name": "가마솥순대국밥 강동역점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "가마솥순대국밥 강동역점",
+    "category": "음식점 > 한식 > 국밥 > 가마솥순대국밥",
+    "distance": 1016.0,
+    "address": "서울 강동구 길동 445-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "371546480",
+    "via": "anywhere_search:가마솥순대국밥 강동역점"
+   }
+  },
+  {
+   "id": "ecf02cd0-4364-4f51-9149-db8568508888",
+   "name": "경송 천호본점",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "경송",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 354.8,
+    "address": "서울 강동구 천호동 453-6",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1701254597",
+    "via": "in_radius_search:경송 천호본점"
+   }
+  },
+  {
+   "id": "edb9dbd3-531a-47b9-a820-7957de93d60f",
+   "name": "명인대동양평해장국",
+   "surfaces": 1,
+   "bestRank": 5,
+   "hit": {
+    "place_name": "명인대동양평해장국",
+    "category": "음식점 > 한식 > 해장국",
+    "distance": 27956.5,
+    "address": "경기 수원시 장안구 파장동 626-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "303173136",
+    "via": "anywhere_search:명인대동양평해장국"
+   }
+  },
+  {
+   "id": "87a5322d-5920-4018-afb1-7a9476c9ec63",
+   "name": "대길소갈비 강동구청본점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "대길소갈비",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 1112.5,
+    "address": "서울 강동구 성내동 551-6",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1230719926",
+    "via": "anywhere_search:대길소갈비"
+   }
+  },
+  {
+   "id": "51e3c128-a3ef-4a7f-90a9-d6d4f4222a2d",
+   "name": "동신면가",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": null
+  },
+  {
+   "id": "5d5f3ada-928e-469c-9ddc-80843abfd8f2",
+   "name": "강동식당",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "강동식당",
+    "category": "음식점 > 한식",
+    "distance": 1187.5,
+    "address": "서울 강동구 성내동 420-37",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16443999",
+    "via": "anywhere_search:강동식당"
+   }
+  },
+  {
+   "id": "ae21ca63-e306-4b53-9e13-fd42fc79023c",
+   "name": "돼봉삼겹살 천호점",
+   "surfaces": 1,
+   "bestRank": 6,
+   "hit": {
+    "place_name": "돼봉삼겹살 천호점",
+    "category": "음식점 > 한식 > 육류,고기 > 삼겹살",
+    "distance": 388.6,
+    "address": "서울 강동구 천호동 409-6",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1357984330",
+    "via": "in_radius_search:돼봉삼겹살 천호점"
+   }
+  },
+  {
+   "id": "1e7e92d4-7e32-4fe8-a2a6-ffb6ae443cd0",
+   "name": "경송갈비",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": null
+  },
+  {
+   "id": "dca9c087-8d08-4afc-aed7-77f7bd23f0c9",
+   "name": "고모네원조콩탕황태탕",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "고모네원조콩탕황태탕",
+    "category": "음식점 > 한식",
+    "distance": 1444.5,
+    "address": "서울 강동구 성내동 413-13",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "8177529",
+    "via": "anywhere_search:고모네원조콩탕황태탕"
+   }
+  },
+  {
+   "id": "430cb683-9d7d-4746-8b77-a8c1d7de2ac8",
+   "name": "달빛에구운고등어 강동천호점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "달빛에구운고등어 강동천호점",
+    "category": "음식점 > 한식 > 해물,생선 > 달빛에구운고등어",
+    "distance": 460.7,
+    "address": "서울 강동구 천호동 451",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1513118982",
+    "via": "in_radius_search:달빛에구운고등어 강동천호점"
+   }
+  },
+  {
+   "id": "c922c2c1-f7af-424b-a792-88c2d9985d82",
+   "name": "봉이밥 올림픽공원점",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": {
+    "place_name": "봉이밥 올림픽공원점",
+    "category": "음식점 > 한식",
+    "distance": 1537.6,
+    "address": "서울 강동구 성내동 447-10",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1516501058",
+    "via": "anywhere_search:봉이밥 올림픽공원점"
+   }
+  },
+  {
+   "id": "3d9c0ac3-059d-42c4-a4b3-40dedfaf78e9",
+   "name": "메종 드 플래터",
+   "surfaces": 1,
+   "bestRank": 7,
+   "hit": null
+  },
+  {
+   "id": "0719cd8c-8983-4c48-854a-7a87e71b6f75",
+   "name": "상일식당",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "상일식당",
+    "category": "음식점 > 한식 > 육류,고기",
+    "distance": 4432.9,
+    "address": "서울 강동구 상일동 341-15",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16960198",
+    "via": "anywhere_search:상일식당"
+   }
+  },
+  {
+   "id": "ce56f703-25ae-424c-acfb-5691a9e8bfc8",
+   "name": "영화정해장국",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "영화정해장국",
+    "category": "음식점 > 한식 > 해장국",
+    "distance": 1301.8,
+    "address": "서울 강동구 길동 413-20",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "16054254",
+    "via": "anywhere_search:영화정해장국"
+   }
+  },
+  {
+   "id": "50e52829-619c-4f8e-a58a-36ee97d9e422",
+   "name": "국민 떡볶이",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "국민떡볶이",
+    "category": "음식점 > 분식 > 떡볶이",
+    "distance": 1874.9,
+    "address": "서울 강동구 성내동 440-25",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "11029672",
+    "via": "anywhere_search:국민 떡볶이"
+   }
+  },
+  {
+   "id": "1a393845-1b90-4527-99f4-66617ae0d2de",
+   "name": "무장숯불갈비 강동역점",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "무장숯불갈비 강동역점",
+    "category": "음식점 > 한식 > 육류,고기 > 갈비",
+    "distance": 1126.2,
+    "address": "서울 강동구 성내동 244-12",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1102752813",
+    "via": "anywhere_search:무장숯불갈비 강동역점"
+   }
+  },
+  {
+   "id": "be565880-037e-4f80-9c82-e24a920fcb61",
+   "name": "강동우동가게 원조분식",
+   "surfaces": 1,
+   "bestRank": 8,
+   "hit": {
+    "place_name": "강동우동가게",
+    "category": "음식점 > 일식 > 돈까스,우동",
+    "distance": 975.4,
+    "address": "서울 강동구 천호동 158-3",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "316810695",
+    "via": "anywhere_search:강동우동가게"
+   }
+  },
+  {
+   "id": "23ae5b5e-72fc-4367-961c-5467473d3284",
+   "name": "황도바지락칼국수 길동본점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "황도바지락칼국수",
+    "category": "음식점 > 한식 > 국수 > 칼국수",
+    "distance": 2320.8,
+    "address": "서울 강동구 둔촌동 576-4",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "8170423",
+    "via": "anywhere_search:황도바지락칼국수"
+   }
+  },
+  {
+   "id": "59179c7a-ade9-45cd-b5ae-ea761572727b",
+   "name": "갓잇 (God Eat) 올림픽공원점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": null
+  },
+  {
+   "id": "44b4e974-8725-4833-936e-7c5a731eb6ca",
+   "name": "소담촌 강동역점",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "소담촌 강동역점",
+    "category": "음식점 > 샤브샤브",
+    "distance": 851.3,
+    "address": "서울 강동구 성내동 194",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1691793276",
+    "via": "anywhere_search:소담촌 강동역점"
+   }
+  },
+  {
+   "id": "45f7a7e8-240c-404d-a35b-bda35d868929",
+   "name": "르말뒤페이",
+   "surfaces": 1,
+   "bestRank": 9,
+   "hit": {
+    "place_name": "르말뒤페이 강동점",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 1081.1,
+    "address": "서울 강동구 성내동 244",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1440415822",
+    "via": "anywhere_search:르말뒤페이"
+   }
+  },
+  {
+   "id": "022a9721-acab-48ee-ac00-e3873c76a7eb",
+   "name": "최냉면 본점",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "최냉면",
+    "category": "음식점 > 한식 > 냉면",
+    "distance": 648.8,
+    "address": "서울 강동구 성내동 291-7",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "8116732",
+    "via": "in_radius_search:최냉면"
+   }
+  },
+  {
+   "id": "1ed2ef84-bb91-4adb-abcd-0e71d51ba67e",
+   "name": "더식당 천호점",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "더식당",
+    "category": "음식점 > 양식",
+    "distance": 314.5,
+    "address": "서울 강동구 천호동 453-23",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "26874549",
+    "via": "in_radius_search:더식당"
+   }
+  },
+  {
+   "id": "13aa9b8e-d61c-418d-a10b-cd4c4ce6a599",
+   "name": "버거리",
+   "surfaces": 1,
+   "bestRank": 10,
+   "hit": {
+    "place_name": "버거리 건대점",
+    "category": "음식점 > 양식 > 햄버거 > 버거리",
+    "distance": 4755.8,
+    "address": "서울 광진구 화양동 12-36",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "445617173",
+    "via": "anywhere_search:버거리"
+   }
+  },
+  {
+   "id": "4ccfe79a-e0f1-4a9b-9bdb-7059c615866a",
+   "name": "도야짬뽕 상일점",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "도야짬뽕 천호점",
+    "category": "음식점 > 중식 > 중국요리 > 도야짬뽕",
+    "distance": 719.9,
+    "address": "서울 강동구 천호동 397-74",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "1005495443",
+    "via": "in_radius_search:도야짬뽕"
+   }
+  },
+  {
+   "id": "ea348c3e-a525-4101-abb2-cf06eec0b8d4",
+   "name": "피자스쿨",
+   "surfaces": 1,
+   "bestRank": 11,
+   "hit": {
+    "place_name": "피자스쿨 천호점",
+    "category": "음식점 > 양식 > 피자 > 피자스쿨",
+    "distance": 267.2,
+    "address": "서울 강동구 성내동 45-1",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "8136252",
+    "via": "in_radius_search:피자스쿨"
+   }
+  },
+  {
+   "id": "fe61f383-8642-42d1-8f5d-24001aacd355",
+   "name": "봄담아 천호점",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "봄담아 천호점",
+    "category": "음식점 > 샤브샤브 > 봄담아",
+    "distance": 452.3,
+    "address": "서울 강동구 천호동 423-200",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "750228783",
+    "via": "in_radius_search:봄담아 천호점"
+   }
+  },
+  {
+   "id": "d191f736-32c1-4e81-abfd-d42c282afc95",
+   "name": "주양돈까스",
+   "surfaces": 1,
+   "bestRank": 12,
+   "hit": {
+    "place_name": "주양돈까스 고덕본점",
+    "category": "음식점 > 일식 > 돈까스,우동",
+    "distance": 3192.7,
+    "address": "서울 강동구 명일동 47-12",
+    "category_ok": true,
+    "match_kind": "token",
+    "id": "479142616",
+    "via": "anywhere_search:주양돈까스"
+   }
+  },
+  {
+   "id": "f7f22845-f197-4cc6-8765-f79a7e3f827d",
+   "name": "버섯잔치집 본점",
+   "surfaces": 1,
+   "bestRank": 13,
+   "hit": {
+    "place_name": "버섯잔치집 본점",
+    "category": "음식점 > 샤브샤브",
+    "distance": 1147.1,
+    "address": "서울 강동구 성내동 549-4",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "8313639",
+    "via": "anywhere_search:버섯잔치집 본점"
+   }
+  },
+  {
+   "id": "7280bc65-1ec0-4bf4-8b1d-9c2829e97d73",
+   "name": "강동고등어 이케아 강동점",
+   "surfaces": 1,
+   "bestRank": 13,
+   "hit": null
+  },
+  {
+   "id": "48ce1263-e831-49cc-b1a0-9977000c5cf8",
+   "name": "이선이한정식",
+   "surfaces": 1,
+   "bestRank": 14,
+   "hit": null
+  },
+  {
+   "id": "bd6d2055-7fe6-46e0-922f-1a9b3273034c",
+   "name": "오뜨르베이커리",
+   "surfaces": 1,
+   "bestRank": 16,
+   "hit": {
+    "place_name": "오뜨르베이커리",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 252.0,
+    "address": "서울 강동구 성내동 83-1",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "1949624473",
+    "via": "in_radius_search:오뜨르베이커리"
+   }
+  },
+  {
+   "id": "8b31cf95-da64-4605-adb0-dd090404aa73",
+   "name": "스윗솔트",
+   "surfaces": 1,
+   "bestRank": 17,
+   "hit": {
+    "place_name": "스윗솔트",
+    "category": "음식점 > 간식 > 제과,베이커리",
+    "distance": 2855.6,
+    "address": "서울 강동구 명일동 243-3",
+    "category_ok": true,
+    "match_kind": "exact",
+    "id": "354981927",
+    "via": "anywhere_search:스윗솔트"
+   }
+  },
+  {
+   "id": "d6e62f12-31eb-4c13-9c9c-fcb0b2626001",
+   "name": "포케올데이",
+   "surfaces": 1,
+   "bestRank": 19,
+   "hit": {
+    "place_name": "포케올데이 건대점",
+    "category": "음식점 > 샐러드 > 포케올데이",
+    "distance": 4561.1,
+    "address": "서울 광진구 화양동 94-61",
+    "category_ok": true,
+    "match_kind": "contained",
+    "id": "1920895954",
+    "via": "anywhere_search:포케올데이"
+   }
+  }
+ ]
+}

@@ -36,3 +36,6 @@ yarn-debug.log*
 yarn-error.log*
 .vercel
 *.tsbuildinfo
+
+# data build raw cache
+scripts/.cache/

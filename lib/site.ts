@@ -1,7 +1,7 @@
-export const SITE_NAME = '나간김에';
+export const SITE_NAME = '안개 너머 가게';
+export const SITE_TAGLINE = '안개를 밀어 AI가 미처 못 봤던 우리 동네를 확인하세요';
 export const SITE_DESCRIPTION =
-  '나간 김에 다 끝내는 15분 도보 동네 코스 — GenRank.com AI 추천과 카카오 지도 실시간 정보로 밥·볼일·관리·취미를 한 번에.';
-export const SITE_TAGLINE = '나간 김에 다 끝내는 15분 도보 동네 코스';
+  '성수·천호·군자·홍대역 반경 800m의 카페·음식점을 GenRank 2026-51주 6개 AI 모델 언급과 대조해, AI가 미처 못 본 우리 동네 가게를 지도 커튼으로 밀어 보여 줍니다.';
 
 /** Public origin for canonical URLs, Open Graph images, robots.txt and sitemap.xml. */
 export function getSiteUrl(): string {
