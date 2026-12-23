@@ -267,6 +267,19 @@ body.ab-lock {
   stroke-width: 4px;
 }
 
+.ab-map-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  padding: 8px 12px;
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-72);
+}
+
 .ab-fallback-note {
   position: absolute;
   right: 10px;

@@ -271,7 +271,7 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
         // 공간이 좁으면 이름이 잘리지 않도록 핀 왼쪽에 붙인다.
         const gap = labelEdge - p.x;
         item.label.style.display = gap < 8 ? 'none' : '';
-        const flip = gap < 110 && p.x > 110;
+        const flip = gap < 176 && p.x > 110;
         item.label.setAttribute('x', flip ? '-12' : '12');
         item.label.setAttribute('text-anchor', flip ? 'end' : 'start');
       }
@@ -405,6 +405,7 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
       <svg ref={fogSvgRef} className="ab-pins ab-pins-fog" aria-label="안개 너머 가게 핀" />
       <svg ref={aiSvgRef} className="ab-pins ab-pins-ai" aria-label="AI가 본 가게 핀" />
       <svg ref={topSvgRef} className="ab-pins ab-pins-top" aria-hidden="true" />
+      {mode === 'loading' && <span className="ab-map-loading">지도를 불러오는 중…</span>}
       {mode === 'fallback' && <span className="ab-fallback-note">간이 지도 · 카카오 지도 미연결</span>}
     </div>
   );
