@@ -69,14 +69,14 @@ describe('안개 너머 가게 화면 (성수 · 카페)', () => {
     const stage = container.querySelector('.ab-stage') as HTMLElement;
     const fog = container.querySelector('.ab-fog') as HTMLElement;
     expect(stage).toHaveAttribute('data-split', '42');
-    expect(Number(fog.getAttribute('data-alpha'))).toBeCloseTo(0.36, 2);
+    expect(Number(fog.getAttribute('data-alpha'))).toBeCloseTo(0.3, 2);
     expect(fog).toHaveAttribute('data-revealed', 'false');
 
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
     expect(slider).toHaveAttribute('aria-valuenow', '34');
     expect(stage).toHaveAttribute('data-split', '34');
-    expect(Number(fog.getAttribute('data-alpha'))).toBeLessThan(0.36);
+    expect(Number(fog.getAttribute('data-alpha'))).toBeLessThan(0.3);
     expect(fog).toHaveAttribute('data-revealed', 'true');
 
     fireEvent.keyDown(slider, { key: 'End' });

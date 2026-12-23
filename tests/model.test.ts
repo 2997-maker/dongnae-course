@@ -41,13 +41,13 @@ describe('커튼 위치 · 안개 계산', () => {
     const half = fogForSplit(23);
     const open = fogForSplit(SPLIT_MIN);
     expect(atDefault.reveal).toBe(0);
-    expect(atDefault.alpha).toBeCloseTo(0.36, 2);
-    expect(atDefault.blur).toBeCloseTo(2.1, 2);
+    expect(atDefault.alpha).toBeCloseTo(0.3, 2);
+    expect(atDefault.blur).toBeCloseTo(1.6, 2);
     expect(half.reveal).toBeGreaterThan(atDefault.reveal);
     expect(half.alpha).toBeLessThan(atDefault.alpha);
     expect(half.blur).toBeLessThan(atDefault.blur);
     expect(open.reveal).toBe(1);
-    expect(open.alpha).toBeCloseTo(0.06, 2);
+    expect(open.alpha).toBeCloseTo(0.05, 2);
     expect(open.blur).toBeCloseTo(0.2, 2);
     // 오른쪽 끝(AI만 보기)은 기본과 같은 농도
     expect(fogForSplit(SPLIT_MAX).alpha).toBe(atDefault.alpha);

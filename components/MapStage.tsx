@@ -9,7 +9,6 @@ const NS = 'http://www.w3.org/2000/svg';
 const METERS_PER_DEG_LAT = 110_540;
 const METERS_PER_DEG_LNG = 111_320;
 /** 기본 화면에 담는 반경(800m 원이 화면을 살짝 넘도록) */
-const BOX_HALF_M = 640;
 
 type Anchor = { lat: number; lng: number; station: string };
 
@@ -78,13 +77,26 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
           scrollwheel: false,
         });
         mapRef.current = map;
-        // 반경 800m가 화면에 넉넉히 차도록 앵커 ±640m 박스를 맞춘다.
-        const dlat = BOX_HALF_M / METERS_PER_DEG_LAT;
-        const dlng = BOX_HALF_M / (METERS_PER_DEG_LNG * Math.cos((anchor.lat * Math.PI) / 180));
-        const bounds = new sdk.LatLngBounds();
-        bounds.extend(new sdk.LatLng(anchor.lat + dlat, anchor.lng + dlng));
-        bounds.extend(new sdk.LatLng(anchor.lat - dlat, anchor.lng - dlng));
-        map.setBounds(bounds, 56, 20, 72, 20);
+        // 반경 800m 원이 화면 폭을 조금 넘도록: 레벨을 바꿔 가며 800m의 화면 픽셀 반지름을 재어 고른다.
+        const dlat = RADIUS_M / METERS_PER_DEG_LAT;
+        const w0 = baseRef.current.clientWidth || 390;
+        const h0 = baseRef.current.clientHeight || 600;
+        const target = Math.min(w0 * 0.52, h0 * 0.5);
+        try {
+          let chosen = 4;
+          for (let level = 2; level <= 8; level += 1) {
+            map.setLevel(level);
+            const projection = map.getProjection();
+            const center = projection.pointFromCoords(map.getCenter());
+            const north = projection.pointFromCoords(new sdk.LatLng(anchor.lat + dlat, anchor.lng));
+            const radiusPx = Math.hypot(north.x - center.x, north.y - center.y);
+            if (radiusPx <= target) chosen = level;
+            else break;
+          }
+          map.setLevel(chosen);
+        } catch {
+          map.setLevel(4);
+        }
         for (const type of ['idle', 'center_changed', 'zoom_changed', 'bounds_changed']) {
           sdk.event.addListener(map, type, () => scheduleRef.current());
         }

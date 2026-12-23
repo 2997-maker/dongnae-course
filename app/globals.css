@@ -243,7 +243,7 @@ body.ab-lock {
 .ab-map-base {
   position: absolute;
   inset: 0;
-  filter: grayscale(1) contrast(0.9) brightness(1.07) sepia(0.06);
+  filter: grayscale(1) contrast(0.85) brightness(1.09) sepia(0.05);
 }
 
 .ab-map-base > div {
@@ -348,12 +348,12 @@ body.ab-lock {
   background: linear-gradient(
     90deg,
     rgba(241, 238, 231, 0) 0px,
-    rgba(241, 238, 231, calc(var(--fog-alpha, 0.36) * 0.72)) 36px,
-    rgba(241, 238, 231, var(--fog-alpha, 0.36)) 128px,
-    rgba(241, 238, 231, var(--fog-alpha, 0.36)) 100%
+    rgba(241, 238, 231, calc(var(--fog-alpha, 0.3) * 0.72)) 36px,
+    rgba(241, 238, 231, var(--fog-alpha, 0.3)) 128px,
+    rgba(241, 238, 231, var(--fog-alpha, 0.3)) 100%
   );
-  -webkit-backdrop-filter: blur(var(--fog-blur, 2.1px)) saturate(0.78);
-  backdrop-filter: blur(var(--fog-blur, 2.1px)) saturate(0.78);
+  -webkit-backdrop-filter: blur(var(--fog-blur, 1.6px)) saturate(0.78);
+  backdrop-filter: blur(var(--fog-blur, 1.6px)) saturate(0.78);
 }
 
 .ab-fog-edge {
@@ -370,10 +370,10 @@ body.ab-lock {
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(38% 28% at 28% 26%, rgba(255, 255, 255, 0.52), transparent 70%),
-    radial-gradient(34% 24% at 72% 62%, rgba(255, 255, 255, 0.42), transparent 70%),
-    radial-gradient(30% 22% at 46% 88%, rgba(255, 255, 255, 0.36), transparent 70%);
-  opacity: calc(var(--fog-alpha, 0.36) * 1.5);
+    radial-gradient(38% 28% at 28% 26%, rgba(255, 255, 255, 0.42), transparent 70%),
+    radial-gradient(34% 24% at 72% 62%, rgba(255, 255, 255, 0.34), transparent 70%),
+    radial-gradient(30% 22% at 46% 88%, rgba(255, 255, 255, 0.3), transparent 70%);
+  opacity: calc(var(--fog-alpha, 0.3) * 1.5);
   animation: ab-drift 16s ease-in-out infinite alternate;
   will-change: transform;
 }

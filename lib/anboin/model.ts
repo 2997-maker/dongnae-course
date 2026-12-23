@@ -28,14 +28,14 @@ export type FogState = { reveal: number; alpha: number; blur: number };
 
 /**
  * 커튼 위치에 따른 안개 농도.
- * - 기본(42%)에서는 실제 동네 쪽이 옅은 안개(alpha .36, blur 2.1px)에 덮여 있어 대비가 읽힌다.
+ * - 기본(42%)에서는 실제 동네 쪽이 옅은 안개(alpha .30, blur 1.6px)에 덮여 있어 대비가 읽힌다.
  * - 커튼을 왼쪽으로 밀수록(4%에 가까울수록) 안개가 걷히며 핀이 또렷해진다.
  */
 export function fogForSplit(split: number): FogState {
   const s = clampSplit(split);
   const reveal = clamp((SPLIT_DEFAULT - s) / (SPLIT_DEFAULT - SPLIT_MIN), 0, 1);
-  const alpha = Math.round((0.36 - 0.3 * reveal) * 1000) / 1000;
-  const blur = Math.round((2.1 - 1.9 * reveal) * 100) / 100;
+  const alpha = Math.round((0.3 - 0.25 * reveal) * 1000) / 1000;
+  const blur = Math.round((1.6 - 1.4 * reveal) * 100) / 100;
   return { reveal, alpha, blur };
 }
 
