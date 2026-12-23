@@ -267,8 +267,11 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
       const p = project(item.lat, item.lng);
       item.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
       if (item.label) {
-        // 커튼(또는 화면 오른쪽 끝)에 이름이 잘리지 않도록 공간이 좁으면 핀 왼쪽에 붙인다
-        const flip = labelEdge - p.x < 96 && p.x > 96;
+        // 핀 자체가 커튼(또는 화면 오른쪽 끝) 밖으로 잘리면 라벨도 숨기고,
+        // 공간이 좁으면 이름이 잘리지 않도록 핀 왼쪽에 붙인다.
+        const gap = labelEdge - p.x;
+        item.label.style.display = gap < 8 ? 'none' : '';
+        const flip = gap < 110 && p.x > 110;
         item.label.setAttribute('x', flip ? '-12' : '12');
         item.label.setAttribute('text-anchor', flip ? 'end' : 'start');
       }
