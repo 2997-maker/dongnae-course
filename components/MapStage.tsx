@@ -1,20 +1,25 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { KindData } from '@/lib/anboin/types';
+import type { LiveView, StageAiPin, StageFogPin } from '@/lib/anboin/types';
 import { FOG_PIN_COLORS, RADIUS_M } from '@/lib/anboin/model';
 import { loadKakaoSdk, type KakaoMap, type KakaoMapsSdk } from '@/lib/anboin/kakaoLoader';
 
 const NS = 'http://www.w3.org/2000/svg';
 const METERS_PER_DEG_LAT = 110_540;
 const METERS_PER_DEG_LNG = 111_320;
-/** 기본 화면에 담는 반경(800m 원이 화면을 살짝 넘도록) */
 
 type Anchor = { lat: number; lng: number; station: string };
 
+export type FlyTo = { lat: number; lng: number; level: number; nonce: number };
+
 type Props = {
   anchor: Anchor;
-  kindData: KindData;
+  /** 자유 이동으로 처음 열 때의 중심·레벨 (없으면 고정 동네: 앵커 + 800m 자동 레벨) */
+  initialCenter?: { lat: number; lng: number } | null;
+  initialLevel?: number | null;
+  ai: StageAiPin[];
+  fog: StageFogPin[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onClear: () => void;
@@ -23,6 +28,10 @@ type Props = {
   splitRef: RefObject<number>;
   /** 카카오맵 JavaScript 키 (없으면 간이 벡터 지도) */
   kakaoKey: string;
+  /** 사용자가 지도를 움직였을 때(또는 자유 이동 첫 진입) 호출 — 450ms 디바운스 */
+  onViewIdle?: (view: LiveView) => void;
+  /** 내 위치 등으로 지도를 옮기고 바로 조회하게 함 */
+  flyTo?: FlyTo | null;
 };
 
 type Pos = { id: string; x: number; y: number };
@@ -35,7 +44,21 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return element;
 }
 
-export default function MapStage({ anchor, kindData, selectedId, onSelect, onClear, split, splitRef, kakaoKey }: Props) {
+export default function MapStage({
+  anchor,
+  initialCenter,
+  initialLevel,
+  ai,
+  fog,
+  selectedId,
+  onSelect,
+  onClear,
+  split,
+  splitRef,
+  kakaoKey,
+  onViewIdle,
+  flyTo,
+}: Props) {
   const repositionRef = useRef<() => void>(() => {});
   const rootRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
@@ -53,9 +76,71 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
   const rafRef = useRef(0);
   const scheduleRef = useRef<() => void>(() => {});
   const applySelectionRef = useRef<() => void>(() => {});
+  const onViewIdleRef = useRef<Props['onViewIdle']>(onViewIdle);
+  onViewIdleRef.current = onViewIdle;
+
+  // 지도 초기값은 마운트 시점 값만 사용한다(자유 이동 전환은 같은 지도 인스턴스를 그대로 쓴다)
+  const initialRef = useRef<{ center: { lat: number; lng: number }; level: number | null }>({
+    center: initialCenter ?? { lat: anchor.lat, lng: anchor.lng },
+    level: initialLevel ?? null,
+  });
+  const expectedRef = useRef<{ lat: number; lng: number; level: number } | null>(null);
+  const forceIdleRef = useRef(false);
+  const readyAtRef = useRef(0);
+  const idleTimerRef = useRef(0);
+  const handleIdleRef = useRef<() => void>(() => {});
+
   const [mode, setMode] = useState<'loading' | 'kakao' | 'fallback'>('loading');
   const [size, setSize] = useState({ w: 0, h: 0 });
   const compact = (size.w || 390) < 520;
+
+  const readView = (): LiveView | null => {
+    const map = mapRef.current;
+    if (!map) return null;
+    try {
+      const c = map.getCenter();
+      const bounds = map.getBounds();
+      const sw = bounds.getSouthWest();
+      const ne = bounds.getNorthEast();
+      return {
+        center: { lat: c.getLat(), lng: c.getLng() },
+        level: map.getLevel(),
+        bounds: {
+          sw: { lat: sw.getLat(), lng: sw.getLng() },
+          ne: { lat: ne.getLat(), lng: ne.getLng() },
+        },
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  handleIdleRef.current = () => {
+    if (!onViewIdleRef.current) return;
+    const view = readView();
+    if (!view) return;
+    const force = forceIdleRef.current;
+    if (!force) {
+      if (Date.now() < readyAtRef.current) return;
+      const exp = expectedRef.current;
+      const moved =
+        !exp ||
+        Math.abs(view.center.lat - exp.lat) > 1.5e-5 ||
+        Math.abs(view.center.lng - exp.lng) > 2e-5 ||
+        view.level !== exp.level;
+      if (!moved) return;
+    }
+    if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = window.setTimeout(() => {
+      idleTimerRef.current = 0;
+      const v = readView();
+      if (!v) return;
+      forceIdleRef.current = false;
+      expectedRef.current = { lat: v.center.lat, lng: v.center.lng, level: v.level };
+      if (rootRef.current) rootRef.current.dataset.level = String(v.level);
+      onViewIdleRef.current?.(v);
+    }, 450);
+  };
 
   // ── 지도 SDK 초기화 (키가 없거나 실패하면 간이 지도) ─────────────────────────
   useEffect(() => {
@@ -71,54 +156,110 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
         if (cancelled || !window.kakao?.maps || !baseRef.current) return;
         const sdk = window.kakao.maps;
         sdkRef.current = sdk;
+        const init = initialRef.current;
+        const freeStart = init.level != null;
+        const startLevel = freeStart ? (init.level as number) : 4;
         const map = new sdk.Map(baseRef.current, {
-          center: new sdk.LatLng(anchor.lat, anchor.lng),
-          level: 4,
+          center: new sdk.LatLng(init.center.lat, init.center.lng),
+          level: startLevel,
           draggable: true,
-          scrollwheel: false,
+          scrollwheel: true,
         });
         mapRef.current = map;
-        // 반경 800m 원이 화면을 채우도록: 지도가 자리를 잡은 뒤 800m의 픽셀 반지름을 재어 레벨을 한 번 맞춘다.
-        const dlat = RADIUS_M / METERS_PER_DEG_LAT;
-        const w0 = baseRef.current.clientWidth || 390;
-        const h0 = baseRef.current.clientHeight || 600;
-        const target = Math.min(w0 * 0.52, h0 * 0.5);
-        const adjustLevel = () => {
+        expectedRef.current = { lat: init.center.lat, lng: init.center.lng, level: startLevel };
+        readyAtRef.current = Date.now() + (freeStart ? 500 : 1700);
+
+        const applyExpected = () => {
           try {
-            const projection = map.getProjection();
-            const center = projection.pointFromCoords(new sdk.LatLng(anchor.lat, anchor.lng));
-            const north = projection.pointFromCoords(new sdk.LatLng(anchor.lat + dlat, anchor.lng));
-            const radiusPx = Math.hypot(north.x - center.x, north.y - center.y);
-            if (!Number.isFinite(radiusPx) || radiusPx <= 0) return;
-            const current = map.getLevel();
-            const delta = Math.round(Math.log2(radiusPx / target));
-            const next = Math.min(8, Math.max(2, current + delta));
-            if (next !== current) map.setLevel(next);
-            if (rootRef.current) {
-              rootRef.current.dataset.level = String(next);
-              rootRef.current.dataset.radius = String(Math.round(radiusPx / Math.pow(2, next - current)));
-            }
+            const c = map.getCenter();
+            expectedRef.current = { lat: c.getLat(), lng: c.getLng(), level: map.getLevel() };
           } catch {
             /* projection not ready */
           }
-          scheduleRef.current();
         };
-        window.setTimeout(adjustLevel, 450);
-        window.setTimeout(adjustLevel, 1100);
+
+        if (!freeStart) {
+          // 반경 800m 원이 화면을 채우도록: 지도가 자리를 잡은 뒤 800m의 픽셀 반지름을 재어 레벨을 한 번 맞춘다.
+          const dlat = RADIUS_M / METERS_PER_DEG_LAT;
+          const w0 = baseRef.current.clientWidth || 390;
+          const h0 = baseRef.current.clientHeight || 600;
+          const target = Math.min(w0 * 0.52, h0 * 0.5);
+          const adjustLevel = () => {
+            try {
+              const projection = map.getProjection();
+              const center = projection.pointFromCoords(new sdk.LatLng(anchor.lat, anchor.lng));
+              const north = projection.pointFromCoords(new sdk.LatLng(anchor.lat + dlat, anchor.lng));
+              const radiusPx = Math.hypot(north.x - center.x, north.y - center.y);
+              if (!Number.isFinite(radiusPx) || radiusPx <= 0) return;
+              const current = map.getLevel();
+              const delta = Math.round(Math.log2(radiusPx / target));
+              const next = Math.min(8, Math.max(2, current + delta));
+              if (next !== current) map.setLevel(next);
+              if (rootRef.current) {
+                rootRef.current.dataset.level = String(next);
+                rootRef.current.dataset.radius = String(Math.round(radiusPx / Math.pow(2, next - current)));
+              }
+              applyExpected();
+            } catch {
+              /* projection not ready */
+            }
+            scheduleRef.current();
+          };
+          window.setTimeout(adjustLevel, 450);
+          window.setTimeout(adjustLevel, 1100);
+        } else {
+          root.dataset.level = String(startLevel);
+        }
+
         for (const type of ['idle', 'center_changed', 'zoom_changed', 'bounds_changed']) {
           sdk.event.addListener(map, type, () => scheduleRef.current());
         }
+        sdk.event.addListener(map, 'idle', () => handleIdleRef.current());
         setMode('kakao');
         window.setTimeout(() => scheduleRef.current(), 120);
         window.setTimeout(() => scheduleRef.current(), 600);
+        if (freeStart) {
+          // URL 로 연 자유 이동 화면: 지도가 자리를 잡으면 한 번 조회한다
+          window.setTimeout(() => {
+            if (cancelled) return;
+            forceIdleRef.current = true;
+            handleIdleRef.current();
+          }, 400);
+        } else {
+          // 고정 동네 진입 뒤 자동 레벨 보정이 끝나면 기준점을 다시 맞춘다
+          window.setTimeout(() => {
+            if (cancelled) return;
+            applyExpected();
+            readyAtRef.current = Date.now();
+          }, 1500);
+        }
       })
       .catch(() => {
         if (!cancelled) setMode('fallback');
       });
     return () => {
       cancelled = true;
+      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     };
   }, [anchor.lat, anchor.lng, kakaoKey]);
+
+  // ── 내 위치 등으로 지도 이동 → 바로 조회 ──────────────────────────────────
+  useEffect(() => {
+    if (!flyTo) return;
+    const map = mapRef.current;
+    const sdk = sdkRef.current;
+    if (!map || !sdk) return;
+    try {
+      map.setLevel(flyTo.level);
+      map.setCenter(new sdk.LatLng(flyTo.lat, flyTo.lng));
+      expectedRef.current = { lat: flyTo.lat, lng: flyTo.lng, level: flyTo.level };
+      forceIdleRef.current = true;
+      readyAtRef.current = 0;
+      window.setTimeout(() => handleIdleRef.current(), 220);
+    } catch {
+      /* map not ready */
+    }
+  }, [flyTo]);
 
   // ── 안개 위 선택 마커 (선택한 핀이 안개 너머에 있어도 보이도록) ────────────
   useEffect(() => {
@@ -148,30 +289,29 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
 
     const baseR = compact ? 3.3 : 4.2;
 
-    const fogEls: FogEl[] = kindData.places.map((place) => {
-      const [id, name, lat, lng] = place;
+    const fogEls: FogEl[] = fog.map((place) => {
       const c = svg('circle', {
         class: 'ab-pin ab-pin-fog',
         r: baseR,
         fill: FOG_PIN_COLORS.ember,
-        'aria-label': name,
-        'data-id': id,
+        'aria-label': place.name,
+        'data-id': place.id,
       });
       const title = svg('title');
-      title.textContent = name;
+      title.textContent = place.name;
       c.appendChild(title);
       fogGroup.appendChild(c);
-      return { id, lat, lng, el: c };
+      return { id: place.id, lat: place.lat, lng: place.lng, el: c };
     });
 
-    const aiEls: AiEl[] = kindData.ai.map((a, index) => {
+    const aiEls: AiEl[] = ai.map((a, index) => {
       const g = svg('g', { class: 'ab-pin ab-pin-ai', 'data-id': a.id });
       const halo = svg('circle', { class: 'ab-ai-halo', r: a.models >= 2 ? 13 : 11, fill: FOG_PIN_COLORS.paper });
       const dot = svg('circle', { class: 'ab-ai-dot', r: a.models >= 2 ? 7.5 : 6, fill: FOG_PIN_COLORS.ink });
       const ring = svg('circle', { class: 'ab-ai-ring', r: 17, fill: 'none', stroke: FOG_PIN_COLORS.ink, 'stroke-width': 2 });
       g.append(halo, dot, ring);
       let label: SVGTextElement | null = null;
-      if (a.models >= 2 || kindData.aiCount <= 6 || index < 6) {
+      if (a.models >= 2 || ai.length <= 6 || index < 6) {
         label = svg('text', { class: 'ab-ai-label', x: 12, y: 4 });
         label.textContent = a.name;
         g.appendChild(label);
@@ -187,7 +327,7 @@ export default function MapStage({ anchor, kindData, selectedId, onSelect, onCle
     aiElsRef.current = aiEls;
     applySelectionRef.current();
     scheduleRef.current();
-  }, [kindData, compact]);
+  }, [ai, fog, compact]);
 
   // ── 선택 강조 ─────────────────────────────────────────────────────────────
   const applySelection = () => {

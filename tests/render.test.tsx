@@ -4,10 +4,12 @@ import AnboinApp from '@/components/AnboinApp';
 import { getAreaSummaries, getDataset, getKindData } from '@/lib/anboin/data';
 import type { AreaId, Kind } from '@/lib/anboin/types';
 
+const NATION = { week: '2026-51', weekStart: '2026-12-20', nModels: 6, regions: 70, sigungu: 67, mentions: 5796, matched: 4665 };
+
 function renderView(
   areaId: AreaId,
   kind: Kind,
-  opts: { split?: number; explicit?: boolean; place?: string | null } = {},
+  opts: { split?: number; explicit?: boolean; place?: string | null; free?: { lat: number; lng: number; level: number; kind: Kind } | null } = {},
 ) {
   const found = getKindData(areaId, kind)!;
   const dataset = getDataset();
@@ -32,8 +34,10 @@ function renderView(
       initialSplit={opts.split ?? 42}
       initialSplitExplicit={opts.explicit ?? true}
       initialPlace={opts.place ?? null}
+      initialFree={opts.free ?? null}
       kakaoKey=""
       table={table}
+      nation={NATION}
     />,
   );
 }
@@ -133,11 +137,51 @@ describe('방법 모달', () => {
     expect(dialog).toBeInTheDocument();
     expect(container.querySelectorAll('.ab-method-table tbody tr').length).toBe(8);
     expect(within(dialog).getByText('영업 상태(폐업 여부)가 없습니다', { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByText('자유 이동 — 지도를 밀면 그 동네를 실시간으로')).toBeInTheDocument();
+    expect(within(dialog).getByText(/5,796건 중 카카오 좌표를/, { exact: false })).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: /GenRank 원문/ })).toHaveAttribute(
       'href',
       'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong',
     );
     fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('자유 이동 화면 (초기 로딩) · 내 위치 버튼', () => {
+  it('자유 이동 URL 로 열면 "자유 이동" 안내와 좌표 조회 전 상태를 보여 준다', () => {
+    const { container } = renderView('seongsu', 'cafe', {
+      free: { lat: 37.4979, lng: 127.0276, level: 4, kind: 'cafe' },
+    });
+    expect(screen.getByText(/자유 이동 · 현재 화면 · 2026-51주/)).toBeInTheDocument();
+    expect(screen.getByText('카페를 불러오는 중…')).toBeInTheDocument();
+    expect(container.querySelector('.ab-stage')).toHaveAttribute('data-mode', 'free');
+    // 자유 이동에서는 동네 칩이 비활성이고 업종은 버튼으로 전환된다
+    expect(container.querySelector('.ab-area[data-active="true"]')).toBeNull();
+    const diningBtn = screen.getByRole('button', { name: '음식점' });
+    expect(diningBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(diningBtn);
+    expect(screen.getByRole('button', { name: '음식점' })).toHaveAttribute('aria-pressed', 'true');
+    // 내 위치 버튼과 출처 칩이 지도 위에 있다
+    expect(screen.getByRole('button', { name: '내 위치의 안개 너머 가게 보기' })).toBeInTheDocument();
+    expect(container.querySelector('.ab-stage-credit')?.textContent).toContain('출처: GenRank.com');
+  });
+
+  it('위치 권한이 거부되면 부드러운 안내 토스트를 띄운다', () => {
+    const original = navigator.geolocation;
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_ok: PositionCallback, fail?: PositionErrorCallback) =>
+          fail?.({ code: 1, message: 'denied' } as GeolocationPositionError),
+      },
+    });
+    try {
+      renderView('seongsu', 'cafe');
+      fireEvent.click(screen.getByRole('button', { name: '내 위치의 안개 너머 가게 보기' }));
+      expect(screen.getByText(/위치 권한을 허용하면/)).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: original });
+    }
   });
 });

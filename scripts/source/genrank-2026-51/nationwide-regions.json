@@ -1,0 +1,492 @@
+[
+{
+"slug": "seoul-dobong",
+"name": "도봉구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-dongdaemun",
+"name": "동대문구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-dongjak",
+"name": "동작구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-eunpyeong",
+"name": "은평구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gangbuk",
+"name": "강북구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gangdong",
+"name": "강동구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gangnam",
+"name": "강남구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gangseo",
+"name": "강서구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-geumcheon",
+"name": "금천구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-guro",
+"name": "구로구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gwanak",
+"name": "관악구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-gwangjin",
+"name": "광진구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-jongno",
+"name": "종로구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-jung",
+"name": "중구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-jungnang",
+"name": "중랑구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-mapo",
+"name": "마포구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-nowon",
+"name": "노원구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-seocho",
+"name": "서초구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-seodaemun",
+"name": "서대문구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-seongbuk",
+"name": "성북구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-seongdong",
+"name": "성동구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-songpa",
+"name": "송파구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-yangcheon",
+"name": "양천구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-yeongdeungpo",
+"name": "영등포구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "seoul-yongsan",
+"name": "용산구",
+"sido": "서울",
+"sidoSlug": "seoul",
+"level": "sigungu"
+},
+{
+"slug": "busan-haeundae",
+"name": "해운대구",
+"sido": "부산",
+"sidoSlug": "busan",
+"level": "sigungu"
+},
+{
+"slug": "busan-seomyeon",
+"name": "부산진구",
+"sido": "부산",
+"sidoSlug": "busan",
+"level": "sigungu"
+},
+{
+"slug": "daegu-suseong",
+"name": "수성구",
+"sido": "대구",
+"sidoSlug": "daegu",
+"level": "sigungu"
+},
+{
+"slug": "incheon-bupyeong",
+"name": "부평구",
+"sido": "인천",
+"sidoSlug": "incheon",
+"level": "sigungu"
+},
+{
+"slug": "incheon-songdo",
+"name": "연수구",
+"sido": "인천",
+"sidoSlug": "incheon",
+"level": "sigungu"
+},
+{
+"slug": "gwangju-sangmu",
+"name": "서구",
+"sido": "광주",
+"sidoSlug": "gwangju",
+"level": "sigungu"
+},
+{
+"slug": "daejeon-dunsan",
+"name": "서구",
+"sido": "대전",
+"sidoSlug": "daejeon",
+"level": "sigungu"
+},
+{
+"slug": "ulsan",
+"name": "울산",
+"sido": "울산",
+"sidoSlug": "ulsan",
+"level": "sido"
+},
+{
+"slug": "sejong",
+"name": "세종",
+"sido": "세종",
+"sidoSlug": "sejong",
+"level": "sido"
+},
+{
+"slug": "gg-ansan",
+"name": "안산시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-anyang",
+"name": "안양시 동안구",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-bucheon",
+"name": "부천시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-bundang",
+"name": "성남시 분당구",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-dongtan",
+"name": "화성시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-gimpo",
+"name": "김포시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-gunpo",
+"name": "군포시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-guri",
+"name": "구리시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-gwangmyeong",
+"name": "광명시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-hanam",
+"name": "하남시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-ilsan",
+"name": "고양시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-namyangju",
+"name": "남양주시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-paju",
+"name": "파주시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-pyeongtaek",
+"name": "평택시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-siheung",
+"name": "시흥시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-suwon",
+"name": "수원시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-uijeongbu",
+"name": "의정부시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "gg-yongin",
+"name": "용인시",
+"sido": "경기",
+"sidoSlug": "gyeonggi",
+"level": "sigungu"
+},
+{
+"slug": "chuncheon",
+"name": "춘천시",
+"sido": "강원",
+"sidoSlug": "gangwon",
+"level": "sigungu"
+},
+{
+"slug": "gangneung",
+"name": "강릉시",
+"sido": "강원",
+"sidoSlug": "gangwon",
+"level": "sigungu"
+},
+{
+"slug": "wonju",
+"name": "원주시",
+"sido": "강원",
+"sidoSlug": "gangwon",
+"level": "sigungu"
+},
+{
+"slug": "cheongju",
+"name": "청주시",
+"sido": "충북",
+"sidoSlug": "chungbuk",
+"level": "sigungu"
+},
+{
+"slug": "asan",
+"name": "아산시",
+"sido": "충남",
+"sidoSlug": "chungnam",
+"level": "sigungu"
+},
+{
+"slug": "cheonan",
+"name": "천안시",
+"sido": "충남",
+"sidoSlug": "chungnam",
+"level": "sigungu"
+},
+{
+"slug": "iksan",
+"name": "익산시",
+"sido": "전북",
+"sidoSlug": "jeonbuk",
+"level": "sigungu"
+},
+{
+"slug": "jeonju",
+"name": "전주시",
+"sido": "전북",
+"sidoSlug": "jeonbuk",
+"level": "sigungu"
+},
+{
+"slug": "mokpo",
+"name": "목포시",
+"sido": "전남",
+"sidoSlug": "jeonnam",
+"level": "sigungu"
+},
+{
+"slug": "suncheon",
+"name": "순천시",
+"sido": "전남",
+"sidoSlug": "jeonnam",
+"level": "sigungu"
+},
+{
+"slug": "yeosu",
+"name": "여수시",
+"sido": "전남",
+"sidoSlug": "jeonnam",
+"level": "sigungu"
+},
+{
+"slug": "gumi",
+"name": "구미시",
+"sido": "경북",
+"sidoSlug": "gyeongbuk",
+"level": "sigungu"
+},
+{
+"slug": "pohang",
+"name": "포항시",
+"sido": "경북",
+"sidoSlug": "gyeongbuk",
+"level": "sigungu"
+},
+{
+"slug": "changwon",
+"name": "창원시",
+"sido": "경남",
+"sidoSlug": "gyeongnam",
+"level": "sigungu"
+},
+{
+"slug": "gimhae",
+"name": "김해시",
+"sido": "경남",
+"sidoSlug": "gyeongnam",
+"level": "sigungu"
+},
+{
+"slug": "jinju",
+"name": "진주시",
+"sido": "경남",
+"sidoSlug": "gyeongnam",
+"level": "sigungu"
+},
+{
+"slug": "yangsan",
+"name": "양산시",
+"sido": "경남",
+"sidoSlug": "gyeongnam",
+"level": "sigungu"
+},
+{
+"slug": "jeju",
+"name": "제주",
+"sido": "제주",
+"sidoSlug": "jeju",
+"level": "sido"
+}
+]

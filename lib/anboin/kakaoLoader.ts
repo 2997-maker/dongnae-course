@@ -2,9 +2,11 @@
 
 export type KakaoLatLng = { getLat(): number; getLng(): number; getX?(): number };
 export type KakaoPoint = { x: number; y: number };
+export type KakaoBounds = { getSouthWest(): KakaoLatLng; getNorthEast(): KakaoLatLng };
 export type KakaoMap = {
   setCenter(latlng: KakaoLatLng): void;
   getCenter(): KakaoLatLng;
+  getBounds(): KakaoBounds;
   setBounds(bounds: unknown, paddingTop?: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
   setLevel(level: number): void;
   getLevel(): number;
@@ -19,7 +21,7 @@ export type KakaoMapsSdk = {
     options: { center: KakaoLatLng; level: number; draggable?: boolean; scrollwheel?: boolean },
   ) => KakaoMap;
   LatLng: new (lat: number, lng: number) => KakaoLatLng;
-  LatLngBounds: new () => { extend(latlng: KakaoLatLng): void };
+  LatLngBounds: new () => { extend(latlng: KakaoLatLng): void; getSouthWest(): KakaoLatLng; getNorthEast(): KakaoLatLng };
   event: { addListener(target: unknown, type: string, handler: () => void): void };
 };
 

@@ -97,3 +97,82 @@ export type MethodRow = {
   pct: number;
   fwPct: number | null;
 };
+
+/* ── 지도에 그리는 공통 핀 (고정 4개 동네 · 자유 이동 화면 공용) ───────────── */
+export type StageAiPin = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  models: number;
+  rank: number | null;
+  cat: string;
+  entityId: string;
+  dist?: number;
+};
+
+export type StageFogPin = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  cat: string;
+  dist?: number;
+  nearest?: { name: string; dist: number; inRadius?: boolean } | null;
+};
+
+/* ── 자유 이동(지도 팬·줌) 실시간 /api/places 응답 ─────────────────────────── */
+export type LiveAiPin = StageAiPin & {
+  dist: number;
+  regionSlug: string | null;
+};
+
+export type LivePlace = {
+  id: string;
+  name: string;
+  cat: string;
+  lat: number;
+  lng: number;
+  /** 현재 화면 중심에서의 거리(m) */
+  dist: number;
+  address: string;
+  ai: { models: number; rank: number | null; entityId: string; name: string } | null;
+  nearestAI: { name: string; dist: number } | null;
+};
+
+export type LiveNearest = {
+  name: string;
+  dist: number;
+  lat: number;
+  lng: number;
+  regionSlug: string | null;
+};
+
+export type LiveRegion = { slug: string; name: string; sido: string };
+
+export type LivePlacesResponse = {
+  ok: true;
+  kind: Kind;
+  week: string;
+  source: string;
+  spanM: { w: number; h: number };
+  tooWide: boolean;
+  guide: string | null;
+  total: number;
+  /** 지도에 그린 핀 수(안개 핀 + AI 핀) — 공식 total과 함께 정직하게 병기 */
+  shown: number;
+  aiCount: number;
+  invisible: number;
+  pct: number;
+  aiPins: LiveAiPin[];
+  places: LivePlace[];
+  nearestAI: LiveNearest | null;
+  region: LiveRegion | null;
+  cached: boolean;
+};
+
+export type LiveView = {
+  center: { lat: number; lng: number };
+  level: number;
+  bounds: { sw: { lat: number; lng: number }; ne: { lat: number; lng: number } };
+};

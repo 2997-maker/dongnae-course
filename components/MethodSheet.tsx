@@ -10,10 +10,19 @@ type Props = {
   area: AreaData;
   kind: Kind;
   table: MethodRow[];
+  nation: {
+    week: string;
+    weekStart: string;
+    nModels: number;
+    regions: number;
+    sigungu: number;
+    mentions: number;
+    matched: number;
+  };
   onClose: () => void;
 };
 
-export default function MethodSheet({ meta, area, kind, table, onClose }: Props) {
+export default function MethodSheet({ meta, area, kind, table, nation, onClose }: Props) {
   const kindData = area.kinds[kind];
 
   useEffect(() => {
@@ -116,6 +125,26 @@ export default function MethodSheet({ meta, area, kind, table, onClose }: Props)
             <p className="ab-modal-note">
               4주 누적은 {meta.week}주를 포함한 최근 4주 답변에 한 번이라도 이름이 오른 곳 기준입니다. 이번 주만 보면
               성수 카페도 92.7%가 안개 너머에 있습니다.
+            </p>
+          </section>
+
+          <section>
+            <h3>자유 이동 — 지도를 밀면 그 동네를 실시간으로</h3>
+            <p>
+              성수·천호·군자·홍대는 전수 정밀 데이터(반경 {meta.radiusM}m)를 그대로 보여 주고, 지도를 드래그·확대하면 멈춘
+              화면의 바운딩박스를 기준으로 카카오 로컬 category 검색(최대 45곳 표시 + 공식 total_count)을 부릅니다. 카카오
+              문서의 장소 id를 전국 GenRank 캐시와 맞붙여 AI 언급 핀을 표시하고, 화면 안 AI 언급 수는 좌표가 확인된 전국
+              캐시 기준으로 셉니다.
+            </p>
+            <p>
+              전국 캐시는 GenRank {nation.week}주 지역 질문 {nation.regions}곳(67개 시군구 + 제주·세종·울산) × 카페·음식점 =
+              {' '}{nation.regions * 2}개 질문에서 6개 모델이 이름을 부른 {nation.mentions.toLocaleString('ko-KR')}건 중 카카오 좌표를
+              확인한 {nation.matched.toLocaleString('ko-KR')}곳입니다. 좌표를 확인하지 못한 나머지는 화면 안 AI 수에 들어가지
+              않으므로 자유 이동 화면의 “AI가 본 비율”은 약간 낮게 나올 수 있습니다.
+            </p>
+            <p>
+              너무 넓게 축소하면(화면 폭 3km 초과) 과호출을 막기 위해 조회하지 않고 “지도를 조금 더 확대해 달라”는 안내만
+              보여 줍니다. 같은 화면은 10분 메모리 캐시 + CDN 캐시(1시간)를 재사용합니다.
             </p>
           </section>
 

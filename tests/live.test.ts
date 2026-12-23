@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FREE_DEFAULT_LEVEL,
+  FREE_GUIDE_MESSAGE,
+  describeLive,
+  freeQuery,
+  parseFreeQuery,
+  placesApiUrl,
+} from '@/lib/anboin/live';
+import { tooWideResponse } from '@/lib/places/core';
+import type { LivePlacesResponse } from '@/lib/anboin/types';
+
+const bbox = { swLat: 37.4926, swLng: 127.0184, neLat: 37.5032, neLng: 127.0368 };
+
+function sample(over: Partial<LivePlacesResponse> = {}): LivePlacesResponse {
+  return {
+    ok: true,
+    kind: 'cafe',
+    week: '2026-51',
+    source: 'GenRank.com',
+    spanM: { w: 1500, h: 1200 },
+    tooWide: false,
+    guide: null,
+    total: 184,
+    shown: 45,
+    aiCount: 6,
+    invisible: 178,
+    pct: 96.7,
+    aiPins: [],
+    places: [],
+    nearestAI: { name: '셀렉티드닉스', dist: 210, lat: 37.496222, lng: 127.030838, regionSlug: 'seoul-gangnam' },
+    region: { slug: 'seoul-gangnam', name: '강남구', sido: '서울' },
+    cached: false,
+    ...over,
+  };
+}
+
+describe('자유 이동 URL 파라미터', () => {
+  it('parseFreeQuery: lat·lng 가 없거나 이상하면 null', () => {
+    expect(parseFreeQuery(undefined)).toBeNull();
+    expect(parseFreeQuery({})).toBeNull();
+    expect(parseFreeQuery({ lat: '37.5', lng: '' })).toBeNull();
+    expect(parseFreeQuery({ lat: 'abc', lng: '127' })).toBeNull();
+    expect(parseFreeQuery({ lat: '40', lng: '127' })).toBeNull();
+    expect(parseFreeQuery({ lat: '37.5', lng: '120' })).toBeNull();
+  });
+
+  it('parseFreeQuery: 좌표·레벨·업종을 읽고 기본값을 채운다', () => {
+    expect(parseFreeQuery({ lat: '37.4979', lng: '127.0276' })).toEqual({
+      lat: 37.4979,
+      lng: 127.0276,
+      level: FREE_DEFAULT_LEVEL,
+      kind: 'cafe',
+    });
+    expect(parseFreeQuery({ lat: ['35.1578', '0'], lng: '129.0593', z: '5', kind: 'dining' })).toEqual({
+      lat: 35.1578,
+      lng: 129.0593,
+      level: 5,
+      kind: 'dining',
+    });
+    expect(parseFreeQuery({ lat: '37.5', lng: '127', z: '99' })?.level).toBe(FREE_DEFAULT_LEVEL);
+    expect(parseFreeQuery({ lat: '37.5', lng: '127', kind: 'other' })?.kind).toBe('cafe');
+  });
+
+  it('freeQuery 는 소수 5자리 좌표·정수 레벨·커튼·선택 가게를 담는다', () => {
+    expect(freeQuery({ lat: 37.49791, lng: 127.02761 }, 4.4, 'cafe', 42.6, null)).toBe(
+      '?lat=37.49791&lng=127.02761&z=4&kind=cafe&split=43',
+    );
+    expect(freeQuery({ lat: 35.1578, lng: 129.0593 }, 4, 'dining', 30, '123')).toBe(
+      '?lat=35.15780&lng=129.05930&z=4&kind=dining&split=30&place=123',
+    );
+    const parsed = parseFreeQuery(Object.fromEntries(new URLSearchParams(freeQuery({ lat: 37.49791, lng: 127.02761 }, 4, 'cafe', 42)).entries()));
+    expect(parsed).toEqual({ lat: 37.49791, lng: 127.02761, level: 4, kind: 'cafe' });
+  });
+
+  it('placesApiUrl 은 bbox·중심·레벨을 쿼리로 보낸다', () => {
+    const url = placesApiUrl('dining', {
+      center: { lat: 37.4979, lng: 127.0276 },
+      level: 5,
+      bounds: { sw: { lat: 37.49, lng: 127.02 }, ne: { lat: 37.505, lng: 127.036 } },
+    });
+    const sp = new URLSearchParams(url.split('?')[1]);
+    expect(url.startsWith('/api/places?')).toBe(true);
+    expect(sp.get('kind')).toBe('dining');
+    expect(sp.get('swLat')).toBe('37.490000');
+    expect(sp.get('neLng')).toBe('127.036000');
+    expect(sp.get('cx')).toBe('37.497900');
+    expect(sp.get('cy')).toBe('127.027600');
+    expect(sp.get('z')).toBe('5');
+  });
+});
+
+describe('자유 이동 상단 문구 (describeLive)', () => {
+  const kindLabel = '카페';
+  const week = '2026-51';
+
+  it('로딩 중에는 불러오는 중 안내만 보여 준다', () => {
+    const d = describeLive(null, 'loading', kindLabel, week, 6);
+    expect(d.pctText).toBeNull();
+    expect(d.bigtext).toBe('카페를 불러오는 중…');
+    expect(d.aiTag).toBeNull();
+    expect(d.eyebrow).toBe('자유 이동 · 현재 화면 · 2026-51주');
+  });
+
+  it('응답이 준비되면 공식 total_count 와 AI 언급 수로 비율·핀 수를 정직하게 병기한다', () => {
+    const d = describeLive(sample(), 'ready', kindLabel, week, 6);
+    expect(d.pctText).toBe('96.7%');
+    expect(d.bigtext).toBe('현재 화면 카페 184곳 중');
+    expect(d.insight).toBe('6개 모델이 이번 주 이름을 부른 곳은 이 화면에 6곳. 나머지 178곳은 안개 너머에 있습니다. 지도 핀 45곳 · 전체 184곳.');
+    expect(d.aiTag).toBe('AI가 본 곳 6곳');
+    expect(d.fogTag).toBe('안개 너머 178곳');
+    expect(d.eyebrow).toBe('자유 이동 · 서울 강남구 · 2026-51주');
+  });
+
+  it('화면 안 AI 언급이 0곳이면 가장 가까운 AI 언급 가게와 거리를 함께 말한다', () => {
+    const d = describeLive(
+      sample({ aiCount: 0, invisible: 184, pct: 100, nearestAI: { name: '레스또 커피', dist: 1450, lat: 37.55, lng: 127.08, regionSlug: 'seoul-gwangjin' } }),
+      'ready',
+      kindLabel,
+      week,
+      6,
+    );
+    expect(d.pctText).toBe('100.0%');
+    expect(d.insight).toContain('이 구역엔 AI가 부른 곳이 0곳입니다.');
+    expect(d.insight).toContain('1.45km 밖(레스또 커피)');
+    expect(d.insight).toContain('지도 핀 45곳 · 전체 184곳');
+  });
+
+  it('너무 넓게 줌아웃하면 확대 안내만 보여 준다', () => {
+    const tw = tooWideResponse('cafe', bbox, week, 'GenRank.com', FREE_GUIDE_MESSAGE);
+    const d = describeLive(tw, 'ready', kindLabel, week, 6);
+    expect(d.pctText).toBeNull();
+    expect(d.bigtext).toBe('지도를 조금 더 확대해 주세요');
+    expect(d.insight).toBe(FREE_GUIDE_MESSAGE);
+    expect(d.aiTag).toBeNull();
+    expect(d.eyebrow).toMatch(/약 1,6\d\dm/);
+  });
+
+  it('조회 실패 시 다시 시도 안내를 보여 준다', () => {
+    const d = describeLive(null, 'error', kindLabel, week, 6);
+    expect(d.pctText).toBeNull();
+    expect(d.bigtext).toBe('이 동네를 불러오지 못했어요');
+  });
+});

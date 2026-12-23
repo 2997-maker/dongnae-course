@@ -39,3 +39,7 @@ yarn-error.log*
 
 # data build raw cache
 scripts/.cache/
+
+# python caches
+__pycache__/
+*.pyc

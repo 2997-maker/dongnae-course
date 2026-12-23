@@ -1,6 +1,8 @@
 import AnboinApp from './AnboinApp';
 import { getAreaSummaries, getDataset, getKindData, KINDS } from '@/lib/anboin/data';
+import { parseFreeQuery } from '@/lib/anboin/live';
 import { parseSplit } from '@/lib/anboin/model';
+import { nationwideStats } from '@/lib/places/nationwide';
 import type { AreaId, Kind, MethodRow } from '@/lib/anboin/types';
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -86,6 +88,8 @@ export default function AnboinScreen({
       : null;
 
   const jsonLd = buildJsonLd(areaId, kind);
+  const initialFree = parseFreeQuery(searchParams);
+  const nation = nationwideStats();
 
   return (
     <>
@@ -104,8 +108,10 @@ export default function AnboinScreen({
         initialSplit={split.split}
         initialSplitExplicit={split.explicit}
         initialPlace={validPlace}
+        initialFree={initialFree}
         kakaoKey={process.env.NEXT_PUBLIC_KAKAO_MAP_KEY?.trim() ?? ''}
         table={buildMethodTable()}
+        nation={nation}
       />
     </>
   );
