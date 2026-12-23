@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getKindData, isAreaId, isKind } from '@/lib/anboin/data';
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
@@ -15,17 +17,18 @@ let fontsPromise: Promise<LoadedFont[]> | null = null;
 async function loadFonts(): Promise<LoadedFont[]> {
   if (!fontsPromise) {
     fontsPromise = (async () => {
+      const dir = path.join(process.cwd(), 'app', 'api', 'og', 'fonts');
       const load = async (file: string) => {
         try {
-          const response = await fetch(new URL(file, import.meta.url), { cache: 'force-cache' });
-          return response.ok ? await response.arrayBuffer() : null;
+          const buf = await readFile(path.join(dir, file));
+          return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
         } catch {
           return null;
         }
       };
       const [bold, regular] = await Promise.all([
-        load('./fonts/Pretendard-Bold.otf'),
-        load('./fonts/Pretendard-Regular.otf'),
+        load('Pretendard-Bold.otf'),
+        load('Pretendard-Regular.otf'),
       ]);
       const fonts: LoadedFont[] = [];
       if (bold) fonts.push({ name: 'Pretendard', data: bold, weight: 700, style: 'normal' });
