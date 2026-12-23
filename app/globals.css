@@ -63,6 +63,8 @@ body.ab-lock {
 }
 
 .ab-panel {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -113,45 +115,139 @@ body.ab-lock {
 
 .ab-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--ink-72);
-  text-wrap: balance;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ── 패널: 동네 칩 · 업종 토글 ──────────────────────────────────────────── */
-.ab-controls {
+/* ── 패널: 검색창 · 업종 토글 ───────────────────────────────────────────── */
+.ab-searchrow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-top: 2px;
 }
 
-.ab-areas {
-  display: flex;
-  align-items: center;
-  gap: 0;
+.ab-search {
+  position: relative;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.ab-area {
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 12px;
-  font-size: 15px;
-  font-weight: 500;
+.ab-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
   color: var(--ink-56);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
+  pointer-events: none;
 }
 
-.ab-area[data-active='true'] {
+.ab-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 34px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: #f8f6f1;
   color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+
+.ab-search-input::placeholder {
+  color: var(--ink-56);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.ab-search-input:focus {
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.ab-search-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.ab-search-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(340px, 52dvh);
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: 0 10px 26px rgba(22, 22, 22, 0.18);
+}
+
+.ab-search-list li {
+  margin: 0;
+  padding: 0;
+}
+
+.ab-search-list li + li {
+  border-top: 1px solid var(--hair);
+}
+
+.ab-sr-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 9px 12px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ab-sr-item:hover,
+.ab-sr-item[data-active='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ab-sr-name {
+  font-size: 14px;
   font-weight: 700;
-  border-bottom-color: var(--ink);
+  line-height: 1.35;
+}
+
+.ab-sr-meta {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-56);
+  overflow-wrap: anywhere;
+}
+
+.ab-sr-item:hover .ab-sr-meta,
+.ab-sr-item[data-active='true'] .ab-sr-meta {
+  color: rgba(241, 238, 231, 0.72);
+}
+
+.ab-search-msg {
+  padding: 11px 12px;
+  font-size: 12.5px;
+  color: var(--ink-56);
 }
 
 .ab-kinds {
@@ -165,8 +261,8 @@ body.ab-lock {
 .ab-kind {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 11px;
   border: 0;
   background: none;
   font-size: 13px;
@@ -187,11 +283,22 @@ body.ab-lock {
   margin-top: 2px;
 }
 
+/* 모바일 헤더는 극단적으로 깔끔하게 — 단계 설명(eyebrow·insight)은 숨기고 핵심 수치만 보여 준다 */
 .ab-eyebrow {
+  display: none;
   margin: 0 0 2px;
   font-size: 11px;
   font-weight: 500;
   color: var(--ink-56);
+}
+
+.ab-pinsnote {
+  margin: 3px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-56);
+  font-variant-numeric: tabular-nums;
 }
 
 .ab-bigline {
@@ -231,6 +338,7 @@ body.ab-lock {
 }
 
 .ab-insight {
+  display: none;
   margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.5;
@@ -584,7 +692,7 @@ body.ab-lock {
   opacity: 0.7;
 }
 
-/* ── 자유 이동 안내/로딩 (커튼 선 위, 이벤트는 통과) ─────────────────────── */
+/* ── 지도 안내/로딩 (커튼 선 위, 이벤트는 통과) ─────────────────────────── */
 .ab-live-note {
   position: absolute;
   left: 50%;
@@ -941,20 +1049,36 @@ body.ab-lock {
   .ab-sub {
     font-size: 16px;
     line-height: 1.55;
+    white-space: normal;
+    overflow: visible;
   }
 
-  .ab-controls {
+  .ab-searchrow {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 10px;
     margin-top: 8px;
   }
 
-  .ab-area {
-    height: 40px;
-    padding: 0 13px 0 0;
-    margin-right: 12px;
-    font-size: 16px;
+  .ab-search-input {
+    height: 42px;
+    font-size: 15px;
+  }
+
+  .ab-search-list {
+    max-height: min(420px, 56dvh);
+  }
+
+  .ab-sr-name {
+    font-size: 15px;
+  }
+
+  .ab-sr-meta {
+    font-size: 12.5px;
+  }
+
+  .ab-kinds {
+    align-self: flex-start;
   }
 
   .ab-kind {
@@ -968,8 +1092,14 @@ body.ab-lock {
   }
 
   .ab-eyebrow {
+    display: block;
     margin-bottom: 8px;
     font-size: 13px;
+  }
+
+  .ab-pinsnote {
+    margin-top: 8px;
+    font-size: 12.5px;
   }
 
   .ab-bigline {
@@ -989,6 +1119,7 @@ body.ab-lock {
   }
 
   .ab-insight {
+    display: block;
     margin-top: 12px;
     font-size: 14.5px;
     line-height: 1.62;

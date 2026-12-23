@@ -1,12 +1,25 @@
 import { formatMeters, formatPct } from './model';
 import type { Kind, LivePlacesResponse } from './types';
 
-/** 자유 이동 화면이 한 번에 불러올 수 있는 최대 뷰포트 폭(가로·세로 중 큰 값, m) */
+/** 한 번에 불러올 수 있는 최대 뷰포트 폭(가로·세로 중 큰 값, m) */
 export const FREE_MAX_SPAN_M = 3000;
 export const FREE_DEFAULT_LEVEL = 4;
 export const FREE_LEVEL_MIN = 1;
 export const FREE_LEVEL_MAX = 10;
 export const FREE_GUIDE_MESSAGE = '지도를 조금 더 확대해 안개 너머 가게를 확인하세요';
+
+/** 첫 화면 기본 중심 — 서울 성수 일대(성수역 부근). 고정 동네 없이 이 좌표에서 순수 지도로 시작한다. */
+export const DEFAULT_CENTER = { lat: 37.5445, lng: 127.056 } as const;
+/** 좁은 화면(모바일·일반 데스크톱) 기본 레벨 — 카카오맵 레벨 4는 약 2m/px (390px 폭 ≈ 780m) */
+export const AUTO_LEVEL_NARROW = 4;
+/** 아주 넓은 화면 기본 레벨 — 레벨 4로 두면 화면 폭이 3km를 넘되므로 한 단계 확대(레벨 3 = 약 1m/px) */
+export const AUTO_LEVEL_WIDE = 3;
+export const AUTO_LEVEL_WIDE_WIDTH = 1450;
+
+/** 화면(지도 영역) 폭에 맞는 기본 레벨 — 3km 초과 조회 제한에 걸리지 않게 */
+export function autoLevelForWidth(width: number): number {
+  return width >= AUTO_LEVEL_WIDE_WIDTH ? AUTO_LEVEL_WIDE : AUTO_LEVEL_NARROW;
+}
 
 export type SearchValues = Record<string, string | string[] | undefined>;
 
@@ -16,7 +29,7 @@ function first(value: string | string[] | undefined): string | undefined {
 
 export type FreeQuery = { lat: number; lng: number; level: number; kind: Kind };
 
-/** `/?lat=..&lng=..&z=..&kind=..` — 자유 이동 공유 URL 파라미터 해석 */
+/** `/?lat=..&lng=..&z=..&kind=..` — 지도 화면 공유 URL 파라미터 해석 */
 export function parseFreeQuery(sp: SearchValues | undefined): FreeQuery | null {
   if (!sp) return null;
   const latRaw = first(sp.lat);
@@ -35,7 +48,13 @@ export function parseFreeQuery(sp: SearchValues | undefined): FreeQuery | null {
   return { lat, lng, level, kind: kindRaw === 'dining' ? 'dining' : 'cafe' };
 }
 
-/** 자유 이동 화면 URL 쿼리 — 링크 공유 시 그 동네·그 커튼 위치 그대로 열린다 */
+/** URL 에 z 가 명시됐는지 (명시가 없으면 화면 폭에 맞는 기본 레벨을 쓴다) */
+export function hasExplicitLevel(sp: SearchValues | undefined): boolean {
+  const zRaw = Number(first(sp?.z));
+  return Number.isFinite(zRaw) && zRaw >= FREE_LEVEL_MIN && zRaw <= FREE_LEVEL_MAX;
+}
+
+/** 지도 화면 URL 쿼리 — 링크 공유 시 그 동네·그 커튼 위치 그대로 열린다 */
 export function freeQuery(
   center: { lat: number; lng: number },
   level: number,
@@ -74,18 +93,27 @@ export function placesApiUrl(
   return `/api/places?${params.toString()}`;
 }
 
+/** /api/search 요청 URL (역·동네·주소 검색) */
+export function searchApiUrl(query: string): string {
+  const params = new URLSearchParams();
+  params.set('q', query);
+  return `/api/search?${params.toString()}`;
+}
+
 export type LiveStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type LiveDescription = {
   pctText: string | null;
   bigtext: string;
   insight: string;
+  /** 작고 투명하게 병기하는 표본 표기 — "지도 핀 45곳 · 전체 184곳" */
+  pinsNote: string | null;
   aiTag: string | null;
   fogTag: string | null;
   eyebrow: string;
 };
 
-/** 자유 이동 화면 상단 패널 문구 — 응답으로 바로 만든다. */
+/** 상단 패널 문구 — 응답으로 바로 만든다. 어디서든 같은 문장: "현재 화면 카페 N곳 중 X% 안 보임" */
 export function describeLive(
   resp: LivePlacesResponse | null,
   status: LiveStatus,
@@ -93,24 +121,27 @@ export function describeLive(
   week: string,
   nModels: number,
 ): LiveDescription {
+  const objectParticle = kindLabel.endsWith('점') ? '을' : '를';
   if (status === 'error') {
     return {
       pctText: null,
       bigtext: '이 동네를 불러오지 못했어요',
       insight: '잠시 뒤 지도를 조금 움직여 다시 불러오거나, 카페·음식점을 다시 눌러 주세요.',
+      pinsNote: null,
       aiTag: null,
       fogTag: null,
-      eyebrow: `자유 이동 · ${week}주`,
+      eyebrow: `현재 화면 · ${week}주`,
     };
   }
   if (!resp) {
     return {
       pctText: null,
-      bigtext: `${kindLabel}를 불러오는 중…`,
+      bigtext: `${kindLabel}${objectParticle} 불러오는 중…`,
       insight: '현재 화면의 카카오 장소와 GenRank AI 언급을 대조하고 있습니다.',
+      pinsNote: null,
       aiTag: null,
       fogTag: null,
-      eyebrow: `자유 이동 · 현재 화면 · ${week}주`,
+      eyebrow: `현재 화면 · ${week}주`,
     };
   }
   if (resp.tooWide) {
@@ -118,26 +149,27 @@ export function describeLive(
       pctText: null,
       bigtext: '지도를 조금 더 확대해 주세요',
       insight: resp.guide ?? FREE_GUIDE_MESSAGE,
+      pinsNote: null,
       aiTag: null,
       fogTag: null,
-      eyebrow: `자유 이동 · 현재 화면 약 ${Math.max(resp.spanM.w, resp.spanM.h).toLocaleString('ko-KR')}m · ${week}주`,
+      eyebrow: `현재 화면 약 ${Math.max(resp.spanM.w, resp.spanM.h).toLocaleString('ko-KR')}m · ${week}주`,
     };
   }
-  const where = resp.region ? `${resp.region.sido} ${resp.region.name}` : '현재 화면';
-  const eyebrow = `자유 이동 · ${where} · ${week}주`;
+  const eyebrow = resp.region ? `${resp.region.sido} ${resp.region.name} · ${week}주` : `현재 화면 · ${week}주`;
   const aiTag = `AI가 본 곳 ${resp.aiCount}곳`;
   const fogTag = `안개 너머 ${resp.invisible}곳`;
-  const pins = `지도 핀 ${resp.shown}곳 · 전체 ${resp.total}곳`;
   if (resp.total === 0) {
     return {
       pctText: null,
       bigtext: `이 화면엔 ${kindLabel}가 없어요`,
       insight: '지도를 조금 움직이거나 확대해 보세요.',
+      pinsNote: null,
       aiTag: null,
       fogTag: null,
       eyebrow,
     };
   }
+  const pinsNote = `지도 핀 ${resp.shown}곳 · 전체 ${resp.total}곳`;
   if (resp.aiCount === 0) {
     const near = resp.nearestAI;
     const tail = near
@@ -146,7 +178,8 @@ export function describeLive(
     return {
       pctText: formatPct(resp.pct),
       bigtext: `현재 화면 ${kindLabel} ${resp.total}곳 중`,
-      insight: `이 구역엔 AI가 부른 곳이 0곳입니다.${tail} ${pins}.`,
+      insight: `이 구역엔 AI가 부른 곳이 0곳입니다.${tail}`,
+      pinsNote,
       aiTag,
       fogTag,
       eyebrow,
@@ -155,7 +188,8 @@ export function describeLive(
   return {
     pctText: formatPct(resp.pct),
     bigtext: `현재 화면 ${kindLabel} ${resp.total}곳 중`,
-    insight: `${nModels}개 모델이 이번 주 이름을 부른 곳은 이 화면에 ${resp.aiCount}곳. 나머지 ${resp.invisible}곳은 안개 너머에 있습니다. ${pins}.`,
+    insight: `${nModels}개 모델이 이번 주 이름을 부른 곳은 이 화면에 ${resp.aiCount}곳. 나머지 ${resp.invisible}곳은 안개 너머에 있습니다.`,
+    pinsNote,
     aiTag,
     fogTag,
     eyebrow,

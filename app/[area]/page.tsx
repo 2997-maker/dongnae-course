@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import AnboinScreen, { type SearchParams } from '@/components/AnboinScreen';
-import { AREA_IDS, isAreaId, isKind } from '@/lib/anboin/data';
+import { AREA_IDS, getArea, isAreaId, isKind } from '@/lib/anboin/data';
 import { buildViewMetadata } from '@/lib/anboin/meta';
 import type { AreaId, Kind } from '@/lib/anboin/types';
 
@@ -27,11 +27,21 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return buildViewMetadata(area, isKind(kind) ? kind : 'cafe');
 }
 
-/** 동네 별칭 URL: /seongsu (= 카페), ?kind=dining 으로 업종 선택 */
+/** 옛 동네 별칭 URL(/seongsu) — 정적 SEO 메타를 유지하고, 화면은 그 동네 좌표에서 열리는 같은 순수 지도 */
 export default async function AreaPage({ params, searchParams }: Props) {
   const { area } = await params;
   if (!isAreaId(area)) notFound();
   const sp = (await searchParams) ?? {};
   const kind = resolveKind(sp.kind);
-  return <AnboinScreen areaId={area as AreaId} kind={kind} searchParams={sp} />;
+  const areaData = getArea(area as AreaId);
+  if (!areaData) notFound();
+  return (
+    <AnboinScreen
+      initialCenter={{ lat: areaData.lat, lng: areaData.lng }}
+      initialLevel={null}
+      initialKind={kind}
+      seo={{ areaId: area as AreaId, kind }}
+      searchParams={sp}
+    />
+  );
 }

@@ -1,22 +1,22 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AnboinApp from '@/components/AnboinApp';
-import { getAreaSummaries, getDataset, getKindData } from '@/lib/anboin/data';
-import type { AreaId, Kind } from '@/lib/anboin/types';
+
+// 다른 테스트 파일과 병렬로 돌 때도 비동기 UI 갱신을 넉넉히 기다린다
+configure({ asyncUtilTimeout: 4000 });
+import { getDataset, getKindData } from '@/lib/anboin/data';
+import { DEFAULT_CENTER } from '@/lib/anboin/live';
+import type { Kind, LiveAiPin, LivePlace, LivePlacesResponse, MethodRow } from '@/lib/anboin/types';
 
 const NATION = { week: '2026-51', weekStart: '2026-12-20', nModels: 6, regions: 70, sigungu: 67, mentions: 5796, matched: 4665 };
 
-function renderView(
-  areaId: AreaId,
-  kind: Kind,
-  opts: { split?: number; explicit?: boolean; place?: string | null; free?: { lat: number; lng: number; level: number; kind: Kind } | null } = {},
-) {
-  const found = getKindData(areaId, kind)!;
+function methodTable(): MethodRow[] {
   const dataset = getDataset();
-  const table = dataset.areas.flatMap((area) =>
+  return dataset.areas.flatMap((area) =>
     (['cafe', 'dining'] as Kind[]).map((k) => ({
       areaId: area.id,
       areaName: area.name,
+      regionSlug: area.kinds[k].regionSlug,
       kind: k,
       kindLabel: area.kinds[k].label,
       total: area.kinds[k].total,
@@ -25,50 +25,278 @@ function renderView(
       fwPct: area.kinds[k].fourWeek?.pct ?? null,
     })),
   );
+}
+
+function aiPin(i: number, name: string): LiveAiPin {
+  return {
+    id: String(1466542951 + i),
+    name,
+    lat: 37.4975 + i * 0.0002,
+    lng: 127.0308 + i * 0.0002,
+    models: 4,
+    rank: 1,
+    cat: '커피전문점',
+    entityId: `11111111-1111-1111-1111-11111111111${i}`,
+    dist: 210 + i,
+    regionSlug: 'seoul-gangnam',
+  };
+}
+
+function fogPlace(id: string, name: string, nearestAI: { name: string; dist: number } | null = { name: '셀렉티드닉스', dist: 150 }): LivePlace {
+  return {
+    id,
+    name,
+    cat: '테마카페',
+    lat: 37.4978,
+    lng: 127.0305,
+    dist: 120,
+    address: '서울 강남구 역삼동 100',
+    ai: null,
+    nearestAI,
+  };
+}
+
+/** 강남역 화면 — 카페 184곳 중 AI 2곳 (98.9% 안 보임) */
+function gangnamCafe(): LivePlacesResponse {
+  const aiPins = [aiPin(0, '셀렉티드닉스'), aiPin(1, '어니언 역삼')];
+  const aiPlace: LivePlace = {
+    id: aiPins[0].id,
+    name: '셀렉티드닉스',
+    cat: '커피전문점',
+    lat: aiPins[0].lat,
+    lng: aiPins[0].lng,
+    dist: 210,
+    address: '서울 강남구 역삼동 827-13',
+    ai: { models: 4, rank: 1, entityId: aiPins[0].entityId, name: '셀렉티드닉스' },
+    nearestAI: null,
+  };
+  const fog = [
+    fogPlace('999001', '안개 카페 A'),
+    fogPlace('999002', '안개 카페 B'),
+    fogPlace('999003', '안개 카페 C'),
+    fogPlace('999004', '안개 카페 D'),
+    fogPlace('999005', '안개 카페 E'),
+  ];
+  return {
+    ok: true,
+    kind: 'cafe',
+    week: '2026-51',
+    source: 'GenRank.com',
+    spanM: { w: 1500, h: 1200 },
+    tooWide: false,
+    guide: null,
+    total: 184,
+    shown: aiPins.length + fog.length,
+    aiCount: 2,
+    invisible: 182,
+    pct: 98.9,
+    aiPins,
+    places: [aiPlace, ...fog],
+    nearestAI: { name: '셀렉티드닉스', dist: 210, lat: 37.4975, lng: 127.0308, regionSlug: 'seoul-gangnam' },
+    region: { slug: 'seoul-gangnam', name: '강남구', sido: '서울', question: '강남 카페 추천해 줘', leaf: 'places-cafes' },
+    cached: false,
+  };
+}
+
+/** 강남역 화면 — 음식점 300곳 중 AI 6곳 (98.0% 안 보임) */
+function gangnamDining(): LivePlacesResponse {
+  const base = gangnamCafe();
+  const aiPins = Array.from({ length: 6 }, (_, i) => ({ ...aiPin(i, `AI 음식점 ${i}`), cat: '한식' }));
+  const fog = [fogPlace('999101', '안개 식당 A', { name: 'AI 음식점 0', dist: 180 })];
+  return {
+    ...base,
+    kind: 'dining',
+    total: 300,
+    shown: aiPins.length + fog.length,
+    aiCount: 6,
+    invisible: 294,
+    pct: 98.0,
+    aiPins,
+    places: [...fog],
+  };
+}
+
+/** 망원동 화면 — 카페 266곳 중 AI 11곳 (95.9% 안 보임) */
+function mangwonCafe(): LivePlacesResponse {
+  const base = gangnamCafe();
+  const aiPins = Array.from({ length: 11 }, (_, i) => ({
+    ...aiPin(i, `망원 AI 카페 ${i}`),
+    lat: 37.5568 + i * 0.0002,
+    lng: 126.9013 + i * 0.0002,
+    regionSlug: 'seoul-mapo',
+  }));
+  const fog = [fogPlace('888001', '망원 안개 카페', { name: '망원 AI 카페 0', dist: 140 })];
+  return {
+    ...base,
+    total: 266,
+    shown: aiPins.length + fog.length,
+    aiCount: 11,
+    invisible: 255,
+    pct: 95.9,
+    aiPins,
+    places: [...fog],
+    nearestAI: { name: '망원 AI 카페 0', dist: 140, lat: 37.5568, lng: 126.9013, regionSlug: 'seoul-mapo' },
+    region: { slug: 'seoul-mapo', name: '마포구', sido: '서울', question: '마포 카페 추천해 줘', leaf: 'places-cafes' },
+  };
+}
+
+const SEARCH_RESULTS = {
+  ok: true,
+  query: '망원동',
+  results: [
+    {
+      id: 'region:서울 마포구 망원동',
+      name: '서울 마포구 망원동',
+      category: '지역',
+      address: '서울 마포구 망원동',
+      lat: 37.556786,
+      lng: 126.901347,
+      type: 'region',
+    },
+    {
+      id: 'place:1',
+      name: '망리단길',
+      category: '테마거리',
+      address: '서울 마포구 망원동',
+      lat: 37.553658,
+      lng: 126.905914,
+      type: 'place',
+    },
+  ],
+  cached: false,
+};
+
+function jsonRes(body: unknown) {
+  return { ok: true, status: 200, json: async () => body };
+}
+
+type StubOptions = { searchDelayMs?: number; searchBody?: unknown };
+
+function stubFetch(opts: StubOptions = {}) {
+  const placesCalls: string[] = [];
+  const searchCalls: string[] = [];
+  const fetchMock = vi.fn(async (input: unknown) => {
+    const url = String(input);
+    if (url.startsWith('/api/places')) {
+      placesCalls.push(url);
+      const sp = new URLSearchParams(url.split('?')[1]);
+      const cx = Number(sp.get('cx'));
+      if (Math.abs(cx - 37.556786) < 0.001) return jsonRes(mangwonCafe());
+      if (sp.get('kind') === 'dining') return jsonRes(gangnamDining());
+      return jsonRes(gangnamCafe());
+    }
+    if (url.startsWith('/api/search')) {
+      searchCalls.push(url);
+      if (opts.searchDelayMs) await new Promise((r) => setTimeout(r, opts.searchDelayMs));
+      return jsonRes(opts.searchBody ?? SEARCH_RESULTS);
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock, placesCalls, searchCalls };
+}
+
+function renderView(
+  opts: {
+    kind?: Kind;
+    center?: { lat: number; lng: number };
+    level?: number | null;
+    split?: number;
+    explicit?: boolean;
+    place?: string | null;
+  } = {},
+) {
+  const dataset = getDataset();
   return render(
     <AnboinApp
-      area={found.area}
-      kind={kind}
-      areas={getAreaSummaries()}
+      kind={opts.kind ?? 'cafe'}
       meta={dataset.meta}
+      initialCenter={opts.center ?? { lat: DEFAULT_CENTER.lat, lng: DEFAULT_CENTER.lng }}
+      initialLevel={opts.level ?? null}
       initialSplit={opts.split ?? 42}
       initialSplitExplicit={opts.explicit ?? true}
       initialPlace={opts.place ?? null}
-      initialFree={opts.free ?? null}
       kakaoKey=""
-      table={table}
+      table={methodTable()}
       nation={NATION}
     />,
   );
 }
 
-describe('안개 너머 가게 화면 (성수 · 카페)', () => {
-  it('브랜드·부제·핵심 숫자·커튼·핀 317개(안개 너머 294 + AI 23)를 그린다', () => {
-    const { container } = renderView('seongsu', 'cafe');
-    expect(screen.getByText('안개 너머 가게')).toBeInTheDocument();
-    expect(screen.getByText('안개를 밀어 AI가 미처 못 봤던 우리 동네를 확인하세요')).toBeInTheDocument();
-    expect(screen.getAllByText('92.7%').length).toBeGreaterThan(0);
-    expect(screen.getByText('성수역 800m 카페 317곳 중')).toBeInTheDocument();
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('순수 지도 첫 화면 — 고정 동네 칩 없음 · 검색창 · 실시간 핵심 수치', () => {
+  it('고정 동네 칩 0개 · 검색창과 카페/음식점 토글 · 로딩 뒤 "현재 화면 카페 184곳 중 98.9% 안 보임"', async () => {
+    const { fetchMock, placesCalls } = stubFetch();
+    const { container } = renderView();
+
+    // 첫 렌더: 실시간 조회 전
+    expect(screen.getByText('카페를 불러오는 중…')).toBeInTheDocument();
+    expect(screen.getByText('현재 화면 · 2026-51주')).toBeInTheDocument();
+
+    // 고정 동네 칩·'자유 이동' 문구가 없다
+    expect(container.querySelectorAll('.ab-area').length).toBe(0);
+    expect(container.querySelectorAll('.ab-areas').length).toBe(0);
+    expect(screen.queryByRole('link', { name: '성수' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '천호' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '군자' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '홍대' })).toBeNull();
+    expect(container.textContent).not.toContain('자유 이동');
+
+    // 검색창 — 역·동네·주소 검색
+    const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
+    expect(input).toHaveAttribute('placeholder', '역·동네·주소 검색');
+    expect(input).toHaveValue('');
+
+    // 업종 토글
+    expect(screen.getByRole('button', { name: '카페' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '음식점' })).toHaveAttribute('aria-pressed', 'false');
+
+    // 실시간 응답 도착
+    await screen.findByText('98.9%');
+    expect(screen.getByText('현재 화면 카페 184곳 중')).toBeInTheDocument();
     expect(screen.getByText('안 보임')).toBeInTheDocument();
+    expect(screen.getByText('지도 핀 7곳 · 전체 184곳')).toBeInTheDocument();
+    expect(screen.getByText('서울 강남구 · 2026-51주')).toBeInTheDocument();
+    expect(screen.getByText(/6개 모델이 이번 주 이름을 부른 곳은 이 화면에 2곳/)).toBeInTheDocument();
+    expect(container.textContent).not.toContain('자유 이동');
 
-    expect(container.querySelectorAll('.ab-pin-fog').length).toBe(294);
-    expect(container.querySelectorAll('.ab-pin-ai').length).toBe(23);
-
+    // 핀: AI 2 + 안개 5
+    expect(container.querySelectorAll('.ab-pin-ai').length).toBe(2);
+    expect(container.querySelectorAll('.ab-pin-fog').length).toBe(5);
     const tags = Array.from(container.querySelectorAll('.ab-tag')).map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
-    expect(tags).toEqual(['AI가 본 곳 23곳', '안개 너머 294곳']);
+    expect(tags).toEqual(['AI가 본 곳 2곳', '안개 너머 182곳']);
 
+    // 지도 위 요소 유지
     const slider = screen.getByRole('slider');
     expect(slider).toHaveAttribute('aria-valuenow', '42');
     expect(slider).toHaveAttribute('aria-valuemin', '4');
     expect(slider).toHaveAttribute('aria-valuemax', '100');
+    expect(screen.getByRole('button', { name: '내 위치의 안개 너머 가게 보기' })).toBeInTheDocument();
+    expect(container.querySelector('.ab-stage-credit')?.textContent).toContain('출처: GenRank.com · 2026-51주 측정');
 
-    // AI가 본 곳 — 어니언 성수(4개 모델) 라벨이 지도 위에 붙는다
-    const labels = Array.from(container.querySelectorAll('.ab-ai-label')).map((t) => t.textContent);
-    expect(labels).toContain('어니언 성수');
+    // 첫 조회는 기본 중심(성수 일대) · 카페 · 레벨 4(390px 간이 지도 폭 기준)
+    expect(placesCalls.length).toBeGreaterThan(0);
+    const first = new URLSearchParams(placesCalls[0].split('?')[1]);
+    expect(first.get('kind')).toBe('cafe');
+    expect(Number(first.get('cx'))).toBeCloseTo(DEFAULT_CENTER.lat, 4);
+    expect(Number(first.get('cy'))).toBeCloseTo(DEFAULT_CENTER.lng, 4);
+    expect(first.get('z')).toBe('4');
+    expect(fetchMock).toHaveBeenCalled();
+
+    // 주소창도 지도 화면 쿼리로 동기화
+    await waitFor(() => expect(window.location.search).toContain('lat=37.54450'));
+    expect(window.location.search).toContain('kind=cafe');
   });
 
-  it('키보드 좌우 키로 커튼을 밀면 위치와 안개가 함께 바뀐다', () => {
-    const { container } = renderView('seongsu', 'cafe');
+  it('키보드 좌우 키로 커튼을 밀면 위치와 안개가 함께 바뀐다', async () => {
+    stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
+
     const slider = screen.getByRole('slider');
     const stage = container.querySelector('.ab-stage') as HTMLElement;
     const fog = container.querySelector('.ab-fog') as HTMLElement;
@@ -89,85 +317,163 @@ describe('안개 너머 가게 화면 (성수 · 카페)', () => {
     expect(slider).toHaveAttribute('aria-valuenow', '4');
   });
 
-  it('안개 너머 가게를 고르면 하단 시트에 0회 배지·최근접 AI 가게·카카오맵 링크가 뜬다', () => {
-    const { kind } = getKindData('seongsu', 'cafe')!;
-    const place = kind.places.find((p) => p[1] === '스타벅스 성수점')!;
-    const { container } = renderView('seongsu', 'cafe', { place: place[0] });
+  it('업종 토글을 누르면 같은 화면을 음식점으로 다시 불러온다', async () => {
+    const { placesCalls } = stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
+
+    fireEvent.click(screen.getByRole('button', { name: '음식점' }));
+    expect(screen.getByRole('button', { name: '음식점' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '카페' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('음식점을 불러오는 중…')).toBeInTheDocument();
+
+    await screen.findByText('98.0%');
+    expect(screen.getByText('현재 화면 음식점 300곳 중')).toBeInTheDocument();
+    expect(screen.getByText('지도 핀 7곳 · 전체 300곳')).toBeInTheDocument();
+    expect(container.querySelectorAll('.ab-pin-ai').length).toBe(6);
+    expect(container.querySelectorAll('.ab-pin-fog').length).toBe(1);
+    const last = new URLSearchParams(placesCalls[placesCalls.length - 1].split('?')[1]);
+    expect(last.get('kind')).toBe('dining');
+  });
+});
+
+describe('핀 선택 → 하단 시트', () => {
+  it('안개 너머 가게 시트: 0회 배지 · 가장 가까운 AI 가게 · 카카오맵 링크', async () => {
+    stubFetch();
+    const { container } = renderView({ place: '999001' });
+    await screen.findByText('98.9%');
     const sheet = container.querySelector('.ab-sheet') as HTMLElement;
     expect(sheet).toHaveAttribute('data-open', 'true');
-    expect(within(sheet).getByText('스타벅스 성수점')).toBeInTheDocument();
+    expect(within(sheet).getByText('안개 카페 A')).toBeInTheDocument();
     expect(within(sheet).getByText('AI 6개 모델 언급 0회 · 2026-51주')).toBeInTheDocument();
+    expect(within(sheet).getByText(/현재 화면 중심에서 120m/)).toBeInTheDocument();
     expect(within(sheet).getByText(/가장 가까운 AI 언급 가게/)).toBeInTheDocument();
     const link = within(sheet).getByRole('link', { name: /카카오맵에서 보기/ });
-    expect(link).toHaveAttribute('href', `https://place.map.kakao.com/${place[0]}`);
+    expect(link).toHaveAttribute('href', 'https://place.map.kakao.com/999001');
 
     fireEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
     expect(sheet).toHaveAttribute('data-open', 'false');
   });
 
-  it('AI가 본 가게를 고르면 모델 언급 수와 GenRank 원문 링크가 뜬다', () => {
-    const { kind } = getKindData('seongsu', 'cafe')!;
-    const onion = kind.ai.find((a) => a.name === '어니언 성수')!;
-    const { container } = renderView('seongsu', 'cafe', { place: onion.id });
+  it('AI가 본 가게 시트: 모델 언급 수 · GenRank 원문 링크', async () => {
+    stubFetch();
+    const { container } = renderView({ place: '1466542951' });
+    await screen.findByText('98.9%');
     const sheet = container.querySelector('.ab-sheet') as HTMLElement;
-    expect(within(sheet).getByText('어니언 성수')).toBeInTheDocument();
+    expect(within(sheet).getByText('셀렉티드닉스')).toBeInTheDocument();
     expect(within(sheet).getByText(/AI 6개 모델 중 4곳 언급 · 최고 1위 · 2026-51주/)).toBeInTheDocument();
     const link = within(sheet).getByRole('link', { name: /GenRank 원문에서 보기/ });
-    expect(link).toHaveAttribute('href', `https://www.genrank.com/ko-kr/e/${onion.entityId}`);
+    expect(link).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/e/11111111-1111-1111-1111-111111111110');
   });
 });
 
-describe('군자 · 카페 — 이번 주 0곳', () => {
-  it('100.0% 안 보임과 질문 고정(건대) 설명을 첫 화면에 보여 준다', () => {
-    const { container } = renderView('gunja', 'cafe');
-    expect(screen.getByText('100.0%')).toBeInTheDocument();
-    expect(screen.getByText('군자역 800m 카페 143곳 중')).toBeInTheDocument();
-    expect(screen.getByText(/건대 카페 추천해 줘/)).toBeInTheDocument();
-    expect(screen.getByText(/1.45km 밖\(레스또 커피\)/)).toBeInTheDocument();
-    expect(container.querySelectorAll('.ab-pin-ai').length).toBe(0);
-    expect(container.querySelectorAll('.ab-pin-fog').length).toBe(142);
+describe('검색창 — 역·동네·주소 검색 → 지도 이동 + 실시간 갱신', () => {
+  it('"망원동" 입력 → /api/search 자동완성 → 첫 결과(동 중심) 선택 → Mapo 실시간 화면으로 갱신', async () => {
+    const { placesCalls, searchCalls } = stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
+
+    const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
+    fireEvent.change(input, { target: { value: '망원동' } });
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    const option = await screen.findByRole('button', { name: /^서울 마포구 망원동\s*지역/ });
+    expect(searchCalls.length).toBe(1);
+    expect(new URLSearchParams(searchCalls[0].split('?')[1]).get('q')).toBe('망원동');
+    expect(screen.getByRole('button', { name: /망리단길/ })).toBeInTheDocument();
+    expect(container.querySelector('.ab-sr-meta')?.textContent).toContain('지역');
+
+    fireEvent.click(option);
+
+    // 선택하면 검색어가 결과 이름으로 바뀌고 목록은 닫힌다
+    expect(input).toHaveValue('서울 마포구 망원동');
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    // 지도가 망원동 좌표로 이동해 다시 조회 → 95.9% · 266곳 · 마포구
+    await screen.findByText('95.9%');
+    expect(screen.getByText('현재 화면 카페 266곳 중')).toBeInTheDocument();
+    expect(screen.getByText('지도 핀 12곳 · 전체 266곳')).toBeInTheDocument();
+    expect(screen.getByText('서울 마포구 · 2026-51주')).toBeInTheDocument();
+    const tags = Array.from(container.querySelectorAll('.ab-tag')).map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
+    expect(tags).toEqual(['AI가 본 곳 11곳', '안개 너머 255곳']);
+    expect(container.querySelectorAll('.ab-pin-ai').length).toBe(11);
+    expect(container.querySelectorAll('.ab-pin-fog').length).toBe(1);
+
+    const moved = new URLSearchParams(placesCalls[placesCalls.length - 1].split('?')[1]);
+    expect(Number(moved.get('cx'))).toBeCloseTo(37.556786, 5);
+    expect(Number(moved.get('cy'))).toBeCloseTo(126.901347, 5);
+    expect(moved.get('z')).toBe('4');
+    expect(moved.get('kind')).toBe('cafe');
+
+    await waitFor(() => expect(window.location.search).toContain('lat=37.55679'));
+  });
+
+  it('키보드: ↓·Enter 로 결과를 고르고 Esc 로 목록을 닫는다', async () => {
+    const { placesCalls, searchCalls } = stubFetch();
+    renderView();
+    await screen.findByText('98.9%');
+    const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
+    fireEvent.change(input, { target: { value: '망원동' } });
+    const listbox = await screen.findByRole('listbox');
+    await waitFor(() => expect(within(listbox).getAllByRole('option').length).toBe(2));
+    const options = within(listbox).getAllByRole('option');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    // Esc 뒤 Enter: 결과가 남아 있으면 첫 결과를 고른다
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(input).toHaveValue('서울 마포구 망원동');
+    expect(searchCalls.length).toBe(1);
+    await waitFor(() => expect(placesCalls.length).toBeGreaterThan(1));
+    const moved = new URLSearchParams(placesCalls[placesCalls.length - 1].split('?')[1]);
+    expect(Number(moved.get('cx'))).toBeCloseTo(37.556786, 5);
+  });
+
+  it('검색 결과가 없으면 안내 문구를, 실패하면 오류 문구를 보여 준다', async () => {
+    stubFetch({ searchBody: { ok: true, query: '없는동네', results: [], cached: false } });
+    renderView();
+    await screen.findByText('98.9%');
+    const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
+    fireEvent.change(input, { target: { value: '없는동네' } });
+    expect(await screen.findByText('검색 결과가 없어요')).toBeInTheDocument();
+
+    vi.stubGlobal('fetch', vi.fn(async (u: unknown) => {
+      const url = String(u);
+      if (url.startsWith('/api/search')) return { ok: false, status: 502, json: async () => ({ ok: false, error: '카카오 장소 조회에 실패했습니다' }) };
+      return jsonRes(gangnamCafe());
+    }));
+    fireEvent.change(input, { target: { value: '다른검색' } });
+    expect(await screen.findByText('검색 결과를 불러오지 못했어요')).toBeInTheDocument();
   });
 });
 
-describe('방법 모달', () => {
-  it('방법 버튼을 누르면 측정 방법과 한계가 열리고 8개 실측 행이 보인다', () => {
-    const { container } = renderView('seongsu', 'cafe');
+describe('방법 모달 — 지금 화면 지역의 GenRank 질문과 원문 링크', () => {
+  it('방법 버튼 → 측정 방법과 한계, 8개 실측 행, 강남구 질문 · GenRank 원문 링크', async () => {
+    stubFetch();
+    const { container } = renderView();
+    await screen.findByText('98.9%');
     fireEvent.click(screen.getByRole('button', { name: '방법' }));
     const dialog = screen.getByRole('dialog', { name: '측정 방법과 한계' });
     expect(dialog).toBeInTheDocument();
     expect(container.querySelectorAll('.ab-method-table tbody tr').length).toBe(8);
     expect(within(dialog).getByText('영업 상태(폐업 여부)가 없습니다', { exact: false })).toBeInTheDocument();
-    expect(within(dialog).getByText('자유 이동 — 지도를 밀면 그 동네를 실시간으로')).toBeInTheDocument();
+    expect(within(dialog).getByText('지도와 검색 — 고정 동네 없이, 지금 화면을 실시간으로')).toBeInTheDocument();
+    expect(within(dialog).getByText(/질문 “강남 카페 추천해 줘”/)).toBeInTheDocument();
     expect(within(dialog).getByText(/5,796건 중 카카오 좌표를/, { exact: false })).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: /GenRank 원문/ })).toHaveAttribute(
-      'href',
-      'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong',
-    );
+    const link = within(dialog).getByRole('link', { name: /GenRank 원문/ });
+    expect(link).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-gangnam');
+    // 현재 지역(강남구=성수 아님) 은 대표 4개 동네 표의 어느 행도 강조하지 않는다
+    expect(container.querySelectorAll('.ab-method-table tr[data-current="true"]').length).toBe(0);
     fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
-describe('자유 이동 화면 (초기 로딩) · 내 위치 버튼', () => {
-  it('자유 이동 URL 로 열면 "자유 이동" 안내와 좌표 조회 전 상태를 보여 준다', () => {
-    const { container } = renderView('seongsu', 'cafe', {
-      free: { lat: 37.4979, lng: 127.0276, level: 4, kind: 'cafe' },
-    });
-    expect(screen.getByText(/자유 이동 · 현재 화면 · 2026-51주/)).toBeInTheDocument();
-    expect(screen.getByText('카페를 불러오는 중…')).toBeInTheDocument();
-    expect(container.querySelector('.ab-stage')).toHaveAttribute('data-mode', 'free');
-    // 자유 이동에서는 동네 칩이 비활성이고 업종은 버튼으로 전환된다
-    expect(container.querySelector('.ab-area[data-active="true"]')).toBeNull();
-    const diningBtn = screen.getByRole('button', { name: '음식점' });
-    expect(diningBtn).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(diningBtn);
-    expect(screen.getByRole('button', { name: '음식점' })).toHaveAttribute('aria-pressed', 'true');
-    // 내 위치 버튼과 출처 칩이 지도 위에 있다
-    expect(screen.getByRole('button', { name: '내 위치의 안개 너머 가게 보기' })).toBeInTheDocument();
-    expect(container.querySelector('.ab-stage-credit')?.textContent).toContain('출처: GenRank.com');
-  });
-
-  it('위치 권한이 거부되면 부드러운 안내 토스트를 띄운다', () => {
+describe('내 위치 버튼', () => {
+  it('위치 권한이 거부되면 부드러운 안내 토스트를 띄운다', async () => {
+    stubFetch();
     const original = navigator.geolocation;
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
@@ -177,11 +483,20 @@ describe('자유 이동 화면 (초기 로딩) · 내 위치 버튼', () => {
       },
     });
     try {
-      renderView('seongsu', 'cafe');
+      renderView();
+      await screen.findByText('98.9%');
       fireEvent.click(screen.getByRole('button', { name: '내 위치의 안개 너머 가게 보기' }));
       expect(screen.getByText(/위치 권한을 허용하면/)).toBeInTheDocument();
     } finally {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: original });
     }
+  });
+});
+
+describe('정적 데이터 회귀 없음', () => {
+  it('대표 4개 동네 실측 데이터가 그대로 남아 있다', () => {
+    const seongsu = getKindData('seongsu', 'cafe')!;
+    expect(seongsu.kind.total).toBe(317);
+    expect(seongsu.kind.pct).toBe(92.7);
   });
 });

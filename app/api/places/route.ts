@@ -17,6 +17,7 @@ import {
   NATIONWIDE_SOURCE,
   NATIONWIDE_WEEK,
   REGIONS,
+  regionKindInfo,
   storeIndexForKind,
   storesForKind,
 } from '@/lib/places/nationwide';
@@ -104,7 +105,7 @@ async function fetchKakaoCategory(
   return { docs, total };
 }
 
-/** 자유 이동 화면 실시간 조회 — 카카오 로컬(최대 45곳 + 공식 total_count) × 전국 GenRank AI 캐시 */
+/** 지도 화면 실시간 조회 — 카카오 로컬(최대 45곳 + 공식 total_count) × 전국 GenRank AI 캐시 */
 export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const sp = url.searchParams;
@@ -165,6 +166,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     regions: REGIONS,
     stores: storesForKind(kind),
     storeIndex: storeIndexForKind(kind),
+    regionBrief: (slug, k) => {
+      const info = regionKindInfo(slug, k);
+      return info ? { question: info.question, leaf: info.leaf } : null;
+    },
     cached: false,
   });
 

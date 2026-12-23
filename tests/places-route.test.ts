@@ -112,7 +112,13 @@ describe('/api/places — 자유 이동 실시간 조회', () => {
     expect(body.invisible).toBe(184 - 14);
     expect(body.pct).toBe(92.4);
     expect(body.shown).toBe(14 + 3);
-    expect(body.region).toEqual({ slug: 'seoul-gangnam', name: '강남구', sido: '서울' });
+    expect(body.region).toEqual({
+      slug: 'seoul-gangnam',
+      name: '강남구',
+      sido: '서울',
+      question: '강남 카페 추천해 줘',
+      leaf: 'places-cafes',
+    });
     expect(body.nearestAI.name.length).toBeGreaterThan(0);
     expect(body.week).toBe('2026-51');
     expect(body.source).toBe('GenRank.com');

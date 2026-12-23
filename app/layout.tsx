@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ['안개 너머 가게', 'GenRank', 'AI 추천', '동네 가게', '성수 카페', '군자 카페', '홍대 카페', '천호 카페'],
+  keywords: ['안개 너머 가게', 'GenRank', 'AI 추천', '동네 가게', '동네 지도', '역 검색', '성수 카페', '군자 카페', '홍대 카페', '천호 카페'],
   openGraph: {
     type: 'website',
     locale: 'ko_KR',

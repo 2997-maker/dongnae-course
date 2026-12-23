@@ -1,6 +1,6 @@
 import type { Kind, LiveAiPin, LiveNearest, LivePlace, LivePlacesResponse, LiveRegion } from '@/lib/anboin/types';
 
-/** 자유 이동 화면이 한 번에 불러올 수 있는 최대 뷰포트 폭(가로·세로 중 큰 값, m) */
+/** 지도 화면이 한 번에 불러올 수 있는 최대 뷰포트 폭(가로·세로 중 큰 값, m) */
 export const MAX_SPAN_M = 3000;
 
 export type Bbox = { swLat: number; swLng: number; neLat: number; neLng: number };
@@ -152,6 +152,8 @@ export type BuildLiveArgs = {
   stores: StoreRecord[];
   /** placeId → store (같은 kind) */
   storeIndex: Map<string, StoreRecord>;
+  /** 판정한 지역(slug)의 GenRank 질문·leaf — 방법 모달의 원문 링크에 쓴다 */
+  regionBrief?: (slug: string, kind: Kind) => { question: string; leaf: string } | null;
   cached?: boolean;
 };
 
@@ -211,8 +213,12 @@ export function buildLiveResponse(args: BuildLiveArgs): LivePayload {
   for (const { region: r, n } of counts.values()) {
     if (n > maxN) {
       maxN = n;
-      region = { slug: r.slug, name: r.name, sido: r.sido };
+      region = { slug: r.slug, name: r.name, sido: r.sido, question: null, leaf: null };
     }
+  }
+  if (region) {
+    const brief = args.regionBrief?.(region.slug, kind) ?? null;
+    if (brief) region = { ...region, question: brief.question, leaf: brief.leaf };
   }
 
   const aiCount = aiPins.length;

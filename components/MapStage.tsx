@@ -2,22 +2,23 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { LiveView, StageAiPin, StageFogPin } from '@/lib/anboin/types';
-import { FOG_PIN_COLORS, RADIUS_M } from '@/lib/anboin/model';
+import { FOG_PIN_COLORS } from '@/lib/anboin/model';
+import { autoLevelForWidth } from '@/lib/anboin/live';
 import { loadKakaoSdk, type KakaoMap, type KakaoMapsSdk } from '@/lib/anboin/kakaoLoader';
 
 const NS = 'http://www.w3.org/2000/svg';
 const METERS_PER_DEG_LAT = 110_540;
 const METERS_PER_DEG_LNG = 111_320;
-
-type Anchor = { lat: number; lng: number; station: string };
+/** 간이 지도(카카오 SDK 없음)용 축척 근사 — 실제 카카오맵 레벨 4 ≈ 2m/px (레벨 3 ≈ 1m/px) */
+const FALLBACK_M_PER_PX_AT_LEVEL4 = 2;
 
 export type FlyTo = { lat: number; lng: number; level: number; nonce: number };
 
 type Props = {
-  anchor: Anchor;
-  /** 자유 이동으로 처음 열 때의 중심·레벨 (없으면 고정 동네: 앵커 + 800m 자동 레벨) */
-  initialCenter?: { lat: number; lng: number } | null;
-  initialLevel?: number | null;
+  /** 지도 첫 중심 좌표 */
+  initialCenter: { lat: number; lng: number };
+  /** 처음 레벨 — null 이면 화면 폭에 맞는 기본 레벨(보통 4 · 아주 넓은 화면 3) */
+  initialLevel: number | null;
   ai: StageAiPin[];
   fog: StageFogPin[];
   selectedId: string | null;
@@ -26,11 +27,11 @@ type Props = {
   /** 현재 커튼 위치(%) — 탭 지점 판정과 라벨 방향 */
   split: number;
   splitRef: RefObject<number>;
-  /** 카카오맵 JavaScript 키 (없으면 간이 벡터 지도) */
+  /** 카카오맵 JavaScript 키 (없으면 간이 지도) */
   kakaoKey: string;
-  /** 사용자가 지도를 움직였을 때(또는 자유 이동 첫 진입) 호출 — 450ms 디바운스 */
+  /** 지도를 움직였을 때(또는 첫 진입) 호출 — 450ms 디바운스 */
   onViewIdle?: (view: LiveView) => void;
-  /** 내 위치 등으로 지도를 옮기고 바로 조회하게 함 */
+  /** 검색 결과·내 위치로 지도를 옮기고 바로 조회하게 함 */
   flyTo?: FlyTo | null;
 };
 
@@ -44,8 +45,22 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return element;
 }
 
+/** 카카오 지도 없이도 같은 중심·레벨의 화면 범위를 근사해 실시간 조회를 이어 간다 */
+function syntheticView(center: { lat: number; lng: number }, level: number, w: number, h: number): LiveView {
+  const mpp = FALLBACK_M_PER_PX_AT_LEVEL4 * Math.pow(2, level - 4);
+  const dLat = ((h * mpp) / 2) / METERS_PER_DEG_LAT;
+  const dLng = ((w * mpp) / 2) / (METERS_PER_DEG_LNG * Math.cos((center.lat * Math.PI) / 180));
+  return {
+    center,
+    level,
+    bounds: {
+      sw: { lat: center.lat - dLat, lng: center.lng - dLng },
+      ne: { lat: center.lat + dLat, lng: center.lng + dLng },
+    },
+  };
+}
+
 export default function MapStage({
-  anchor,
   initialCenter,
   initialLevel,
   ai,
@@ -78,11 +93,12 @@ export default function MapStage({
   const applySelectionRef = useRef<() => void>(() => {});
   const onViewIdleRef = useRef<Props['onViewIdle']>(onViewIdle);
   onViewIdleRef.current = onViewIdle;
+  const fallbackViewRef = useRef<LiveView | null>(null);
 
-  // 지도 초기값은 마운트 시점 값만 사용한다(자유 이동 전환은 같은 지도 인스턴스를 그대로 쓴다)
+  // 지도 초기값은 마운트 시점 값만 사용한다
   const initialRef = useRef<{ center: { lat: number; lng: number }; level: number | null }>({
-    center: initialCenter ?? { lat: anchor.lat, lng: anchor.lng },
-    level: initialLevel ?? null,
+    center: initialCenter,
+    level: initialLevel,
   });
   const expectedRef = useRef<{ lat: number; lng: number; level: number } | null>(null);
   const forceIdleRef = useRef(false);
@@ -157,8 +173,7 @@ export default function MapStage({
         const sdk = window.kakao.maps;
         sdkRef.current = sdk;
         const init = initialRef.current;
-        const freeStart = init.level != null;
-        const startLevel = freeStart ? (init.level as number) : 4;
+        const startLevel = init.level ?? autoLevelForWidth(baseRef.current.clientWidth || 390);
         const map = new sdk.Map(baseRef.current, {
           center: new sdk.LatLng(init.center.lat, init.center.lng),
           level: startLevel,
@@ -167,49 +182,8 @@ export default function MapStage({
         });
         mapRef.current = map;
         expectedRef.current = { lat: init.center.lat, lng: init.center.lng, level: startLevel };
-        readyAtRef.current = Date.now() + (freeStart ? 500 : 1700);
-
-        const applyExpected = () => {
-          try {
-            const c = map.getCenter();
-            expectedRef.current = { lat: c.getLat(), lng: c.getLng(), level: map.getLevel() };
-          } catch {
-            /* projection not ready */
-          }
-        };
-
-        if (!freeStart) {
-          // 반경 800m 원이 화면을 채우도록: 지도가 자리를 잡은 뒤 800m의 픽셀 반지름을 재어 레벨을 한 번 맞춘다.
-          const dlat = RADIUS_M / METERS_PER_DEG_LAT;
-          const w0 = baseRef.current.clientWidth || 390;
-          const h0 = baseRef.current.clientHeight || 600;
-          const target = Math.min(w0 * 0.52, h0 * 0.5);
-          const adjustLevel = () => {
-            try {
-              const projection = map.getProjection();
-              const center = projection.pointFromCoords(new sdk.LatLng(anchor.lat, anchor.lng));
-              const north = projection.pointFromCoords(new sdk.LatLng(anchor.lat + dlat, anchor.lng));
-              const radiusPx = Math.hypot(north.x - center.x, north.y - center.y);
-              if (!Number.isFinite(radiusPx) || radiusPx <= 0) return;
-              const current = map.getLevel();
-              const delta = Math.round(Math.log2(radiusPx / target));
-              const next = Math.min(8, Math.max(2, current + delta));
-              if (next !== current) map.setLevel(next);
-              if (rootRef.current) {
-                rootRef.current.dataset.level = String(next);
-                rootRef.current.dataset.radius = String(Math.round(radiusPx / Math.pow(2, next - current)));
-              }
-              applyExpected();
-            } catch {
-              /* projection not ready */
-            }
-            scheduleRef.current();
-          };
-          window.setTimeout(adjustLevel, 450);
-          window.setTimeout(adjustLevel, 1100);
-        } else {
-          root.dataset.level = String(startLevel);
-        }
+        readyAtRef.current = Date.now() + 500;
+        root.dataset.level = String(startLevel);
 
         for (const type of ['idle', 'center_changed', 'zoom_changed', 'bounds_changed']) {
           sdk.event.addListener(map, type, () => scheduleRef.current());
@@ -218,21 +192,12 @@ export default function MapStage({
         setMode('kakao');
         window.setTimeout(() => scheduleRef.current(), 120);
         window.setTimeout(() => scheduleRef.current(), 600);
-        if (freeStart) {
-          // URL 로 연 자유 이동 화면: 지도가 자리를 잡으면 한 번 조회한다
-          window.setTimeout(() => {
-            if (cancelled) return;
-            forceIdleRef.current = true;
-            handleIdleRef.current();
-          }, 400);
-        } else {
-          // 고정 동네 진입 뒤 자동 레벨 보정이 끝나면 기준점을 다시 맞춘다
-          window.setTimeout(() => {
-            if (cancelled) return;
-            applyExpected();
-            readyAtRef.current = Date.now();
-          }, 1500);
-        }
+        // 첫 화면: 지도가 자리를 잡으면 한 번 조회한다
+        window.setTimeout(() => {
+          if (cancelled) return;
+          forceIdleRef.current = true;
+          handleIdleRef.current();
+        }, 400);
       })
       .catch(() => {
         if (!cancelled) setMode('fallback');
@@ -241,25 +206,50 @@ export default function MapStage({
       cancelled = true;
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     };
-  }, [anchor.lat, anchor.lng, kakaoKey]);
+  }, [initialCenter.lat, initialCenter.lng, initialLevel, kakaoKey]);
 
-  // ── 내 위치 등으로 지도 이동 → 바로 조회 ──────────────────────────────────
+  // ── 간이 지도: 카카오 SDK 없이도 첫 화면 범위를 근사해 바로 조회 ──────────
+  useEffect(() => {
+    if (mode !== 'fallback') return;
+    const root = rootRef.current;
+    const w = root?.clientWidth || 390;
+    const h = root?.clientHeight || 600;
+    const init = initialRef.current;
+    const level = init.level ?? autoLevelForWidth(w);
+    const view = syntheticView(init.center, level, w, h);
+    fallbackViewRef.current = view;
+    onViewIdleRef.current?.(view);
+    scheduleRef.current();
+  }, [mode]);
+
+  // ── 검색·내 위치로 지도 이동 → 바로 조회 ──────────────────────────────────
   useEffect(() => {
     if (!flyTo) return;
     const map = mapRef.current;
     const sdk = sdkRef.current;
-    if (!map || !sdk) return;
-    try {
-      map.setLevel(flyTo.level);
-      map.setCenter(new sdk.LatLng(flyTo.lat, flyTo.lng));
-      expectedRef.current = { lat: flyTo.lat, lng: flyTo.lng, level: flyTo.level };
-      forceIdleRef.current = true;
-      readyAtRef.current = 0;
-      window.setTimeout(() => handleIdleRef.current(), 220);
-    } catch {
-      /* map not ready */
+    if (map && sdk) {
+      try {
+        map.setLevel(flyTo.level);
+        map.setCenter(new sdk.LatLng(flyTo.lat, flyTo.lng));
+        expectedRef.current = { lat: flyTo.lat, lng: flyTo.lng, level: flyTo.level };
+        forceIdleRef.current = true;
+        readyAtRef.current = 0;
+        window.setTimeout(() => handleIdleRef.current(), 220);
+      } catch {
+        /* map not ready */
+      }
+      return;
     }
-  }, [flyTo]);
+    if (mode === 'fallback') {
+      const root = rootRef.current;
+      const w = root?.clientWidth || 390;
+      const h = root?.clientHeight || 600;
+      const view = syntheticView({ lat: flyTo.lat, lng: flyTo.lng }, flyTo.level, w, h);
+      fallbackViewRef.current = view;
+      onViewIdleRef.current?.(view);
+      scheduleRef.current();
+    }
+  }, [flyTo, mode]);
 
   // ── 안개 위 선택 마커 (선택한 핀이 안개 너머에 있어도 보이도록) ────────────
   useEffect(() => {
@@ -384,12 +374,14 @@ export default function MapStage({
         return;
       }
     } else {
-      const radiusPx = Math.min(w * 0.47, h * 0.34);
-      const scale = radiusPx / RADIUS_M;
-      const cosLat = Math.cos((anchor.lat * Math.PI) / 180);
+      const fv = fallbackViewRef.current;
+      const center = fv?.center ?? initialRef.current.center;
+      const level = fv?.level ?? initialRef.current.level ?? autoLevelForWidth(w);
+      const mpp = FALLBACK_M_PER_PX_AT_LEVEL4 * Math.pow(2, level - 4);
+      const cosLat = Math.cos((center.lat * Math.PI) / 180);
       project = (lat, lng) => ({
-        x: w / 2 + (lng - anchor.lng) * METERS_PER_DEG_LNG * cosLat * scale,
-        y: h / 2 - (lat - anchor.lat) * METERS_PER_DEG_LAT * scale,
+        x: w / 2 + ((lng - center.lng) * METERS_PER_DEG_LNG * cosLat) / mpp,
+        y: h / 2 - ((lat - center.lat) * METERS_PER_DEG_LAT) / mpp,
       });
     }
 
@@ -495,9 +487,9 @@ export default function MapStage({
     const y = e.clientY - rect.top;
     const splitPx = (rect.width * splitRef.current) / 100;
     const onAiSide = x <= splitPx;
-    const compact = rect.width < 520;
+    const compactNow = rect.width < 520;
     const pool = onAiSide ? posRef.current.ai : posRef.current.fog;
-    const threshold = onAiSide ? (compact ? 30 : 24) : compact ? 22 : 16;
+    const threshold = onAiSide ? (compactNow ? 30 : 24) : compactNow ? 22 : 16;
     let best: Pos | null = null;
     let bestD = threshold;
     for (const p of pool) {
@@ -510,8 +502,6 @@ export default function MapStage({
     if (best) onSelect(best.id);
     else onClear();
   };
-
-  const radiusPx = Math.min((size.w || 390) * 0.47, (size.h || 600) * 0.34);
 
   return (
     <div
@@ -530,15 +520,19 @@ export default function MapStage({
           </defs>
           <rect width="100%" height="100%" fill="#EDEAE2" />
           <rect width="100%" height="100%" fill="url(#ab-dots)" />
-          <g transform={`translate(${(size.w || 390) / 2} ${(size.h || 600) / 2})`} fill="none" stroke="#CFC9BA">
-            <circle r={radiusPx * 0.25} strokeDasharray="2 5" />
-            <circle r={radiusPx * 0.5} strokeDasharray="2 5" />
-            <circle r={radiusPx} strokeDasharray="4 6" />
-            <path d={`M ${-radiusPx} 0 H ${radiusPx} M 0 ${-radiusPx} V ${radiusPx}`} strokeDasharray="2 7" />
+          <g
+            transform={`translate(${(size.w || 390) / 2} ${(size.h || 600) / 2})`}
+            fill="none"
+            stroke="#CFC9BA"
+          >
+            <circle r={Math.min((size.w || 390) * 0.12, (size.h || 600) * 0.09)} strokeDasharray="2 5" />
+            <circle r={Math.min((size.w || 390) * 0.24, (size.h || 600) * 0.18)} strokeDasharray="2 5" />
+            <circle r={Math.min((size.w || 390) * 0.36, (size.h || 600) * 0.27)} strokeDasharray="4 6" />
+            <path
+              d={`M ${-Math.min((size.w || 390) * 0.36, (size.h || 600) * 0.27)} 0 H ${Math.min((size.w || 390) * 0.36, (size.h || 600) * 0.27)} M 0 ${-Math.min((size.w || 390) * 0.36, (size.h || 600) * 0.27)} V ${Math.min((size.w || 390) * 0.36, (size.h || 600) * 0.27)}`}
+              strokeDasharray="2 7"
+            />
           </g>
-          <text x={(size.w || 390) / 2} y={(size.h || 600) / 2 + 4} textAnchor="middle" className="ab-fallback-station">
-            {anchor.station}
-          </text>
         </svg>
       )}
       <div ref={baseRef} className="ab-map-base" aria-hidden="true" />

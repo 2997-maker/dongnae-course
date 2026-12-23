@@ -48,6 +48,39 @@ export const REGIONS: RegionMeta[] = data.regions.map((r) => ({
 
 export const REGION_BY_SLUG: Map<string, RegionMeta> = new Map(REGIONS.map((r) => [r.slug, r]));
 
+export type RegionKindInfo = {
+  slug: string;
+  name: string;
+  sido: string;
+  question: string;
+  leaf: string;
+  mentioned: number;
+  matched: number;
+};
+
+const REGION_KIND_INFO = new Map<string, RegionKindInfo>();
+for (const region of data.regions) {
+  for (const kind of ['cafe', 'dining'] as Kind[]) {
+    const k = region.kinds[kind];
+    if (!k) continue;
+    REGION_KIND_INFO.set(`${region.slug}|${kind}`, {
+      slug: region.slug,
+      name: region.name,
+      sido: region.sido,
+      question: k.question,
+      leaf: k.leaf,
+      mentioned: k.mentioned,
+      matched: k.matched,
+    });
+  }
+}
+
+/** 지역 slug × 업종의 GenRank 질문·leaf — 없으면 null */
+export function regionKindInfo(slug: string | null | undefined, kind: Kind): RegionKindInfo | null {
+  if (!slug) return null;
+  return REGION_KIND_INFO.get(`${slug}|${kind}`) ?? null;
+}
+
 const STORES: Record<Kind, StoreRecord[]> = { cafe: [], dining: [] };
 const STORE_INDEX: Record<Kind, Map<string, StoreRecord>> = { cafe: new Map(), dining: new Map() };
 

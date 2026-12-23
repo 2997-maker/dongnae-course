@@ -17,6 +17,7 @@ import {
   NATIONWIDE_META,
   REGIONS,
   nationwideStats,
+  regionKindInfo,
   resolveNationwideRegion,
   storeIndexForKind,
   storesForKind,
@@ -187,7 +188,7 @@ describe('buildLiveResponse — 뷰포트 밖/안 AI 언급 대조', () => {
     expect(res.places.find((p) => p.id === '1466542951')?.ai?.name).toBe('셀렉티드닉스');
     expect(res.places.filter((p) => !p.ai).length).toBe(3);
     expect(res.shown).toBe(res.aiCount + 3);
-    expect(res.region).toEqual({ slug: 'seoul-gangnam', name: '강남구', sido: '서울' });
+    expect(res.region).toEqual({ slug: 'seoul-gangnam', name: '강남구', sido: '서울', question: null, leaf: null });
     expect(res.nearestAI).toBeTruthy();
     expect(res.tooWide).toBe(false);
     // 안개 가게에도 가장 가까운 AI 언급 가게가 붙는다
@@ -260,6 +261,52 @@ describe('buildLiveResponse — 뷰포트 밖/안 AI 언급 대조', () => {
     expect(res.places).toEqual([]);
     expect(res.guide).toContain('확대');
     expect(Math.max(res.spanM.w, res.spanM.h)).toBeGreaterThan(10000);
+  });
+
+  it('regionBrief 를 넘기면 화면 지역의 GenRank 질문·leaf 가 응답에 붙는다 (방법 모달 원문 링크)', () => {
+    const bbox = { swLat: 37.492, swLng: 127.0195, neLat: 37.504, neLng: 127.036 };
+    const res = buildLiveResponse({
+      kind: 'dining',
+      docs: [
+        {
+          id: '999001',
+          name: '안개 식당',
+          cat: '음식점 > 한식',
+          address: '서울 강남구 역삼동 1',
+          lat: 37.4975,
+          lng: 127.027,
+        },
+      ],
+      total: 10,
+      bbox,
+      center: { lat: 37.4979, lng: 127.0276 },
+      week: '2026-51',
+      source: 'GenRank.com',
+      regions: REGIONS,
+      stores: storesForKind('dining'),
+      storeIndex: storeIndexForKind('dining'),
+      regionBrief: (slug, kind) => {
+        const info = regionKindInfo(slug, kind);
+        return info ? { question: info.question, leaf: info.leaf } : null;
+      },
+    });
+    expect(res.region).toMatchObject({
+      slug: 'seoul-gangnam',
+      question: '강남 맛집 추천해 줘',
+      leaf: 'places-dining',
+    });
+  });
+
+  it('regionKindInfo: 70개 지역 × 카페·음식점 질문을 찾고, 없는 지역은 null', () => {
+    expect(regionKindInfo('seoul-seongdong', 'cafe')).toMatchObject({
+      question: '성수 카페 추천해 줘',
+      leaf: 'places-cafes',
+    });
+    expect(regionKindInfo('seoul-mapo', 'dining')?.question).toBe('마포 맛집 추천해 줘');
+    expect(regionKindInfo('busan-seomyeon', 'cafe')?.question).toBe('서면 카페 추천해 줘');
+    expect(regionKindInfo('jeju', 'cafe')?.leaf).toBe('places-cafes');
+    expect(regionKindInfo('unknown-slug', 'cafe')).toBeNull();
+    expect(regionKindInfo(null, 'cafe')).toBeNull();
   });
 });
 

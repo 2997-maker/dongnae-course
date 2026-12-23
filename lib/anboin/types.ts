@@ -90,6 +90,8 @@ export type AreaSummary = { id: AreaId; name: string; station: string };
 export type MethodRow = {
   areaId: AreaId;
   areaName: string;
+  /** GenRank 지역 slug (예: seoul-seongdong) — 현재 화면 지역과 표의 행을 맞출 때 쓴다 */
+  regionSlug: string;
   kind: Kind;
   kindLabel: string;
   total: number;
@@ -98,7 +100,7 @@ export type MethodRow = {
   fwPct: number | null;
 };
 
-/* ── 지도에 그리는 공통 핀 (고정 4개 동네 · 자유 이동 화면 공용) ───────────── */
+/* ── 지도에 그리는 공통 핀 ──────────────────────────────────────────────── */
 export type StageAiPin = {
   id: string;
   name: string;
@@ -121,7 +123,7 @@ export type StageFogPin = {
   nearest?: { name: string; dist: number; inRadius?: boolean } | null;
 };
 
-/* ── 자유 이동(지도 팬·줌) 실시간 /api/places 응답 ─────────────────────────── */
+/* ── 지도 화면(팬·줌·검색) 실시간 /api/places 응답 ─────────────────────────── */
 export type LiveAiPin = StageAiPin & {
   dist: number;
   regionSlug: string | null;
@@ -148,7 +150,15 @@ export type LiveNearest = {
   regionSlug: string | null;
 };
 
-export type LiveRegion = { slug: string; name: string; sido: string };
+export type LiveRegion = {
+  slug: string;
+  name: string;
+  sido: string;
+  /** GenRank 지역 질문 (예: "마포 카페 추천해 줘") — 방법 모달에 보여 준다 */
+  question: string | null;
+  /** GenRank 질문 leaf (places-cafes / places-dining) */
+  leaf: string | null;
+};
 
 export type LivePlacesResponse = {
   ok: true;
@@ -175,4 +185,25 @@ export type LiveView = {
   center: { lat: number; lng: number };
   level: number;
   bounds: { sw: { lat: number; lng: number }; ne: { lat: number; lng: number } };
+};
+
+/* ── /api/search — 역·동네·주소 검색 (카카오 로컬 keyword + address) ────────── */
+export type SearchResultType = 'region' | 'place' | 'address';
+
+export type SearchResult = {
+  id: string;
+  name: string;
+  /** 짧은 분류 — 지역 / 주소 / 테마거리 / 커피전문점 … */
+  category: string;
+  address: string;
+  lat: number;
+  lng: number;
+  type: SearchResultType;
+};
+
+export type SearchResponse = {
+  ok: true;
+  query: string;
+  results: SearchResult[];
+  cached?: boolean;
 };

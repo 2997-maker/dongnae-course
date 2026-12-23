@@ -1,6 +1,5 @@
 import AnboinApp from './AnboinApp';
-import { getAreaSummaries, getDataset, getKindData, KINDS } from '@/lib/anboin/data';
-import { parseFreeQuery } from '@/lib/anboin/live';
+import { getDataset, getKindData, KINDS } from '@/lib/anboin/data';
 import { parseSplit } from '@/lib/anboin/model';
 import { nationwideStats } from '@/lib/places/nationwide';
 import type { AreaId, Kind, MethodRow } from '@/lib/anboin/types';
@@ -18,6 +17,7 @@ export function buildMethodTable(): MethodRow[] {
       rows.push({
         areaId: area.id,
         areaName: area.name,
+        regionSlug: k.regionSlug,
         kind,
         kindLabel: KIND_LABEL[kind],
         total: k.total,
@@ -30,6 +30,7 @@ export function buildMethodTable(): MethodRow[] {
   return rows;
 }
 
+/** 옛 동네 별칭 경로의 정적 SEO 용 JSON-LD (화면은 같은 순수 지도) */
 export function buildJsonLd(areaId: AreaId, kind: Kind) {
   const found = getKindData(areaId, kind);
   if (!found) return null;
@@ -63,32 +64,28 @@ export function extractParams(searchParams: SearchParams | undefined) {
   const split = parseSplit(searchParams?.split);
   const rawPlace = searchParams?.place;
   const placeValue = Array.isArray(rawPlace) ? rawPlace[0] : rawPlace;
-  return { split, placeValue };
+  // 카카오 장소 id 는 숫자 — 옛 공유 링크의 place 도 이 형식만 받는다
+  const validPlace = placeValue && /^\d{1,20}$/.test(placeValue) ? placeValue : null;
+  return { split, placeValue: validPlace };
 }
 
 export default function AnboinScreen({
-  areaId,
-  kind,
+  initialCenter,
+  initialLevel,
+  initialKind,
+  seo,
   searchParams,
 }: {
-  areaId: AreaId;
-  kind: Kind;
+  initialCenter: { lat: number; lng: number };
+  initialLevel: number | null;
+  initialKind: Kind;
+  /** 옛 동네 별칭 경로(/seongsu/cafe …)면 그 동네의 정적 SEO 메타·JSON-LD 를 남긴다 */
+  seo?: { areaId: AreaId; kind: Kind };
   searchParams?: SearchParams;
 }) {
-  const found = getKindData(areaId, kind);
-  if (!found) return null;
-  const { area, kind: kindData } = found;
   const dataset = getDataset();
   const { split, placeValue } = extractParams(searchParams);
-
-  const validPlace =
-    placeValue &&
-    (kindData.ai.some((a) => a.id === placeValue) || kindData.places.some((p) => p[0] === placeValue))
-      ? placeValue
-      : null;
-
-  const jsonLd = buildJsonLd(areaId, kind);
-  const initialFree = parseFreeQuery(searchParams);
+  const jsonLd = seo ? buildJsonLd(seo.areaId, seo.kind) : null;
   const nation = nationwideStats();
 
   return (
@@ -100,15 +97,13 @@ export default function AnboinScreen({
         />
       )}
       <AnboinApp
-        key={`${areaId}-${kind}`}
-        area={area}
-        kind={kind}
-        areas={getAreaSummaries()}
+        kind={initialKind}
         meta={dataset.meta}
+        initialCenter={initialCenter}
+        initialLevel={initialLevel}
         initialSplit={split.split}
         initialSplitExplicit={split.explicit}
-        initialPlace={validPlace}
-        initialFree={initialFree}
+        initialPlace={placeValue}
         kakaoKey={process.env.NEXT_PUBLIC_KAKAO_MAP_KEY?.trim() ?? ''}
         table={buildMethodTable()}
         nation={nation}
