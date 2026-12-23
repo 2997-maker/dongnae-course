@@ -25,8 +25,14 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CACHE_HEADER = 'public, s-maxage=3600, stale-while-revalidate=86400';
+const VERCEL_CDN_HEADER = 'public, s-maxage=3600, stale-while-revalidate=86400';
 const MEM_TTL_MS = 10 * 60 * 1000;
 const MEM_MAX_ENTRIES = 200;
+
+/** 성공 응답 공통 헤더 — 브라우저·Vercel 엣지·함수 메모리 3중 캐시 */
+function cachedHeaders(): Record<string, string> {
+  return { 'Cache-Control': CACHE_HEADER, 'Vercel-CDN-Cache-Control': VERCEL_CDN_HEADER };
+}
 
 type MemEntry = { at: number; body: LivePlacesResponse };
 const memCache = new Map<string, MemEntry>();
@@ -119,7 +125,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   // 너무 넓게 줌아웃(뷰포트 폭 3km 초과) → 카카오 호출 없이 안내만
   if (Math.max(span.w, span.h) > MAX_SPAN_M) {
     return NextResponse.json(tooWideResponse(kind, bbox, week, source, FREE_GUIDE_MESSAGE), {
-      headers: { 'Cache-Control': CACHE_HEADER },
+      headers: cachedHeaders(),
     });
   }
 
@@ -135,7 +141,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const cacheKey = `${kind}|${bbox.swLat.toFixed(5)},${bbox.swLng.toFixed(5)},${bbox.neLat.toFixed(5)},${bbox.neLng.toFixed(5)}|${center.lat.toFixed(4)},${center.lng.toFixed(4)}`;
   const hit = memCache.get(cacheKey);
   if (hit && Date.now() - hit.at < MEM_TTL_MS) {
-    return NextResponse.json({ ...hit.body, cached: true }, { headers: { 'Cache-Control': CACHE_HEADER } });
+    return NextResponse.json({ ...hit.body, cached: true }, { headers: cachedHeaders() });
   }
 
   const key = process.env.KAKAO_REST_API_KEY?.trim();
@@ -172,5 +178,5 @@ export async function GET(request: Request): Promise<NextResponse> {
     const oldest = memCache.keys().next().value;
     if (oldest !== undefined) memCache.delete(oldest);
   }
-  return NextResponse.json(body, { headers: { 'Cache-Control': CACHE_HEADER } });
+  return NextResponse.json(body, { headers: cachedHeaders() });
 }
