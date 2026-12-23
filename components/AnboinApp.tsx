@@ -137,6 +137,7 @@ export default function AnboinApp({
   const [toast, setToast] = useState<string | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const reqSeqRef = useRef(0);
 
   useEffect(
     () => () => {
@@ -224,7 +225,9 @@ export default function AnboinApp({
   }, [mode, live, activeKindLabel]);
 
   const requestLive = useCallback((k: Kind, view: LiveView) => {
-    abortRef.current?.abort();
+    // 지도 관성이 남아 연속으로 idle 이 오면 앞선 응답은 버리고 마지막 요청만 반영한다
+    // (진행 중인 fetch 를 중단하면 네트워크 패널에 ERR_ABORTED 가 남으므로 취소하지 않는다)
+    const seq = ++reqSeqRef.current;
     const ac = new AbortController();
     abortRef.current = ac;
     setLiveStatus('loading');
@@ -235,12 +238,12 @@ export default function AnboinApp({
         return body as LivePlacesResponse;
       })
       .then((body) => {
-        if (ac.signal.aborted) return;
+        if (seq !== reqSeqRef.current) return;
         setLive(body);
         setLiveStatus('ready');
       })
       .catch(() => {
-        if (ac.signal.aborted) return;
+        if (seq !== reqSeqRef.current) return;
         setLiveStatus('error');
       });
   }, []);
