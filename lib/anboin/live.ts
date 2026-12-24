@@ -8,6 +8,33 @@ export const FREE_LEVEL_MIN = 1;
 export const FREE_LEVEL_MAX = 10;
 export const FREE_GUIDE_MESSAGE = '지도를 조금 더 확대해 안개 너머 가게를 확인하세요';
 
+/* ── 빈 결과 · 느린 응답 · 오류 상태 문구 (지도·검색 공통) ──────────────────── */
+/** 이보다 오래 기다리면(ms) 기존 데이터를 유지한 채 얇은 안내 배너를 띄운다 */
+export const SLOW_RESPONSE_MS = 1200;
+export const SLOW_RESPONSE_TEXT = '주변 가게 정보를 불러오는 중이에요… (잠시만 기다려 주세요)';
+export const SLOW_SEARCH_TEXT = '검색 결과를 찾는 중이에요… (잠시만 기다려 주세요)';
+export const LIVE_ERROR_TITLE = '가게 정보를 가져오지 못했어요';
+export const LIVE_ERROR_BODY = '네트워크 연결이나 서버 응답이 잠시 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.';
+export const RETRY_LABEL = '다시 시도';
+export const SEARCH_ERROR_TITLE = '가게 정보를 가져오지 못했어요';
+export const SEARCH_EMPTY_TITLE = '검색 결과가 없어요';
+export const SEARCH_EMPTY_BODY = '역·동네·주소 이름을 조금 더 길게 입력하거나 다른 이름으로 검색해 보세요.';
+export const CLEAR_QUERY_LABEL = '검색어 지우기';
+export const BACK_TO_SEONGSU_LABEL = '성수로 돌아가기';
+export const ZOOM_OUT_LABEL = '지도 축소';
+
+/** 느린 응답 판정 — loading 이고 elapsedMs 가 1.2초를 넘으면 안내 문구, 아니면 null */
+export function slowNoticeText(loading: boolean, elapsedMs: number, search = false): string | null {
+  if (!loading) return null;
+  if (!(elapsedMs >= SLOW_RESPONSE_MS)) return null;
+  return search ? SLOW_SEARCH_TEXT : SLOW_RESPONSE_TEXT;
+}
+
+/** 빈 결과 판정 — 응답이 ready 이고 화면 안 총곳이 0 */
+export function isEmptyLive(resp: Pick<LivePlacesResponse, 'total' | 'tooWide'> | null, status: LiveStatus): boolean {
+  return Boolean(resp && status === 'ready' && !resp.tooWide && resp.total === 0);
+}
+
 /** 첫 화면 기본 중심 — 서울 성수 일대(성수역 부근). 고정 동네 없이 이 좌표에서 순수 지도로 시작한다. */
 export const DEFAULT_CENTER = { lat: 37.5445, lng: 127.056 } as const;
 /** 좁은 화면(모바일·일반 데스크톱) 기본 레벨 — 카카오맵 레벨 4는 약 2m/px (390px 폭 ≈ 780m) */
@@ -125,8 +152,8 @@ export function describeLive(
   if (status === 'error') {
     return {
       pctText: null,
-      bigtext: '이 동네를 불러오지 못했어요',
-      insight: '잠시 뒤 지도를 조금 움직여 다시 불러오거나, 카페·음식점을 다시 눌러 주세요.',
+      bigtext: LIVE_ERROR_TITLE,
+      insight: LIVE_ERROR_BODY,
       pinsNote: null,
       aiTag: null,
       fogTag: null,
@@ -162,7 +189,7 @@ export function describeLive(
     return {
       pctText: null,
       bigtext: `이 화면엔 ${kindLabel}가 없어요`,
-      insight: '지도를 조금 움직이거나 확대해 보세요.',
+      insight: `현재 화면 안에 카카오맵에 등록된 ${kindLabel}가 없습니다. 지도를 더 넓게 줄이거나 성수로 돌아가 보세요.`,
       pinsNote: null,
       aiTag: null,
       fogTag: null,

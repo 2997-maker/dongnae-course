@@ -19,14 +19,30 @@ import {
   stepSplit,
 } from '@/lib/anboin/model';
 import {
+  BACK_TO_SEONGSU_LABEL,
+  CLEAR_QUERY_LABEL,
+  DEFAULT_CENTER,
   FREE_GUIDE_MESSAGE,
+  LIVE_ERROR_BODY,
+  LIVE_ERROR_TITLE,
+  RETRY_LABEL,
+  SEARCH_EMPTY_BODY,
+  SEARCH_EMPTY_TITLE,
+  SEARCH_ERROR_TITLE,
+  SLOW_RESPONSE_MS,
+  SLOW_RESPONSE_TEXT,
+  SLOW_SEARCH_TEXT,
+  ZOOM_OUT_LABEL,
   autoLevelForWidth,
   describeLive,
   freeQuery,
+  isEmptyLive,
   placesApiUrl,
   searchApiUrl,
   type LiveStatus,
 } from '@/lib/anboin/live';
+import { placePath } from '@/lib/anboin/place';
+import { MAX_SPAN_M, spanMeters } from '@/lib/places/core';
 import {
   KEEP_STORAGE_KEY,
   absoluteShareUrl,
@@ -136,6 +152,20 @@ type ListData = {
 
 const LIST_ROW_LIMIT = 8;
 
+/** 요청이 오래 걸리면(기본 1.2s) true — 기존 데이터를 유지한 채 얇은 안내 배너를 띄우는 데 쓴다 */
+function useSlowFlag(loading: boolean, ms: number = SLOW_RESPONSE_MS): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlow(true), ms);
+    return () => window.clearTimeout(timer);
+  }, [loading, ms]);
+  return slow;
+}
+
 function snapshotToList(snap: FirstSnapshot, sk: SnapshotKind): ListData {
   const area = `${snap.district} ${snap.areaName}`;
   return {
@@ -223,7 +253,10 @@ function liveToList(live: LivePlacesResponse, kind: Kind, kindLabel: string): Li
   return {
     key: 'live',
     eyebrow: `${area ?? '현재 화면'} · ${kindLabel} ${live.total}곳 · ${live.week}주`,
-    title: `이 화면 ${kindLabel} ${live.total}곳 중 ${live.invisible}곳(${formatPct(live.pct)})이 안개 너머`,
+    title:
+      live.total === 0
+        ? `이 화면엔 ${kindLabel}가 0곳이에요`
+        : `이 화면 ${kindLabel} ${live.total}곳 중 ${live.invisible}곳(${formatPct(live.pct)})이 안개 너머`,
     ai,
     fog,
     aiCount: live.aiCount,
@@ -262,6 +295,8 @@ export default function AnboinApp({
   const viewRef = useRef<LiveView | null>(null);
   const [live, setLive] = useState<LivePlacesResponse | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('loading');
+  /** 1.2초 넘게 기다리는 중이면 true — 기존 데이터는 그대로 두고 얇은 안내 배너를 띄운다 */
+  const liveSlow = useSlowFlag(liveStatus === 'loading');
   const [flyTo, setFlyTo] = useState<FlyTo | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
@@ -310,6 +345,7 @@ export default function AnboinApp({
   const [queryText, setQueryText] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchStatus, setSearchStatus] = useState<SearchStatus>('idle');
+  const searchSlow = useSlowFlag(searchStatus === 'loading');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const searchSeqRef = useRef(0);
@@ -429,6 +465,35 @@ export default function AnboinApp({
     setFlyTo({ lat, lng, level: autoLevelForWidth(width), nonce: Date.now() });
   }, []);
 
+  /** 오류 상태의 `다시 시도` — 마지막 화면 그대로 다시 조회 */
+  const retryLive = useCallback(() => {
+    const v = viewRef.current;
+    if (v) requestLive(activeKindRef.current, v);
+  }, [requestLive]);
+
+  /** 빈 결과 상태의 `성수로 돌아가기` */
+  const goSeongsu = useCallback(() => {
+    setSelectedId(null);
+    flyToPlace(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng);
+  }, [flyToPlace]);
+
+  /** 빈 결과 상태의 `지도 축소` — 한 단계 넓게(3km 조회 한도를 넘으면 안내 토스트) */
+  const zoomOut = useCallback(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    const span = spanMeters({
+      swLat: v.bounds.sw.lat,
+      swLng: v.bounds.sw.lng,
+      neLat: v.bounds.ne.lat,
+      neLng: v.bounds.ne.lng,
+    });
+    if (Math.max(span.w, span.h) * 2 > MAX_SPAN_M) {
+      setToast('더 넓히면 한 화면에 셀 수 있는 범위(3km)를 넘어요 — 역·동네·주소로 다른 곳을 검색해 보세요');
+      return;
+    }
+    setFlyTo({ lat: v.center.lat, lng: v.center.lng, level: Math.min(v.level + 1, 8), nonce: Date.now() });
+  }, []);
+
   const onLocate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setToast('이 브라우저에서는 위치를 사용할 수 없습니다.');
@@ -508,8 +573,7 @@ export default function AnboinApp({
     searchDebounceRef.current = window.setTimeout(() => runSearch(value), 220);
   };
 
-  const onQueryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  const onQueryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!results.length) return;
       e.preventDefault();
       setSearchOpen(true);
@@ -532,6 +596,16 @@ export default function AnboinApp({
       setSearchOpen(false);
     }
   };
+
+  /** 빈 검색 결과·검색 오류 상태의 `검색어 지우기` */
+  const clearQuery = useCallback(() => {
+    if (searchDebounceRef.current) window.clearTimeout(searchDebounceRef.current);
+    searchSeqRef.current += 1;
+    setQueryText('');
+    setResults([]);
+    setSearchStatus('idle');
+    setSearchOpen(false);
+  }, []);
 
   // 검색창 바깥을 누르면 목록을 닫는다
   useEffect(() => {
@@ -699,6 +773,14 @@ export default function AnboinApp({
 
   const liveReady = Boolean(live && !live.tooWide && live.kind === activeKind && liveStatus !== 'error');
   const showSnapshot = !live && snapshotKind !== null;
+  /** 화면 안 0곳(빈 결과) — 명확한 이유와 `성수로 돌아가기`·`지도 축소`·`검색어 지우기` 버튼을 보여 준다 */
+  const liveEmpty = Boolean(live && isEmptyLive(live, liveStatus) && live.kind === activeKind);
+  /** 네트워크·API 실패 — `가게 정보를 가져오지 못했어요` + `다시 시도` */
+  const showLiveError = liveStatus === 'error';
+
+  useEffect(() => {
+    if (liveEmpty) setListOpen(true);
+  }, [liveEmpty]);
 
   const liveDesc = describeLive(live, liveStatus, activeKindLabel, meta.week, meta.nModels);
   const snapshotStat =
@@ -744,19 +826,14 @@ export default function AnboinApp({
     showSnapshot && snapshotKind ? snapshotKind.invisible : liveReady ? live!.invisible : null;
   const tagsOn = aiCountShown !== null && fogCountShown !== null;
 
-  const liveNote: { kind: 'loading' | 'guide' | 'error'; text: string } | null = showSnapshot
-    ? liveStatus === 'error'
-      ? { kind: 'error', text: '지금 화면을 불러오지 못했어요 — 실측 기준으로 보여 드립니다' }
-      : null
-    : liveStatus === 'error'
-      ? { kind: 'error', text: '불러오지 못했어요 — 지도를 다시 움직여 주세요' }
+  const liveNote: { kind: 'loading' | 'guide'; text: string } | null =
+    showSnapshot || showLiveError
+      ? null
       : live && live.tooWide
         ? { kind: 'guide', text: live.guide ?? FREE_GUIDE_MESSAGE }
-        : liveStatus === 'loading' && !live
+        : liveStatus === 'loading' && !liveSlow
           ? { kind: 'loading', text: '이 화면을 세는 중…' }
-          : liveStatus === 'loading' && live
-            ? { kind: 'loading', text: '이 화면을 세는 중…' }
-            : null;
+          : null;
 
   // ── 하단 시트: 가게 시트(선택) 또는 실측 목록 시트 ───────────────────────
   const listData: ListData | null = useMemo(() => {
@@ -853,10 +930,28 @@ export default function AnboinApp({
             />
             {searchListVisible && (
               <ul id="ab-search-list" className="ab-search-list" role="listbox" aria-label="검색 결과">
-                {searchStatus === 'loading' && <li className="ab-search-msg">검색 중…</li>}
-                {searchStatus === 'error' && <li className="ab-search-msg">검색 결과를 불러오지 못했어요</li>}
+                {searchStatus === 'loading' && (
+                  <li className="ab-search-msg" data-state={searchSlow ? 'slow' : 'loading'}>
+                    {searchSlow ? SLOW_SEARCH_TEXT : '검색 중…'}
+                  </li>
+                )}
+                {searchStatus === 'error' && (
+                  <li className="ab-search-msg ab-search-state" data-state="error">
+                    <strong className="ab-search-state-title">{SEARCH_ERROR_TITLE}</strong>
+                    <span className="ab-search-state-body">검색 결과를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</span>
+                    <button type="button" className="ab-search-action" onClick={() => runSearch(queryText)}>
+                      {RETRY_LABEL}
+                    </button>
+                  </li>
+                )}
                 {searchStatus === 'ready' && results.length === 0 && (
-                  <li className="ab-search-msg">검색 결과가 없어요</li>
+                  <li className="ab-search-msg ab-search-state" data-state="empty">
+                    <strong className="ab-search-state-title">{SEARCH_EMPTY_TITLE}</strong>
+                    <span className="ab-search-state-body">{SEARCH_EMPTY_BODY}</span>
+                    <button type="button" className="ab-search-action" onClick={clearQuery}>
+                      {CLEAR_QUERY_LABEL}
+                    </button>
+                  </li>
                 )}
                 {results.map((r, i) => (
                   <li key={r.id} role="option" aria-selected={i === activeIndex} id={`ab-sr-${i}`}>
@@ -894,7 +989,14 @@ export default function AnboinApp({
           </div>
         </div>
 
-        <section className="ab-stat" aria-label="핵심 수치" data-live={liveStatus} data-source={snapshotStat ? 'snapshot' : 'live'}>
+        <section
+          className="ab-stat"
+          aria-label="핵심 수치"
+          data-live={liveStatus}
+          data-source={snapshotStat ? 'snapshot' : 'live'}
+          data-empty={liveEmpty ? 'true' : 'false'}
+          data-slow={liveSlow && liveStatus === 'loading' ? 'true' : 'false'}
+        >
           <p className="ab-eyebrow">{stat.eyebrow}</p>
           {stat.pctText ? (
             <p className="ab-bigline">
@@ -982,9 +1084,53 @@ export default function AnboinApp({
           </>
         )}
 
+        {liveSlow && liveStatus === 'loading' && (
+          <div className="ab-slow-banner" role="status" data-state="slow">
+            {SLOW_RESPONSE_TEXT}
+          </div>
+        )}
+
         {liveNote && (
           <div className="ab-live-note" data-kind={liveNote.kind} role="status">
             {liveNote.text}
+          </div>
+        )}
+
+        {showLiveError && (
+          <div className="ab-state" role="alert" data-state="error">
+            <p className="ab-state-title">{LIVE_ERROR_TITLE}</p>
+            <p className="ab-state-body">{LIVE_ERROR_BODY}</p>
+            <div className="ab-state-acts">
+              <button type="button" className="ab-state-btn ab-state-btn-primary" onClick={retryLive}>
+                {RETRY_LABEL}
+              </button>
+              <button type="button" className="ab-state-btn" onClick={goSeongsu}>
+                {BACK_TO_SEONGSU_LABEL}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {liveEmpty && !showLiveError && (
+          <div className="ab-state" role="status" data-state="empty">
+            <p className="ab-state-title">이 화면엔 {activeKindLabel}가 0곳이에요</p>
+            <p className="ab-state-body">
+              현재 화면 안에 카카오맵에 등록된 {activeKindLabel}가 없습니다. 지도를 더 넓게 줄이거나 다른 동네로 이동해
+              보세요.
+            </p>
+            <div className="ab-state-acts">
+              <button type="button" className="ab-state-btn ab-state-btn-primary" onClick={goSeongsu}>
+                {BACK_TO_SEONGSU_LABEL}
+              </button>
+              <button type="button" className="ab-state-btn" onClick={zoomOut}>
+                {ZOOM_OUT_LABEL}
+              </button>
+              {queryText.trim() !== '' && (
+                <button type="button" className="ab-state-btn" onClick={clearQuery}>
+                  {CLEAR_QUERY_LABEL}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -1080,6 +1226,9 @@ export default function AnboinApp({
                     </p>
                   )}
                   <div className="ab-sheet-links">
+                    <Link className="ab-sheet-link" href={placePath(selected.id)}>
+                      상세 페이지 <span aria-hidden="true">↗</span>
+                    </Link>
                     <a className="ab-sheet-link" href={kakaoPlaceUrl(selected.id)} target="_blank" rel="noopener noreferrer">
                       카카오맵에서 보기 <span aria-hidden="true">↗</span>
                     </a>
@@ -1115,6 +1264,9 @@ export default function AnboinApp({
                     >
                       카카오맵 <span aria-hidden="true">↗</span>
                     </a>
+                    <Link className="ab-sheet-link ab-sheet-link-quiet" href={placePath(selected.id)}>
+                      상세 페이지 <span aria-hidden="true">↗</span>
+                    </Link>
                   </div>
                 </>
               )}
@@ -1162,7 +1314,12 @@ export default function AnboinApp({
                 </button>
               </div>
 
-              {listData ? (
+              {listData && liveEmpty ? (
+                <p className="ab-list-empty">
+                  현재 화면 안에 카카오맵에 등록된 {activeKindLabel}가 없습니다. 지도 위 안내의 「{ZOOM_OUT_LABEL}」·
+                  「{BACK_TO_SEONGSU_LABEL}」·「{CLEAR_QUERY_LABEL}」 버튼으로 이동해 보세요.
+                </p>
+              ) : listData ? (
                 <>
                   <div className="ab-list-cols">
                     <div className="ab-list-col">
@@ -1192,7 +1349,9 @@ export default function AnboinApp({
                           ))}
                         </ul>
                       ) : (
-                        <p className="ab-list-empty">이 화면의 안개 너머 가게를 세는 중입니다.</p>
+                        <p className="ab-list-empty">
+                          {liveReady ? '이 화면엔 안개 너머 가게가 없습니다.' : '이 화면의 안개 너머 가게를 세는 중입니다.'}
+                        </p>
                       )}
                     </div>
                   </div>

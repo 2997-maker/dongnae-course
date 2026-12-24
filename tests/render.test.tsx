@@ -5,7 +5,11 @@ import AnboinApp from '@/components/AnboinApp';
 // 다른 테스트 파일과 병렬로 돌 때도 비동기 UI 갱신을 넉넉히 기다린다
 configure({ asyncUtilTimeout: 4000 });
 import { getDataset, getKindData } from '@/lib/anboin/data';
-import { DEFAULT_CENTER } from '@/lib/anboin/live';
+import {
+  DEFAULT_CENTER,
+  LIVE_ERROR_TITLE,
+  SLOW_RESPONSE_TEXT,
+} from '@/lib/anboin/live';
 import { KEEP_STORAGE_KEY } from '@/lib/anboin/keep';
 import { buildSnapshot } from '@/lib/anboin/snapshot';
 import type { Kind, LiveAiPin, LivePlace, LivePlacesResponse, MethodRow } from '@/lib/anboin/types';
@@ -172,7 +176,21 @@ function jsonRes(body: unknown) {
   return { ok: true, status: 200, json: async () => body };
 }
 
-type StubOptions = { searchDelayMs?: number; searchBody?: unknown };
+type StubOptions = { searchDelayMs?: number; searchBody?: unknown; placesDelayMs?: number; placesEmpty?: boolean; placesError?: boolean };
+
+function emptyCafe(): LivePlacesResponse {
+  return {
+    ...gangnamCafe(),
+    total: 0,
+    shown: 0,
+    aiCount: 0,
+    invisible: 0,
+    pct: 0,
+    aiPins: [],
+    places: [],
+    nearestAI: null,
+  };
+}
 
 function stubFetch(opts: StubOptions = {}) {
   const placesCalls: string[] = [];
@@ -181,6 +199,11 @@ function stubFetch(opts: StubOptions = {}) {
     const url = String(input);
     if (url.startsWith('/api/places')) {
       placesCalls.push(url);
+      if (opts.placesDelayMs) await new Promise((r) => setTimeout(r, opts.placesDelayMs));
+      if (opts.placesError) {
+        return { ok: false, status: 502, json: async () => ({ ok: false, error: '카카오 장소 조회에 실패했습니다' }) };
+      }
+      if (opts.placesEmpty) return jsonRes(emptyCafe());
       const sp = new URLSearchParams(url.split('?')[1]);
       const cx = Number(sp.get('cx'));
       if (Math.abs(cx - 37.556786) < 0.001) return jsonRes(mangwonCafe());
@@ -254,6 +277,9 @@ describe('순수 지도 첫 화면 — 고정 동네 칩 없음 · 검색창 · 
       'href',
       'https://www.genrank.com/ko-kr/e/294ce034-8b14-44e8-a002-3ace4b88fbec',
     );
+    // 첫 HTML 실측 시트의 카드마다 가게 개별 페이지(/place/[id]) 「상세 ↗」 링크
+    const firstDetail = within(sheet).getAllByRole('link', { name: /상세/ })[0];
+    expect(firstDetail).toHaveAttribute('href', '/place/145791269');
 
     // 고정 동네 칩·'자유 이동' 문구가 없다
     expect(container.querySelectorAll('.ab-area').length).toBe(0);
@@ -280,6 +306,9 @@ describe('순수 지도 첫 화면 — 고정 동네 칩 없음 · 검색창 · 
     expect(screen.getByText('지도 핀 7곳 · 전체 184곳')).toBeInTheDocument();
     expect(screen.getByText('서울 강남구 · 2026-51주')).toBeInTheDocument();
     expect(screen.getByText(/6개 모델이 이번 주 이름을 부른 곳은 이 화면에 2곳/)).toBeInTheDocument();
+    // 실시간 목록 카드에도 상세 링크
+    const liveDetail = within(sheet).getAllByRole('link', { name: /상세/ })[0];
+    expect(liveDetail).toHaveAttribute('href', '/place/1466542951');
     expect(container.textContent).not.toContain('자유 이동');
 
     // 핀: AI 2 + 안개 5
@@ -371,6 +400,7 @@ describe('핀 선택 → 하단 시트', () => {
     expect(within(sheet).getByText(/가장 가까운 AI 언급 가게/)).toBeInTheDocument();
     const link = within(sheet).getByRole('link', { name: /카카오맵에서 보기/ });
     expect(link).toHaveAttribute('href', 'https://place.map.kakao.com/999001');
+    expect(within(sheet).getByRole('link', { name: /상세 페이지/ })).toHaveAttribute('href', '/place/999001');
 
     // 닫으면 실측 목록 시트로 돌아가고, 접기로 시트를 완전히 닫는다
     fireEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
@@ -391,6 +421,7 @@ describe('핀 선택 → 하단 시트', () => {
     expect(within(sheet).getByText(/AI 6개 모델 중 4곳 언급 · 최고 1위 · 2026-51주/)).toBeInTheDocument();
     const link = within(sheet).getByRole('link', { name: /GenRank 원문에서 보기/ });
     expect(link).toHaveAttribute('href', 'https://www.genrank.com/ko-kr/e/11111111-1111-1111-1111-111111111110');
+    expect(within(sheet).getByRole('link', { name: /상세 페이지/ })).toHaveAttribute('href', '/place/1466542951');
   });
 });
 
@@ -458,13 +489,17 @@ describe('검색창 — 역·동네·주소 검색 → 지도 이동 + 실시간
     expect(Number(moved.get('cx'))).toBeCloseTo(37.556786, 5);
   });
 
-  it('검색 결과가 없으면 안내 문구를, 실패하면 오류 문구를 보여 준다', async () => {
+  it('검색 결과가 없으면 이유와 「검색어 지우기」를, 실패하면 오류 문구와 「다시 시도」를 보여 준다', async () => {
     stubFetch({ searchBody: { ok: true, query: '없는동네', results: [], cached: false } });
     renderView();
     await screen.findByText('98.9%');
     const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
     fireEvent.change(input, { target: { value: '없는동네' } });
     expect(await screen.findByText('검색 결과가 없어요')).toBeInTheDocument();
+    expect(screen.getByText(/조금 더 길게 입력하거나 다른 이름으로 검색해 보세요/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }));
+    expect(input).toHaveValue('');
+    expect(screen.queryByRole('listbox')).toBeNull();
 
     vi.stubGlobal('fetch', vi.fn(async (u: unknown) => {
       const url = String(u);
@@ -472,7 +507,108 @@ describe('검색창 — 역·동네·주소 검색 → 지도 이동 + 실시간
       return jsonRes(gangnamCafe());
     }));
     fireEvent.change(input, { target: { value: '다른검색' } });
-    expect(await screen.findByText('검색 결과를 불러오지 못했어요')).toBeInTheDocument();
+    expect(await screen.findByText('가게 정보를 가져오지 못했어요')).toBeInTheDocument();
+    const retry = screen.getByRole('button', { name: '다시 시도' });
+
+    // 다시 시도 → 이번엔 성공하는 검색 API
+    vi.stubGlobal('fetch', vi.fn(async (u: unknown) => jsonRes(String(u).startsWith('/api/search') ? SEARCH_RESULTS : gangnamCafe())));
+    fireEvent.click(retry);
+    expect(await screen.findByRole('button', { name: /^서울 마포구 망원동\s*지역/ })).toBeInTheDocument();
+  });
+});
+
+describe('빈 결과 · 느린 응답 · 오류 상태 UI (v5.4)', () => {
+  it('느린 응답(>1.2s): 기존 스냅샷은 유지한 채 얇은 안내 배너를 띄우고, 응답이 오면 배너를 내린다', async () => {
+    stubFetch({ placesDelayMs: 1400 });
+    const { container } = renderView();
+    expect(screen.getByText('92.7%')).toBeInTheDocument();
+    expect(container.querySelector('.ab-slow-banner')).toBeNull();
+
+    expect(await screen.findByText(SLOW_RESPONSE_TEXT)).toBeInTheDocument();
+    // 기존 데이터(스냅샷)는 그대로 유지
+    expect(screen.getByText('92.7%')).toBeInTheDocument();
+    expect(screen.getByText('성수 일대 카페 317곳 중')).toBeInTheDocument();
+
+    // 응답 도착 → 실시간 수치로 바뀌고 배너는 사라진다
+    await screen.findByText('98.9%', {}, { timeout: 3000 });
+    await waitFor(() => expect(container.querySelector('.ab-slow-banner')).toBeNull());
+  });
+
+  it('느린 검색(>1.2s): 드롭다운에 「검색 결과를 찾는 중이에요…」 안내를 띄운다', async () => {
+    stubFetch({ searchDelayMs: 1400 });
+    renderView();
+    await screen.findByText('98.9%');
+    const input = screen.getByRole('combobox', { name: '역·동네·주소 검색' });
+    fireEvent.change(input, { target: { value: '망원동' } });
+    expect(await screen.findByText('검색 중…')).toBeInTheDocument();
+    expect(await screen.findByText('검색 결과를 찾는 중이에요… (잠시만 기다려 주세요)')).toBeInTheDocument();
+  });
+
+  it('빈 결과(화면 내 0곳): 이유와 「성수로 돌아가기」·「지도 축소」 버튼을 보여 주고 지도를 옮긴다', async () => {
+    const { placesCalls } = stubFetch({ placesEmpty: true });
+    const { container } = renderView();
+    const stateText = await waitFor(() => {
+      const el = container.querySelector('.ab-state[data-state="empty"]') as HTMLElement | null;
+      expect(el).not.toBeNull();
+      return el!.textContent ?? '';
+    });
+    expect(stateText).toContain('이 화면엔 카페가 0곳이에요');
+    expect(stateText).toContain('현재 화면 안에 카카오맵에 등록된 카페가 없습니다');
+    expect(screen.getByRole('button', { name: '성수로 돌아가기' })).toBeInTheDocument();
+
+    // 지도 축소 → 한 단계 넓은 z=5 로 다시 조회 (대기 중 재조회로 카드가 바뀔 수 있어 매번 다시 찾는다)
+    const before = placesCalls.length;
+    fireEvent.click(await screen.findByRole('button', { name: '지도 축소' }));
+    await waitFor(() => {
+      expect(placesCalls.length).toBeGreaterThan(before);
+      const last = new URLSearchParams(placesCalls[placesCalls.length - 1].split('?')[1]);
+      expect(last.get('z')).toBe('5');
+    });
+
+    // 성수로 돌아가기 → 기본 중심(성수 일대 · z=4)으로 이동해 다시 조회
+    const beforeBack = placesCalls.length;
+    fireEvent.click(await screen.findByRole('button', { name: '성수로 돌아가기' }));
+    await waitFor(() => {
+      expect(placesCalls.length).toBeGreaterThan(beforeBack);
+      const last = new URLSearchParams(placesCalls[placesCalls.length - 1].split('?')[1]);
+      expect(Number(last.get('cx'))).toBeCloseTo(DEFAULT_CENTER.lat, 4);
+      expect(Number(last.get('cy'))).toBeCloseTo(DEFAULT_CENTER.lng, 4);
+      expect(last.get('z')).toBe('4');
+    });
+  });
+
+  it('빈 결과 상태에서 검색어가 있으면 「검색어 지우기」가 보이고 검색어를 지운다', async () => {
+    stubFetch({ placesEmpty: true });
+    renderView();
+    const input = await screen.findByRole('combobox', { name: '역·동네·주소 검색' });
+    fireEvent.change(input, { target: { value: '망원동' } });
+    await screen.findByRole('button', { name: /^서울 마포구 망원동\s*지역/ });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '검색어 지우기' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }));
+    expect(input).toHaveValue('');
+    await waitFor(() => expect(screen.queryByRole('button', { name: '검색어 지우기' })).toBeNull());
+  });
+
+  it('오류(네트워크·API 실패): 「가게 정보를 가져오지 못했어요」 + 「다시 시도」 → 성공하면 회복한다', async () => {
+    stubFetch({ placesError: true });
+    const { container } = renderView();
+    const errorText = await waitFor(() => {
+      const el = container.querySelector('.ab-state[data-state="error"]') as HTMLElement | null;
+      expect(el).not.toBeNull();
+      return el!.textContent ?? '';
+    });
+    expect(errorText).toContain(LIVE_ERROR_TITLE);
+    expect(errorText).toContain('다시 시도해 주세요');
+    // 실패해도 기존 스냅샷 데이터는 유지한다
+    expect(screen.getByText('92.7%')).toBeInTheDocument();
+
+    vi.stubGlobal('fetch', vi.fn(async (u: unknown) => jsonRes(String(u).startsWith('/api/places') ? gangnamCafe() : SEARCH_RESULTS)));
+    fireEvent.click(await screen.findByRole('button', { name: '다시 시도' }));
+    await screen.findByText('98.9%');
+    await waitFor(() => expect(container.querySelector('.ab-state[data-state="error"]')).toBeNull());
   });
 });
 

@@ -100,7 +100,12 @@ describe('첫 HTML(SSR) 실측 렌더 — v5.3', () => {
     expect(html).toContain('https://www.genrank.com/ko-kr/c/places-cafes/r/seoul-seongdong');
     expect(html.match(/https:\/\/www\.genrank\.com\/ko-kr\/e\//g)?.length).toBeGreaterThanOrEqual(5);
     // 카카오맵 링크
-    expect(html.match(/https:\/\/place\.map\.kakao\.com\//g)?.length).toBeGreaterThanOrEqual(5);    // 구체적 타깃 / 여는 순간 + 서비스 설명
+    expect(html.match(/https:\/\/place\.map\.kakao\.com\//g)?.length).toBeGreaterThanOrEqual(5);
+    // 가게별 개별 페이지(/place/[id]) — 실측 목록 카드마다 「상세 ↗」 링크
+    expect(html.match(/href="\/place\/\d+"/g)?.length).toBeGreaterThanOrEqual(10);
+    expect(html).toContain('href="/place/145791269"');
+    expect(html).toContain('href="/place/771811963"');
+    expect(text).toContain('상세');    // 구체적 타깃 / 여는 순간 + 서비스 설명
     expect(text).toContain(TARGET_MOMENT);
     expect(text).toContain('안개를 밀어 AI가 미처 못 봤던 우리 동네를 확인하세요');
     // "불러오는 중" 빈 화면이 아니다

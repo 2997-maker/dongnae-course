@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { genrankEntityUrl, kakaoPlaceUrl } from '@/lib/links';
+import { placePath } from '@/lib/anboin/place';
 import { keepStatusLine, type KeptStore } from '@/lib/anboin/keep';
 import type { Kind } from '@/lib/anboin/types';
 
@@ -79,6 +81,9 @@ export default function StoreRow({
         <p className="ab-row-name">{store.name}</p>
         <p className="ab-row-meta">{meta}</p>
         <div className="ab-row-acts">
+          <Link className="ab-ul ab-ul-strong" href={placePath(store.id)}>
+            상세 <span aria-hidden="true">↗</span>
+          </Link>
           {store.type === 'ai' && store.entityId && (
             <a className="ab-ul ab-ul-strong" href={genrankEntityUrl(store.entityId)} target="_blank" rel="noopener noreferrer">
               GenRank 원문 <span aria-hidden="true">↗</span>

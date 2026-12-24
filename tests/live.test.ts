@@ -5,13 +5,16 @@ import {
   DEFAULT_CENTER,
   FREE_DEFAULT_LEVEL,
   FREE_GUIDE_MESSAGE,
+  SLOW_RESPONSE_MS,
   autoLevelForWidth,
   describeLive,
   freeQuery,
   hasExplicitLevel,
+  isEmptyLive,
   parseFreeQuery,
   placesApiUrl,
   searchApiUrl,
+  slowNoticeText,
 } from '@/lib/anboin/live';
 import { tooWideResponse } from '@/lib/places/core';
 import type { LivePlacesResponse } from '@/lib/anboin/types';
@@ -183,10 +186,37 @@ describe('상단 문구 (describeLive) — 어디서든 "현재 화면 카페 N�
     expect(d.eyebrow).toMatch(/^현재 화면 약 1,6\d\dm · 2026-51주$/);
   });
 
-  it('조회 실패 시 다시 시도 안내를 보여 준다', () => {
+  it('조회 실패 시 "가게 정보를 가져오지 못했어요" + 다시 시도 안내를 보여 준다', () => {
     const d = describeLive(null, 'error', kindLabel, week, 6);
     expect(d.pctText).toBeNull();
-    expect(d.bigtext).toBe('이 동네를 불러오지 못했어요');
+    expect(d.bigtext).toBe('가게 정보를 가져오지 못했어요');
+    expect(d.insight).toContain('다시 시도해 주세요');
     expect(d.eyebrow).toBe('현재 화면 · 2026-51주');
+  });
+
+  it('빈 결과: 화면 안 0곳이면 이유와 이동 안내를 말한다', () => {
+    const d = describeLive(sample({ total: 0, aiCount: 0, invisible: 0, pct: 0, aiPins: [], places: [] }), 'ready', kindLabel, week, 6);
+    expect(d.pctText).toBeNull();
+    expect(d.bigtext).toBe('이 화면엔 카페가 없어요');
+    expect(d.insight).toContain('지도를 더 넓게 줄이거나 성수로 돌아가');
+  });
+});
+
+describe('빈 결과 · 느린 응답 · 오류 상태 판정 (v5.4)', () => {
+  it('느린 응답: loading 이고 1.2초를 넘으면 안내 배너 문구, 아니면 null', () => {
+    expect(slowNoticeText(false, 5000)).toBeNull();
+    expect(slowNoticeText(true, 0)).toBeNull();
+    expect(slowNoticeText(true, 1199)).toBeNull();
+    expect(SLOW_RESPONSE_MS).toBe(1200);
+    expect(slowNoticeText(true, 1200)).toBe('주변 가게 정보를 불러오는 중이에요… (잠시만 기다려 주세요)');
+    expect(slowNoticeText(true, 2500, true)).toBe('검색 결과를 찾는 중이에요… (잠시만 기다려 주세요)');
+  });
+
+  it('빈 결과 판정: ready 이고 total 0 이면서 tooWide 가 아닐 때만 true', () => {
+    expect(isEmptyLive(null, 'ready')).toBe(false);
+    expect(isEmptyLive({ total: 0, tooWide: false }, 'loading')).toBe(false);
+    expect(isEmptyLive({ total: 0, tooWide: true }, 'ready')).toBe(false);
+    expect(isEmptyLive({ total: 0, tooWide: false }, 'ready')).toBe(true);
+    expect(isEmptyLive({ total: 3, tooWide: false }, 'ready')).toBe(false);
   });
 });
